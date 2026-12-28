@@ -1,0 +1,48 @@
+// Kanon 作图库 · 变换：转 60°、镜像、平移
+// 可以用 basic.kn 里的函数。
+
+// 把 A 绕 O 逆时针转 60°，O、A、B 围成等边三角形
+// 要顺时针转，就在稿子里照着作两个圆，取另一个交点
+def rotate60(O, A) {
+  a = circle(O, A)
+  b = circle(A, O)
+  B, _ = meet(a, b)
+  assert dist(O, B) == dist(A, B)
+  return B
+}
+
+// 以直线 AB 为镜子，作 X 的镜像，X 在直线 AB 外
+def reflect(A, B, X) {
+  a = circle(A, X)
+  b = circle(B, X)
+  U, V = meet(a, b)      // 其中一个就是 X，但不知道是哪个
+  m = line(U, V)
+  l = line(A, B)
+  M = meet(l, m)
+  n = line(X, M)         // 从 X 出发穿过镜子，先碰到 X，后碰到镜像
+  _, Y = meet(n, a)
+  assert perp(l, n)
+  assert dist(X, M) == dist(M, Y)
+  return Y
+}
+
+// 把 X 沿 A 到 B 的方向平移 AB 那么远，X 在直线 AB 上
+def translate_at(A, B, X) {
+  l = line(A, B)
+  assert on(X, l)
+  c = circle(X, dist(A, B))
+  _, Y = meet(l, c)
+  return Y
+}
+
+// 把 X 沿 A 到 B 的方向平移 AB 那么远，X 在直线 AB 外
+// 找 XB 的中点 M，把 A 绕 M 转半圈到 Y，A、B、Y、X 就围成平行四边形
+def translate_from(A, B, X) {
+  M = midpoint(X, B)
+  l = line(A, M)
+  c = circle(M, A)
+  _, Y = meet(l, c)
+  assert dist(X, Y) == dist(A, B)
+  assert dist(A, X) == dist(B, Y)
+  return Y
+}

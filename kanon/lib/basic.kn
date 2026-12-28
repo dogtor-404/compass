@@ -1,0 +1,61 @@
+// Kanon 作图库 · 基础：中垂线、中点、垂线、平行线
+// 和稿子用同一种语言写。每次调用都会展开成基本步骤，重新验算。
+// 发布后只加不改，免得旧稿子哪天画出来不一样。
+
+// 中垂线：到 A、B 一样远的那条直线
+def bisector(A, B) {
+  a = circle(A, B)
+  b = circle(B, A)
+  C, D = meet(a, b)
+  m = line(C, D)
+  assert dist(C, A) == dist(C, B)
+  assert dist(D, A) == dist(D, B)
+  return m
+}
+
+// 中点
+def midpoint(A, B) {
+  l = line(A, B)
+  m = bisector(A, B)
+  M = meet(l, m)
+  assert dist(A, M) == dist(M, B)
+  return M
+}
+
+// 过 X 作直线 AB 的垂线，X 在直线 AB 上
+def perp_at(A, B, X) {
+  l = line(A, B)
+  c = circle(X, dist(A, B))
+  U, V = meet(l, c)
+  m = bisector(U, V)
+  assert on(X, m)
+  assert perp(l, m)
+  return m
+}
+
+// 过 X 作直线 AB 的垂线，X 在直线 AB 外
+def perp_from(A, B, X) {
+  c = circle(A, X)
+  d = circle(B, X)
+  U, V = meet(c, d)
+  m = line(U, V)
+  assert on(X, m)
+  assert dist(A, U) == dist(A, V)
+  assert dist(B, U) == dist(B, V)
+  return m
+}
+
+// 过 X 作直线 AB 的平行线，X 在直线 AB 外
+// 找 XB 的中点 M，把 A 绕 M 转半圈到 Y，A、B、Y、X 就围成平行四边形
+def parallel_line(A, B, X) {
+  s = line(A, B)
+  M = midpoint(X, B)
+  l = line(A, M)
+  c = circle(M, A)
+  _, Y = meet(l, c)
+  m = line(X, Y)
+  assert parallel(s, m)
+  return m
+}
+
+// 等分线段用自带的 divide(A, B, n)，n 是 2 到 20
