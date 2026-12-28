@@ -1,0 +1,135 @@
+=== 弧的端点写成了圆心 | 6 | 是它的圆心
+// 鱼膘形，第一段弧的终点从 C 改成了圆心 P
+a = circle(P, Q)
+b = circle(Q, P)
+C, D = meet(a, b)
+
+stroke arc(a, D, P)
+stroke arc(b, C, D)
+
+=== 弧用错了圆 | 7 | 不在圆 b 上
+a = circle(P, Q)
+b = circle(Q, P)
+C, D = meet(a, b)
+l = line(P, Q)
+E, _ = meet(l, a)
+
+stroke arc(b, E, C)
+
+=== 有两个交点，只写了一个名字 | 3 | 有 2 个交点
+a = circle(P, Q)
+b = circle(Q, P)
+C = meet(a, b)
+
+=== 相切只有一个交点，写了两个名字 | 6 | 有 1 个交点
+a = circle(P, Q)
+b = circle(Q, P)
+l = line(P, Q)
+_, E = meet(l, b)
+c = circle(E, Q)
+C, D = meet(a, c)
+
+=== 两个圆离得太远 | 8 | 没有交点
+a = circle(P, Q)
+b = circle(Q, P)
+l = line(P, Q)
+_, E = meet(l, b)
+c = circle(E, Q)
+_, F = meet(l, c)
+d = circle(F, E)
+C, D = meet(a, d)
+
+=== 两条直线平行 | 6 | 平行，没有交点
+a = circle(P, Q)
+b = circle(Q, P)
+C, D = meet(a, b)
+l = line(P, Q)
+m = parallel_line(P, Q, C)
+X = meet(l, m)
+
+=== 两个名字其实是同一个点 | 5 | 是同一个点
+l = line(P, Q)
+m = bisector(P, Q)
+M = meet(l, m)
+N = midpoint(P, Q)
+n = line(M, N)
+
+=== 看起来相等，其实差十亿分之一 | 5 | 断言不成立
+// 鱼膘的高是 √3，18817/10864 是它的近似值
+a = circle(P, Q)
+b = circle(Q, P)
+C, D = meet(a, b)
+assert 10864 * dist(C, D) == 18817
+
+=== 半径写成数字 | 1 | 不能写数字
+a = circle(P, 1)
+
+=== 直接写坐标 | 1 | 不能写小数
+C = point(0.5, 0.866)
+
+=== 用了还没作出来的点 | 1 | 还没有作出来
+l = line(P, C)
+
+=== 同一个名字用了两次 | 2 | 已经用过了
+a = circle(P, Q)
+a = circle(Q, P)
+
+=== 给自带的点重新赋值 | 1 | 不能重新赋值
+P = midpoint(P, Q)
+
+=== 一行套了两步 | 1 | 不能再套一步
+l = line(P, midpoint(P, Q))
+
+=== 点用了小写 | 3 | 大写字母开头
+l = line(P, Q)
+m = bisector(P, Q)
+x = meet(l, m)
+
+=== 函数调用自己 | 2 | 不能调用自己
+def half(A, B) {
+  M = half(A, B)
+  return M
+}
+
+=== 点在直线上，却用了线外点的垂线 | 2 | 有 1 个交点
+M = midpoint(P, Q)
+m = perp_from(P, Q, M)
+
+=== 旋转分不匀一圈 | 6 | 分不匀一圈
+a = circle(P, Q)
+b = circle(Q, P)
+M = midpoint(P, Q)
+e = circle(Q, M)
+C, _ = meet(a, e)
+rotate(P, Q, C) {
+  stroke a
+}
+
+=== 旋转的两个点离中心不一样远 | 3 | 距离不一样
+a = circle(P, Q)
+M = midpoint(P, Q)
+rotate(P, Q, M) {
+  stroke a
+}
+
+=== 沿圆对称 | 2 | 要沿直线对称
+a = circle(P, Q)
+mirror(a) {
+  stroke a
+}
+
+=== 对称的块里没有描边 | 2 | 没有描边
+l = line(P, Q)
+mirror(l) {
+  a = circle(P, Q)
+}
+
+=== 块没有写结尾 | 3 | 没有写结尾
+a = circle(P, Q)
+l = line(P, Q)
+mirror(l) {
+  stroke a
+
+=== 把 mirror 当函数用 | 2 | 是块
+l = line(P, Q)
+X = mirror(l)
