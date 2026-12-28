@@ -1,0 +1,19 @@
+// 三等分 PQ，接着鱼膘形往下画
+a = circle(P, Q)
+b = circle(Q, P)
+C, D = meet(a, b)       // 鱼膘的上尖、下尖
+
+c = circle(D, P)        // 在下尖再画一个同样大的圆
+l = line(Q, D)
+_, F = meet(l, c)       // 左下的点
+m = line(P, D)
+_, G = meet(m, c)       // 右下的点
+
+n = line(P, Q)
+u = line(C, F)
+v = line(C, G)
+S = meet(n, u)          // 1/3 处
+T = meet(n, v)          // 2/3 处
+
+assert dist(P, S) == dist(S, T)
+assert dist(S, T) == dist(T, Q)

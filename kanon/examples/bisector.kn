@@ -1,0 +1,11 @@
+// 中垂线：把 PQ 从正中间垂直切开
+a = circle(P, Q)
+b = circle(Q, P)
+C, D = meet(a, b)
+
+l = line(P, Q)
+m = line(C, D)
+M = meet(l, m)         // PQ 的中点
+
+assert dist(P, M) == dist(M, Q)
+assert perp(l, m)

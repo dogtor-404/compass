@@ -1,0 +1,7 @@
+// 鱼膘形：两个一样大的圆，各自穿过对方的圆心
+a = circle(P, Q)
+b = circle(Q, P)
+C, D = meet(a, b)      // C 上尖，D 下尖
+
+stroke arc(a, D, C)    // 右边：从下尖经过 Q 到上尖
+stroke arc(b, C, D)    // 左边：从上尖经过 P 回到下尖

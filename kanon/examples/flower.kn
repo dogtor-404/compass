@@ -1,0 +1,22 @@
+// 六瓣花：圆规不变，绕着一个圆走六步
+a = circle(P, Q)
+b = circle(Q, P)
+V1, V5 = meet(a, b)
+c1 = circle(V1, P)
+V2, _ = meet(a, c1)
+c2 = circle(V2, P)
+V3, _ = meet(a, c2)
+c3 = circle(V3, P)
+V4, _ = meet(a, c3)
+c4 = circle(V4, P)
+c5 = circle(V5, P)
+
+stroke a
+stroke arc(b, V1, V5)
+stroke arc(c1, V2, Q)
+stroke arc(c2, V3, V1)
+stroke arc(c3, V4, V2)
+stroke arc(c4, V5, V3)
+stroke arc(c5, Q, V4)
+
+assert dist(V4, V5) == 1
