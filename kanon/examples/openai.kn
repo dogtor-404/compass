@@ -1,0 +1,113 @@
+// OpenAI 标志：从正六边形出发，只画六分之一，转一圈
+// 参考现行花形标志：openai.com/brand 下载包里的 OAI_OpenAI-Blossom_Black.svg。作法是照图形反推的，不是官方画法
+
+// 一、十字线和单位圆。圆心 P，半径 PQ，PQ 就是中间小六边形的边长
+base = line(P, Q)
+a = circle(P, Q)
+W, _ = meet(base, a)
+up = bisector(W, Q)
+N, S = meet(up, a)        // N 是最上面的点，S 是最下面的点
+
+// 二、在单位圆上取点：以 N、S、Q、W 为圆心画同样大的圆
+n = circle(N, P)
+s = circle(S, P)
+q = circle(Q, P)
+w = circle(W, P)
+V150, V30 = meet(a, n)
+_, V210 = meet(a, s)
+V60, _ = meet(a, q)
+V240, V120 = meet(a, w)
+assert dist(V150, N) == dist(P, Q)
+assert dist(V150, V210) == dist(P, Q)
+
+// 三、花瓣的圆心。以 V30、V60 为圆心的两个单位圆，另一个交点就是右上花瓣的圆心
+e30 = circle(V30, P)
+e60 = circle(V60, P)
+_, C = meet(e30, e60)
+// 再往左转一格的圆心，用 N 和 V120 照样作
+e120 = circle(V120, P)
+_, C2 = meet(n, e120)
+
+// 四、花瓣的大圆正好经过中心。相邻两个大圆的另一个交点，就是两瓣接头处
+big = circle(C, P)
+big2 = circle(C2, P)
+_, J1 = meet(big, big2)
+// 右边那个接头离中心一样远
+rim = circle(P, J1)
+J0, _ = meet(big, rim)
+assert dist(J0, J1) == dist(P, J1)        // 两个接头正好差 60°
+
+// 五、白缝的外沿：同一个圆心，半径是单位长度的一倍半（原图约 1.492，稿子略大）
+h = line(V120, V240)
+Mh = meet(base, h)
+assert 2 * dist(Mh, Q) == 3 * dist(P, Q)
+inner = circle(C, dist(Mh, Q))
+
+// 六、一把小尺子。小六边形左边那条边离中心的距离是 PMa
+// 带子宽取它的一半（原图约 0.507，稿子略窄），两处圆角半径取它的四分之一和六分之一（原图约 0.253 和 0.163）
+left = line(V210, V150)
+Ma = meet(base, left)
+E = midpoint(P, Ma)       // Ma 到 E：带子宽
+F = midpoint(E, Ma)       // Ma 到 F：大圆角半径
+H, _ = divide(Ma, E, 3)   // Ma 到 H：小圆角半径
+
+// 七、两条斜轴（60° 和 120°），轴上量出各条直边离中心多远
+x60 = line(P, V60)
+x120 = line(P, V120)
+_, T60 = meet(x60, e60)        // 离中心 2
+_, T120 = meet(x120, e120)     // 离中心 2
+o = circle(P, Ma)
+_, M = meet(x120, o)           // 小六边形一条边的中点
+k1 = circle(T60, dist(Ma, E))
+_, K1 = meet(x60, k1)          // 2 加一个带宽
+g1 = circle(T60, dist(Ma, F))
+_, G1 = meet(x60, g1)          // 2 加半个带宽
+k3 = circle(M, dist(Ma, E))
+_, K3 = meet(x120, k3)         // 小六边形的边往外一个带宽
+g3 = circle(M, dist(Ma, F))
+_, G3 = meet(x120, g3)         // 往外半个带宽
+k4 = circle(T120, dist(Ma, H))
+K4, _ = meet(x120, k4)         // 2 往里缩一个小圆角半径
+
+// 八、过这些点作轴的垂线，就是白缝的直边
+l1 = perp_at(P, V60, K1)
+l3 = perp_at(P, V120, K3)
+l6 = perp_at(P, V120, T120)
+assert tangent(l6, inner)      // 这条边正好和白缝外沿的圆相切
+
+// 九、两个圆角。大的圆心在两条带子中线的交点上
+m1 = perp_at(P, V60, G1)
+m3 = perp_at(P, V120, G3)
+F1 = meet(m1, m3)
+f1 = circle(F1, dist(Ma, F))
+assert tangent(f1, l1)
+assert tangent(f1, l3)
+// 小的圆心：左边直边往右缩、l6 往里缩，都缩一个小圆角半径
+m4 = perp_at(P, Q, H)
+m6 = perp_at(P, V120, K4)
+F2 = meet(m4, m6)
+f2 = circle(F2, dist(Ma, H))
+assert tangent(f2, left)
+assert tangent(f2, l6)
+
+// 十、白缝的各个角点
+_, A = meet(l1, inner)
+B = meet(l6, inner)
+D1 = meet(f1, l1)
+D3 = meet(f1, l3)
+X = meet(l3, left)
+D4 = meet(f2, left)
+D6 = meet(f2, l6)
+
+// 十一、描边：只描六分之一，绕中心转满一圈
+rotate(P, N, V150) {
+  stroke arc(big, J0, J1)         // 外轮廓的一瓣
+  stroke segment(left, V150, V210) // 中间小六边形的一条边
+  stroke arc(inner, A, B)         // 白缝的外沿大弧
+  stroke segment(l1, A, D1)       // 右下直边
+  stroke arc(f1, D1, D3)          // 大圆角
+  stroke segment(l3, D3, X)       // 内侧直边
+  stroke segment(left, X, D4)     // 竖直短边
+  stroke arc(f2, D6, D4)          // 小圆角
+  stroke segment(l6, D6, B)       // 上面直边，末端和大弧相切
+}

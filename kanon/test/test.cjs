@@ -57,6 +57,10 @@ test('示例：鱼膘形', () => {
 test('示例：中垂线', () => { const r = passes(read('examples/bisector.kn')); near(at(r, 'M').x, 0.5); near(at(r, 'M').y, 0); });
 test('示例：六瓣花', () => { const r = passes(read('examples/flower.kn')); assert.deepStrictEqual([r.stats.circles, r.stats.strokes], [7, 7]); });
 test('示例：三等分', () => { const r = passes(read('examples/trisect.kn')); near(at(r, 'S').x, 1 / 3); near(at(r, 'T').x, 2 / 3); });
+test('示例：OpenAI 标志，只写六分之一的 9 笔，转出 54 笔', () => {
+  const r = passes(read('examples/openai.kn'));
+  assert.deepStrictEqual([r.strokes.filter((s) => s.of === undefined).length, r.strokes.length], [9, 54]);
+});
 
 const bad = read('test/rejects.txt').split(/^=== /m).slice(1).map((s) => {
   const i = s.indexOf('\n'), [name, line, msg] = s.slice(0, i).split('|').map((x) => x.trim());
