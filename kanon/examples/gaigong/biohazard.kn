@@ -1,0 +1,125 @@
+// 生物危害标志：三重对称，先分三轴，再把基本长度分成五份
+// 作法来自盖工《古法画图》第 3 集，从 1 分 21 秒开始画
+// https://www.bilibili.com/video/BV1uQh463E8V/?t=81
+
+// 在轴线 OT 两侧各画一条平行线，离轴线的距离等于 XY。返回左、右两条。
+def rails(O, T, X, Y) {
+  n = perp_at(O, T, O)
+  c = circle(O, dist(X, Y))
+  A, B = meet(n, c)
+  m = perp_at(O, T, T)
+  d = circle(T, dist(X, Y))
+  C, D = meet(m, d)
+  l = line(A, C)
+  r = line(B, D)
+  axis = line(O, T)
+  assert parallel(axis, l)
+  assert parallel(axis, r)
+  return l, r
+}
+
+// 一、随便画根线
+// 视频里线是竖着的。我们只有水平的 P、Q，先作中垂线把图立起来（这几步是补的）
+m = bisector(P, Q)
+base = line(P, Q)
+O = meet(base, m)
+a = circle(O, dist(P, Q))
+N, S = meet(m, a)
+up = line(O, N)
+
+// 二、两个等圆，鱼膘；圆心连到两个交点，得到三条轴线
+b = circle(S, O)
+V2, V1 = meet(a, b)
+ax1 = line(O, V1)
+ax2 = line(O, V2)
+assert dist(V1, V2) == dist(V1, N)
+
+// 三、再画一个鱼膘，把 OV1 一切二。后一半 M1V1 是基本长度
+d = circle(V1, O)
+_, W = meet(a, d)
+cut = line(W, S)
+M1 = meet(ax1, cut)
+assert 2 * dist(O, M1) == dist(O, V1)
+
+// 四、直接用基本长度画会偏胖（大圆心在 V1，即 10 格处；胖版的画法是按画面推断的）。
+// 把基本长度再分五份（一格是 OV1 的十分之一），圆心外移一格到 11 格，图就瘦下来
+T6, T7, T8, T9 = divide(M1, V1, 5)
+// 往外照样量五格：11 到 15 格
+k9 = circle(V1, T9)
+_, C11 = meet(ax1, k9)
+k8 = circle(V1, T8)
+_, C12 = meet(ax1, k8)
+k7 = circle(V1, T7)
+_, C13 = meet(ax1, k7)
+k6 = circle(V1, T6)
+_, C14 = meet(ax1, k6)
+k5 = circle(V1, M1)
+_, C15 = meet(ax1, k5)
+assert 10 * dist(O, C11) == 11 * dist(O, V1)
+assert 2 * dist(O, C15) == 3 * dist(O, V1)
+
+// 五、大圆：圆心在 11 格，半径 15 格
+// 他实际画了三个大圆、三个内圆；这里只作朝上的那一瓣，另外两瓣最后用 rotate 转出来
+k11 = circle(O, C11)
+_, E = meet(up, k11)
+big = circle(E, dist(O, C15))
+
+// 六、内圆：圆心在 15 格，半径 10 格半（视频里没细讲半格怎么取，这里取中点）
+T95 = midpoint(T9, V1)
+H105 = midpoint(V1, C11)
+k15 = circle(O, C15)
+_, I = meet(up, k15)
+hole = circle(I, dist(O, H105))
+
+// 七、中心圆半径 3 格；环带在 10 格（就是第一个圆）和 13 格半之间
+core = circle(O, dist(V1, T7))
+R135 = midpoint(C13, C14)
+ring = circle(O, dist(O, R135))
+// 环带两头用比内圆小一格的圆收口
+clip = circle(I, dist(O, T95))
+
+// 八、细节：缺口宽 4 格（离轴 2 格），辐条宽 1 格（离轴半格）
+gl, gr = rails(O, I, V1, T8)
+sl, sr = rails(O, I, T95, V1)
+
+// 这一瓣的描边端点
+_, GL = meet(gl, hole)
+_, BL = meet(gl, big)
+_, GR = meet(gr, hole)
+_, BR = meet(gr, big)
+_, CL = meet(sl, core)
+HL, _ = meet(sl, hole)
+_, CR = meet(sr, core)
+HR, _ = meet(sr, hole)
+NL, NR = meet(a, clip)
+FL, FR = meet(ring, clip)
+
+// 大圆和左右两个邻居在外面的交点，正好在另两条轴线的反向延长线上
+JL, _ = meet(ax2, big)
+JR, _ = meet(ax1, big)
+
+// 中心圆的弧要接到左边邻瓣的辐条上：那个端点是 CL 关于轴线 OV2 的对称点
+CN = reflect(O, V2, CL)
+
+// 九、描边：只描一瓣，绕 O 每次把 N 转到 V1（三分之一圈）
+rotate(O, N, V1) {
+  // 外轮廓
+  stroke arc(big, JR, BR)
+  stroke arc(big, BL, JL)
+  // 缺口两边的小尖
+  stroke segment(gl, GL, BL)
+  stroke segment(gr, GR, BR)
+  // 内圆
+  stroke arc(hole, GL, HL)
+  stroke arc(hole, HR, GR)
+  // 辐条
+  stroke segment(sl, CL, HL)
+  stroke segment(sr, CR, HR)
+  // 中心圆
+  stroke arc(core, CL, CN)
+  // 环带
+  stroke arc(a, NR, NL)
+  stroke arc(ring, FR, FL)
+  stroke arc(clip, FL, NL)
+  stroke arc(clip, NR, FR)
+}

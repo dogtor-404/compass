@@ -1,0 +1,85 @@
+// 哥特小嗲窗：兰斯大教堂的尖拱窗，一个大尖拱、两个小尖拱和一朵六瓣圆花，左右只画一半，花瓣只画一片
+// 作法来自盖工《古法画图》第 5 集，从 0 分 19 秒开始画
+// https://www.bilibili.com/video/BV1HFn56wESQ/?t=19
+
+// 一根线、两个等圆，得到“鱼膘”和正三角形。PQ 就是窗户的宽度
+base = line(P, Q)
+a = circle(P, Q)
+b = circle(Q, P)
+A, B = meet(a, b)          // A 是三角形上顶点，也是圆花窗的中心
+sideP = line(P, A)
+sideQ = line(Q, A)
+
+// 中轴线，和过左下顶点的竖线。右边那根和它对称，不用画
+axis = line(B, A)          // 从下往上
+M = meet(base, axis)
+// 视频里没细讲竖线怎么作，这里在左头作一条垂线
+vP = perp_at(P, Q, P)
+
+// 以上顶点为圆心画圆花窗的大圆，直径等于窗宽，正好和竖线相切
+rose = circle(A, dist(P, M))
+L = meet(vP, rose)
+assert tangent(vP, rose)
+level = line(L, A)         // 过上顶点的水平线
+assert parallel(level, base)
+_, R = meet(level, rose)
+
+// 大尖拱：以直径两头为圆心，直径为半径。左半边的弧，圆心在右头
+archR = circle(R, L)
+_, Top = meet(axis, archR)
+assert dist(Top, L) == dist(L, R)
+
+// 小尖拱：半径是窗宽的一半
+lowP = circle(P, M)
+lowM = circle(M, P)
+E, _ = meet(lowP, lowM)    // 左边小尖拱的尖
+assert on(E, rose)         // 尖正好顶在圆花窗上
+
+// 六边形：从大圆和中轴线的上交点起，画等圆，交出左右两个角
+// 他接着画，六个角都画全了；这里只画一片花瓣，三个角就够
+_, V1 = meet(axis, rose)
+c1 = circle(V1, A)
+V2, V6 = meet(rose, c1)
+c6 = circle(V6, A)
+h61 = line(V6, V1)
+d3 = line(A, V6)
+
+// 挑一瓣：三角形的边 PA 往上延长，正好是六边形一条边的垂直平分线
+assert perp(sideP, h61)
+// 过顶点 V1 作水平线。视频里没细讲，这里取 30 度直径和第六个圆的交点来定方向
+_, U = meet(d3, c6)
+top = line(V1, U)
+assert parallel(top, base)
+H = meet(top, sideP)       // 水平线和垂直平分线的交点
+
+// 再作角平分线：在垂直平分线上量 HK = HV1，作 V1K 的中垂线
+k = circle(H, V1)
+K, _ = meet(sideP, k)
+kv = line(V1, K)
+half = bisector(V1, K)
+assert on(H, half)
+C1 = meet(half, axis)      // 小圆的圆心
+assert 3 * dist(C1, V1) == dist(A, V1)
+
+// 画小圆。他转一圈画了六个，相邻两个相切
+// 切点正好落在三角形两条边的延长线上，所以画一个就能定出弧的两头
+s1 = circle(C1, V1)
+assert tangent(s1, rose)
+assert tangent(s1, sideP)
+assert tangent(s1, sideQ)
+T61 = meet(sideP, s1)
+T12 = meet(sideQ, s1)
+
+// 描成品：左半边的大尖拱、竖框和小尖拱，沿中轴线对称出右半边
+mirror(axis) {
+  stroke arc(archR, Top, L)
+  stroke segment(vP, P, L)
+  stroke arc(lowM, E, P)
+  stroke arc(lowP, M, E)
+}
+
+// 圆花窗的圈，和绕 A 每次把 V1 转到 V2（六分之一圈）的花瓣
+stroke rose
+rotate(A, V1, V2) {
+  stroke arc(s1, T61, T12)
+}

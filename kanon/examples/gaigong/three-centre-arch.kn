@@ -1,0 +1,85 @@
+// 三心拱：只定一个宽度，用三段圆弧拼出“圆不圆、扁不扁”的拱，左右只画一半
+// 作法来自盖工《古法画图》第 1 集，从 0 分 8 秒开始画
+// https://www.bilibili.com/video/BV1ZW8A6EEbk/?t=8
+
+// 宽度 L 就是 PQ。先画底边，两端各立一条竖线
+base = line(P, Q)
+left = perp_at(P, Q, P)
+right = perp_at(P, Q, Q)
+
+// 定拱顶高度：视频里没细讲，量图约为 1.4 L，这里取 L 再加五分之二个 L
+_, G, _, _ = divide(P, Q, 5)          // G 在底边五分之二处
+gq = circle(Q, dist(P, G))
+_, E = meet(base, gq)                 // PE 长 1.4 L
+hl = circle(P, E)
+hr = circle(Q, dist(P, E))
+Hl, _ = meet(left, hl)
+Hr, _ = meet(right, hr)
+assert 5 * dist(P, E) == 7 * dist(P, Q)
+top = line(Hl, Hr)
+
+// 以右下角为圆心、宽度为半径画弧，在右竖线上量出一个 L，围成正方形
+q = circle(Q, P)
+C, _ = meet(right, q)
+cc = circle(C, dist(P, Q))
+D = meet(left, cc)                    // 相切，只有一个点
+sq = line(D, C)
+
+// 正方形两条对角线，交点是正中心
+d1 = line(D, Q)
+d2 = line(P, C)
+X = meet(d1, d2)
+
+// 过中心画中轴线和横向的半高线
+axis = perp_from(P, Q, X)
+M = meet(axis, base)
+half = perp_at(M, X, X)
+El = meet(half, left)
+
+// 下半部分再连一条小对角线，和大对角线交出四分之一的位置
+// 他左右各连一条；从这里起只画左边，右边最后对称出来
+e1 = line(El, M)
+K1 = meet(e1, d2)
+v1 = perp_from(P, Q, K1)
+F1 = meet(v1, base)
+assert 4 * dist(P, F1) == dist(P, Q)
+
+// 大圆半径 R 取半条对角线（L 的二分之根号二），从拱顶往下量，找到大圆心 O
+T = meet(axis, top)
+mk = circle(T, dist(D, X))
+_, O = meet(axis, mk)
+assert dist(T, O) == dist(X, D)
+
+// 大圆，和顶线相切
+big = circle(O, T)
+assert tangent(big, top)
+
+// 小圆半径 r 是 L 的四分之一。从拱顶往下量一个 r，以 O 为圆心过这点画弧：
+// 这条弧上的点放小圆心，小圆就和大圆内切
+ur = circle(T, dist(P, F1))
+_, U = meet(axis, ur)
+mid = circle(O, U)
+
+// 这条弧和四分线的交点（取上面的），就是小圆心
+C1, _ = meet(v1, mid)
+s1 = circle(C1, dist(P, F1))
+assert tangent(s1, big)
+assert tangent(s1, left)
+assert tangent(s1, axis)
+
+// 从大圆心穿过小圆心连到大圆上，就是两段弧的接头（视频里描完轮廓才画这条半径）
+n1 = line(O, C1)
+_, T1 = meet(n1, big)
+W1 = meet(left, s1)                   // 小圆和竖边相切的点
+// 大弧横跨左右，右边的接头也要用：从拱顶量同样远
+kt = circle(T, T1)
+_, T2 = meet(big, kt)
+
+// 描成品：中间大弧和底边是整条
+stroke arc(big, T2, T1)
+stroke segment(base, P, Q)
+// 小弧和竖边只描左边，沿中轴线对称出右边
+mirror(axis) {
+  stroke arc(s1, T1, W1)
+  stroke segment(left, W1, P)
+}

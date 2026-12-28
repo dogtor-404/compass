@@ -1,0 +1,68 @@
+// 保护伞：圆分八份，八段往里凹的弧，只画一片伞面，转出八片
+// 作法来自盖工《古法画图》第 3 集，从 0 分 6 秒开始画
+// https://www.bilibili.com/video/BV1uQh463E8V/?t=6
+
+// 在轴线 OT 两侧各画一条平行线，离轴线的距离等于 XY。返回左、右两条。
+def rails(O, T, X, Y) {
+  n = perp_at(O, T, O)
+  c = circle(O, dist(X, Y))
+  A, B = meet(n, c)
+  m = perp_at(O, T, T)
+  d = circle(T, dist(X, Y))
+  C, D = meet(m, d)
+  l = line(A, C)
+  r = line(B, D)
+  axis = line(O, T)
+  assert parallel(axis, l)
+  assert parallel(axis, r)
+  return l, r
+}
+
+// 一、先搞出一个圆。他先画一根竖线，以两端为圆心画两个大圆
+// 视频里线是竖着的。我们只有水平的 P、Q，先作中垂线把图立起来（这几步是补的）
+mid = bisector(P, Q)
+base = line(P, Q)
+O = meet(base, mid)
+s = circle(O, dist(P, Q))
+N, S = meet(mid, s)        // N、S 是竖线两端，O 是正中
+low = circle(S, N)
+high = circle(N, S)
+
+// 二、连两个大圆的交点得到横线，和中间的小圆相交出左右两点
+F, G = meet(low, high)
+assert on(F, base)
+assert on(G, base)
+_, V0 = meet(base, s)
+
+// 三、八等分：以上、右两点为圆心打交叉记号，连出一条斜线
+// 他以左边的点为圆心也打了记号，连出两条斜线；这里只画一片伞面，有一条就够
+cn = circle(N, O)
+ce = circle(V0, O)
+X1, _ = meet(cn, ce)
+d1 = line(O, X1)
+_, V1 = meet(d1, s)
+
+// 四、凹进去的弧：圆规保持小圆半径，在相邻两个分点上各画弧，交点就是弧的圆心
+c1 = circle(V1, O)
+_, K0 = meet(ce, c1)
+a0 = circle(K0, V0)
+assert dist(K0, V1) == dist(K0, V0)
+
+// 五、伞骨的缝：每根轴两侧各一条平行线
+// 缝多宽视频没讲，量下来离轴约 0.04 个小圆半径，这里取半径的二十四分之一
+G1, _, _, _, _, _, _, _, _, _, _ = divide(O, N, 12)
+H = midpoint(O, G1)
+l0, _ = rails(O, V0, O, H)
+_, r1 = rails(O, V1, O, H)
+
+// 这一片夹在 V0 和 V1 两根伞骨之间，两条直边加一段弧
+I0 = meet(l0, r1)
+A0, _ = meet(l0, a0)
+B0, _ = meet(r1, a0)
+
+// 六、描边：只描这一片，绕 O 每次把 V0 转到 V1（八分之一圈）
+rotate(O, V0, V1) {
+  stroke segment(l0, I0, A0)
+  stroke arc(a0, B0, A0)
+  stroke segment(r1, B0, I0)
+}

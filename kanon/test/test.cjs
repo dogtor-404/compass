@@ -61,6 +61,12 @@ test('示例：OpenAI 标志，只写六分之一的 9 笔，转出 54 笔', () 
   const r = passes(read('examples/openai.kn'));
   assert.deepStrictEqual([r.strokes.filter((s) => s.of === undefined).length, r.strokes.length], [9, 54]);
 });
+test('示例：盖工《古法画图》，都通过，而且每个对象都有画图用的坐标', () => {
+  for (const id of ['three-centre-arch', 'cordoba-arch', 'umbrella', 'biohazard', 'nautilus', 'gothic-window', 'sharingan', 'mangekyo', 'eternal', 'batman', 'batman-ellipse']) {
+    const r = passes(read(`examples/gaigong/${id}.kn`));
+    assert(r.objects.every((o) => Number.isFinite(o.x) && Number.isFinite(o.y)), id);
+  }
+});
 
 const bad = read('test/rejects.txt').split(/^=== /m).slice(1).map((s) => {
   const i = s.indexOf('\n'), [name, line, msg] = s.slice(0, i).split('|').map((x) => x.trim());

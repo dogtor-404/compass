@@ -1,0 +1,301 @@
+// 蝙蝠侠：鱼膘、十份格和一串相切圆拼出的蝙蝠，外面套两圈椭圆
+// 作法来自盖工《古法画图》第 7 集，从 1 分 18 秒开始画
+// https://www.bilibili.com/video/BV1VJyWzXEZQ/?t=78
+
+// 只画右半边，再左右对称；椭圆只画右上四分之一，左右、上下各对称一次
+// 圆心照画面上的取法。视频里没细讲的几处，在那一步写明“这里取”；为了让检查器算得动而换掉的两处，写明“换成”
+
+// 画一条线，再画两个一样大的圆，圆心各在对方圆上，中间就是“鱼膘”
+h = line(P, Q)
+a = circle(P, Q)
+b = circle(Q, P)
+Top, Bot = meet(a, b)
+axis = line(Top, Bot)
+O = meet(h, axis)
+
+// 把鱼横着切十份，记作 H1 到 H9，H5 在正中间。一份叫 1 份
+H1, H2, H3, H4, H5, H6, H7, H8, H9 = divide(P, Q, 10)
+
+// 从中心往下到鱼尾尖切二十格，记作 V1 到 V20，一格叫 1 格。后面不够用时接着往下量
+V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19 = divide(O, Bot, 20)
+V21 = translate_at(O, V1, Bot)
+V25 = translate_at(O, V5, Bot)
+V27 = translate_at(O, V7, Bot)
+V29 = translate_at(O, V9, Bot)
+V30 = translate_at(O, V10, Bot)
+
+// 眉线大圆：圆心在往下第 18 格的黑点上，过鱼的圆心
+brow = circle(V18, Q)
+
+// 右边两个圆：以右圆心为心，半径 3 份和 4 份半；再一个以 H7 为心过右圆心的小圆
+c3R = circle(Q, H7)
+H55 = midpoint(H5, H6)
+c45R = circle(Q, H55)
+d3R = circle(H7, Q)
+
+// 头顶角点：眉线大圆和 4 份半的圆相交（画面上的红点）
+HR, _ = meet(brow, c45R)
+
+// 耳尖：4 份半的圆和小圆的交点。从耳尖向 3 份的圆引切线
+_, TR = meet(c45R, d3R)
+MR = midpoint(Q, TR)
+mR = circle(MR, Q)
+ER, _ = meet(c3R, mR)
+earR = line(TR, ER)
+assert tangent(earR, c3R)
+
+// 肩膀：连耳尖和右圆心。圆 A 的圆心在这条线上、离右圆心 1 份
+ltR = line(Q, TR)
+uR = circle(Q, dist(H4, H5))
+_, AR = meet(ltR, uR)
+// 他把耳尖到右圆心的这段切了十格，圆 A 的半径取其中 5 格，也就是一半
+cAR = circle(AR, dist(Q, MR))
+// 连线延长过右圆心，和圆 A 交出红点 W
+WR, _ = meet(ltR, cAR)
+// 圆 B：头顶角点和 W 的垂直平分线，和这条连线相交就是圆心
+mbR = bisector(HR, WR)
+BR = meet(mbR, ltR)
+cBR = circle(BR, WR)
+assert on(HR, cBR)
+assert tangent(cAR, cBR)
+JR, _ = meet(c3R, cBR)
+
+// 翅膀下缘：往下第 9 格画横线。它和“以右圆心为心、过中心”的圆交出圆心 W1
+y9 = perp_at(O, Bot, V9)
+f5R = circle(Q, O)
+W1R, _ = meet(y9, f5R)
+c1R = circle(W1R, Q)
+assert tangent(c1R, b)
+E1R, _ = meet(y9, c1R)
+
+// 翅膀上缘第二个圆：把刚才的半径切 8 份，圆心挪进 1 份
+W2R, _, _, _, _, _, _ = divide(W1R, E1R, 8)
+c2R = circle(W2R, E1R)
+assert tangent(c2R, c1R)
+
+// 翅膀顶上的大圆：第 29 格横线上，离中线 4 格取点做圆心，和第二个圆内切
+y29 = perp_at(O, Bot, V29)
+g29 = circle(V29, dist(O, V4))
+GR, _ = meet(y29, g29)
+glR = line(GR, W2R)
+_, J3R = meet(glR, c2R)
+cGR = circle(GR, J3R)
+assert tangent(cGR, c2R)
+KR, _ = meet(cAR, cGR)
+
+// 翅膀底下的切点
+oR = line(Q, W1R)
+_, YR = meet(oR, b)
+
+// 尾巴：第 30 格横线和眉线大圆的交点（红点）做圆心，和对面的鱼圆相切
+y30 = perp_at(O, Bot, V30)
+CR, _ = meet(y30, brow)
+kR = line(P, CR)
+_, TnR = meet(kR, a)
+tailR = circle(CR, TnR)
+assert tangent(tailR, a)
+Tip, _ = meet(tailR, axis)
+
+// 翅尖圆：圆心在中线第 8 格的黑点，半径是整条鱼宽
+u10 = circle(V8, dist(P, Q))
+_, Z4 = meet(u10, b)
+
+// 尾巴旁的第一个小圆：从第 10 格向尾巴圆心连线，和“往下 8 份”的横线交出圆心
+g8 = circle(O, dist(P, H8))
+_, U8 = meet(axis, g8)
+// 这条横线的高度视频里没细讲，这里取 8 份
+y8 = perp_at(O, Bot, U8)
+nR = line(V10, CR)
+S1R = meet(nR, y8)
+M1R, _ = meet(nR, tailR)
+s1R = circle(S1R, M1R)
+assert tangent(s1R, tailR)
+
+// 托着翅尖小圆的大圆：先画一条横线，在上面离中线 27 格处做圆心，半径 25 格
+// 他的横线过尾巴圆和中线靠下的那个交点（往下 15.74 份）。照那样写，后面的算式太长，检查器算不动
+// 这里换成往下 15¾ 份：先往下 8 份，再往下 7¾ 份，和他的点只差百分之一份
+A2 = midpoint(P, Q)
+A4 = midpoint(P, A2)
+A8 = midpoint(P, A4)
+gLow = circle(U8, dist(A8, H9))
+_, Low = meet(axis, gLow)
+yLow = perp_at(O, Bot, Low)
+g27 = circle(Low, dist(O, V27))
+BcR, _ = meet(yLow, g27)
+bigR = circle(BcR, dist(O, V25))
+
+// 翅尖第一个小圆，半径 4 格，要和大圆内切，所以圆心在离大圆圆心 21 格的弧上
+// 是弧上的哪一点，视频里没讲，只看到点了一下。这里取弧和第 18 格横线的交点，和画面差不到 0.1 份
+markR = circle(BcR, dist(O, V21))
+y18 = perp_at(O, Bot, V18)
+_, S2R = meet(y18, markR)
+obR = line(BcR, S2R)
+_, M2R = meet(obR, bigR)
+s2R = circle(S2R, M2R)
+assert tangent(s2R, bigR)
+
+// 翅尖第二个小圆：圆心离上一个圆心 1 格，半径 3 格，同时内切于翅尖圆
+// 圆心的方向视频里只看到点了一下，这里取“和翅尖圆相切”的位置
+_, K10 = meet(axis, u10)
+K7 = translate_at(V3, O, K10)
+in3 = circle(V8, K7)
+s2u = circle(S2R, dist(O, V1))
+_, S3R = meet(s2u, in3)
+n23 = line(S2R, S3R)
+_, NR = meet(n23, s2R)
+s3R = circle(S3R, NR)
+assert tangent(s3R, s2R)
+n3u = line(V8, S3R)
+_, M4R = meet(n3u, u10)
+assert tangent(s3R, u10)
+
+// 第一个小圆和大圆的交点就是弯里的尖角
+IR, _ = meet(s1R, bigR)
+
+// 外面的两圈椭圆（照 0 分 31 秒的作法）。中心在第 9 格横线上，长半轴 14 份、短半轴 8 份
+// 视频里没讲椭圆框的大小，这里按画面量的取到格子上；外圈比内圈大一小格（5/8 份）
+def ellipse_point(O, A, M, s) {
+  l = line(O, M)
+  _, N = meet(l, s)
+  v = perp_from(O, A, M)
+  h = parallel_line(O, A, N)
+  E = meet(v, h)
+  return E
+}
+def arc3(A, B, C) {
+  m = bisector(A, B)
+  n = bisector(B, C)
+  Z = meet(m, n)
+  k = circle(Z, A)
+  assert on(C, k)
+  return Z, k
+}
+G14 = translate_at(O, H9, Q)
+g14 = circle(V9, dist(P, G14))
+X0, _ = meet(y9, g14)
+g8c = circle(V9, dist(P, H8))
+Y0, _ = meet(y9, g8c)
+// 外圈比内圈大 5/8 份，也就是鱼宽的十六分之一：连续对折四次得到
+A16 = midpoint(P, A8)
+X1 = translate_from(P, A16, X0)
+Y1 = translate_from(P, A16, Y0)
+small = circle(V9, Y0)
+big = circle(V9, X0)
+small2 = circle(V9, Y1)
+big2 = circle(V9, X1)
+
+// 把四分之一圆分 12 份。他是先作出 30° 和 60°，再一次次平分角（单独的椭圆稿子就是这样写的）
+// 和蝙蝠写在一份稿子里，那样分检查器算不动。这里换成从大圆左端 Lf 向竖半径上的等分点连线，
+// 连线和大圆再交一次就是分点。角度和每份 7.5° 最多差 0.63°，得到的点仍然在同一个椭圆上
+M12, _ = meet(axis, big)
+_, Lf = meet(y9, big)
+T1, T2, T3, T4, T5, _, _, _, _, _, _, _, _, _ = divide(V9, M12, 15)
+_, _, _, _, T6, _, _, _, _, _, _ = divide(V9, M12, 12)
+T7 = midpoint(V9, M12)
+_, _, _, T8, _, _ = divide(V9, M12, 7)
+_, T9 = divide(V9, M12, 3)
+_, _, _, _, _, _, _, _, _, T10, _, _ = divide(V9, M12, 13)
+_, _, _, _, _, _, T11 = divide(V9, M12, 8)
+def point_on(W, K, c) {
+  l = line(W, K)
+  _, M = meet(l, c)
+  return M
+}
+M1 = point_on(Lf, T1, big)
+M2 = point_on(Lf, T2, big)
+M3 = point_on(Lf, T3, big)
+M4 = point_on(Lf, T4, big)
+M5 = point_on(Lf, T5, big)
+M6 = point_on(Lf, T6, big)
+M7 = point_on(Lf, T7, big)
+M8 = point_on(Lf, T8, big)
+M9 = point_on(Lf, T9, big)
+M10 = point_on(Lf, T10, big)
+M11 = point_on(Lf, T11, big)
+
+// 内圈：小圆交点作横线，大圆交点作竖线
+E1 = ellipse_point(V9, X0, M1, small)
+E2 = ellipse_point(V9, X0, M2, small)
+E3 = ellipse_point(V9, X0, M3, small)
+E4 = ellipse_point(V9, X0, M4, small)
+E5 = ellipse_point(V9, X0, M5, small)
+E6 = ellipse_point(V9, X0, M6, small)
+E7 = ellipse_point(V9, X0, M7, small)
+E8 = ellipse_point(V9, X0, M8, small)
+E9 = ellipse_point(V9, X0, M9, small)
+E10 = ellipse_point(V9, X0, M10, small)
+E11 = ellipse_point(V9, X0, M11, small)
+E12, _ = meet(axis, small)
+Z0, c0 = arc3(X0, E1, E2)
+Z1, c1 = arc3(E2, E3, E4)
+Z2, c2 = arc3(E4, E5, E6)
+Z3, c3 = arc3(E6, E7, E8)
+Z4a, c4 = arc3(E8, E9, E10)
+Z5, c5 = arc3(E10, E11, E12)
+
+// 外圈：同样的十二条射线，换两个大一圈的同心圆
+def outer_point(O, A, M, big, s) {
+  l = line(O, M)
+  _, N = meet(l, big)
+  E = ellipse_point(O, A, N, s)
+  return E
+}
+F1 = outer_point(V9, X0, M1, big2, small2)
+F2 = outer_point(V9, X0, M2, big2, small2)
+F3 = outer_point(V9, X0, M3, big2, small2)
+F4 = outer_point(V9, X0, M4, big2, small2)
+F5 = outer_point(V9, X0, M5, big2, small2)
+F6 = outer_point(V9, X0, M6, big2, small2)
+F7 = outer_point(V9, X0, M7, big2, small2)
+F8 = outer_point(V9, X0, M8, big2, small2)
+F9 = outer_point(V9, X0, M9, big2, small2)
+F10 = outer_point(V9, X0, M10, big2, small2)
+F11 = outer_point(V9, X0, M11, big2, small2)
+F12, _ = meet(axis, small2)
+Q0, d0 = arc3(X1, F1, F2)
+Q1, d1 = arc3(F2, F3, F4)
+Q2, d2 = arc3(F4, F5, F6)
+Q3, d3 = arc3(F6, F7, F8)
+Q4, d4 = arc3(F8, F9, F10)
+Q5, d5 = arc3(F10, F11, F12)
+
+// 描边：蝙蝠右半边从头顶中线走到尾尖，再左右对称
+mirror(axis) {
+  Nose, _ = meet(axis, brow)
+  stroke arc(brow, HR, Nose)
+  stroke arc(c45R, TR, HR)
+  stroke segment(earR, TR, ER)
+  stroke arc(c3R, ER, JR)
+  stroke arc(cBR, JR, WR)
+  stroke arc(cAR, WR, KR)
+  // 翅膀上缘的三段相切弧和下缘
+  stroke arc(cGR, J3R, KR)
+  stroke arc(c2R, E1R, J3R)
+  stroke arc(c1R, YR, E1R)
+  stroke arc(b, Z4, YR)
+  // 下面的两个弯和尾巴
+  stroke arc(u10, Z4, M4R)
+  stroke arc(s3R, M4R, NR)
+  stroke arc(s2R, NR, M2R)
+  stroke arc(bigR, M2R, IR)
+  stroke arc(s1R, IR, M1R)
+  stroke arc(tailR, M1R, Tip)
+}
+
+// 两圈椭圆各描右上四分之一
+mirror(y9) {
+  mirror(axis) {
+    stroke arc(c0, X0, E2)
+    stroke arc(c1, E2, E4)
+    stroke arc(c2, E4, E6)
+    stroke arc(c3, E6, E8)
+    stroke arc(c4, E8, E10)
+    stroke arc(c5, E10, E12)
+    stroke arc(d0, X1, F2)
+    stroke arc(d1, F2, F4)
+    stroke arc(d2, F4, F6)
+    stroke arc(d3, F6, F8)
+    stroke arc(d4, F8, F10)
+    stroke arc(d5, F10, F12)
+  }
+}

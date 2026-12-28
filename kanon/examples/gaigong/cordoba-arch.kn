@@ -1,0 +1,171 @@
+// 科尔多瓦复叶拱：上层马蹄拱，下层五瓣复叶拱，用鱼膘形量出十六分之一，左右只画一半
+// 作法来自盖工《古法画图》第 2 集，从 0 分 59 秒开始画
+// https://www.bilibili.com/video/BV1Suew6CEHq/?t=59
+
+// 随便画根线，两端各画一个圆，就有了一个鱼膘
+base = line(P, Q)
+cp = circle(P, Q)
+cq = circle(Q, P)
+C, D = meet(cp, cq)
+
+// 一切二：鱼膘上下尖的连线，是整座拱的中轴
+axis = line(C, D)
+M8 = meet(base, axis)        // 线段中点，即 8/16 处
+
+// 左半段上再画一个鱼膘，切出 4/16
+a8 = circle(P, M8)
+b8 = circle(M8, P)
+U4, V4 = meet(a8, b8)
+s4 = line(U4, V4)
+L4 = meet(base, s4)
+// 再画一个，切出 2/16
+a4 = circle(P, L4)
+b4 = circle(L4, P)
+U2, V2 = meet(a4, b4)
+s2 = line(U2, V2)
+L2 = meet(base, s2)
+// 再画一个，得到 1/16
+a2 = circle(P, L2)
+b2 = circle(L2, P)
+U1, V1 = meet(a2, b2)
+s1 = line(U1, V1)
+L1 = meet(base, s1)
+assert 16 * dist(P, L1) == 1
+
+// 用圆规量出后面要用的格点。他左右两边都量；这里只量一边，另一边最后对称出来
+// （记号 Ln、Nn 表示从 P 起 n/16 处）
+k3 = circle(L2, L1)
+_, N3 = meet(base, k3)
+k5 = circle(M8, dist(P, N3))
+_, N11 = meet(base, k5)
+
+// 柱子的收分。视频里只见小圆圈和新画的竖线，这里按量到的位置补：
+// 把左边 4 格五等分，一份是 0.8 格；上柱边线取在第 2 格两侧各一份处，即 1.2 和 2.8 格
+T1, _, _, _ = divide(P, L4, 5)
+t2 = circle(L2, dist(P, T1))
+X12, X28 = meet(base, t2)
+
+// 过这些格点作竖线
+v0 = perp_at(P, Q, P)
+v1 = perp_at(P, Q, L1)
+v16 = perp_at(P, Q, Q)
+v2 = perp_at(P, Q, L2)
+v4 = perp_at(P, Q, L4)
+v3 = perp_at(P, Q, N3)
+v12x = perp_at(P, Q, X12)
+v28 = perp_at(P, Q, X28)
+
+// 找起拱线：弧的圆心在 0、4、16 格处，半径都是 11 格（视频里没说，按画面量出）
+// 他在 12 格处还画了一段，得到右边的顶，再把两个顶连起来；这里从左边的顶作中轴的垂线
+g0 = circle(P, N11)
+g4 = circle(L4, dist(P, N11))
+g16 = circle(Q, dist(P, N11))
+H2, _ = meet(g0, g4)         // 左边两弧的顶，在 2 格处
+assert on(H2, v2)
+spring = perp_from(C, D, H2) // 上层拱的起拱线
+
+// 过鱼膘上尖画横线，再连等边三角形左边的斜边
+top = perp_at(C, D, C)
+sideP = line(P, C)
+
+// 马蹄拱：圆心在鱼膘上尖，两边贴着上柱的边线
+up = circle(C, dist(M8, X28))
+assert tangent(up, v28)
+JR, JL = meet(spring, up)
+stroke arc(up, JR, JL)
+
+// 柱头：起拱线下 0.4 格一道横线，再下 0.8 格收到柱身上
+// （视频里没细讲，两个尺寸按成品图量出，用五等分的一份 0.8 格和它的一半表示）
+T05 = midpoint(P, T1)
+S28 = meet(spring, v28)
+o1 = circle(S28, dist(P, T05))
+_, A28 = meet(v28, o1)
+o2 = circle(A28, dist(P, T1))
+_, B28 = meet(v28, o2)
+band = perp_from(C, D, A28)
+jl = perp_from(P, Q, JL)
+JL1 = meet(jl, band)
+W2 = meet(band, v2)
+cl = line(JL1, B28)
+
+// 下层柱头：底线上 0.4 格一道横线，上柱身落在这里
+o5 = circle(L2, dist(P, T05))
+Y2, _ = meet(v2, o5)
+o6 = circle(L4, dist(P, T05))
+Y4, _ = meet(v4, o6)
+low = line(Y2, Y4)
+Z28 = meet(low, v28)
+
+// 描左边的柱头和上柱身，沿中轴线对称出右边
+mirror(axis) {
+  stroke segment(jl, JL, JL1)
+  stroke segment(band, W2, JL1)
+  stroke segment(cl, JL1, B28)
+  stroke segment(v28, B28, Z28)
+}
+
+// 复叶拱：刚才半径 11 格、圆心在两端的两段弧，和三角形的斜边相交
+// “把这两段弧七等分一下”
+_, G7 = meet(sideP, g0)      // 右弧与左斜边的交点，从 N11 起正好 60°
+h7 = circle(G7, P)
+G120, _ = meet(g0, h7)       // 另一个交点在 120° 处
+// 尺规分不准 60° 的七份，视频里没讲怎么分。这里用近似：把弦七等分，
+// 再从弧背后的点 E（离 P 的距离是半径的 √3 倍）投到弧上，误差不到 0.05°
+mid7 = bisector(N11, G7)
+e1 = circle(P, dist(N11, G120))
+E, _ = meet(mid7, e1)
+K1, K2, K3, K4, K5, K6 = divide(N11, G7, 7)
+r1 = line(E, K1)
+r3 = line(E, K3)
+_, D1 = meet(r1, g0)
+_, D3 = meet(r3, g0)
+D5, _ = meet(g0, g16)        // 第 5 个分点取两弧的交点，正好在中轴上
+f1 = line(P, D1)             // 视频里从左端拉出的扇形线
+f3 = line(P, D3)
+
+// 叶子：以分点为圆心画一样大的圆。他五个都画；这里只画右边两个和正中一个。
+// 半径按成品图量出约 1.8 格，这里取 1 格处到 2.8 格处
+w1 = circle(D1, dist(L1, X28))
+w3 = circle(D3, dist(L1, X28))
+w5 = circle(D5, dist(L1, X28))
+
+// 叶尖取相邻两圆靠外的交点；最下面一瓣收在下层柱头的横线上
+_, R1 = meet(low, w1)
+_, R13 = meet(w1, w3)
+_, R35 = meet(w3, w5)
+// 正中一瓣横跨左右，左边的叶尖也要用：过右边的叶尖作中轴的垂线
+m35 = perp_from(C, D, R35)
+_, L35 = meet(m35, w5)
+stroke arc(w5, R35, L35)
+mirror(axis) {
+  stroke arc(w1, R1, R13)
+  stroke arc(w3, R13, R35)
+}
+
+// 下层柱头和下柱身的收分：斜角收到 3 格处，一直落到地面
+q3 = circle(N3, dist(P, L1))
+_, B3 = meet(v3, q3)         // 底线下 1 格
+dl = line(L4, B3)
+
+// 地面：两个大圆最低点的公切线
+_, G0 = meet(v0, cp)
+_, G16 = meet(v16, cq)
+ground = line(G0, G16)
+assert tangent(ground, cp)
+assert tangent(ground, cq)
+x1 = line(P, G16)            // 视频里画的两条对角线
+x2 = line(Q, G0)
+F3 = meet(v3, ground)
+end0 = circle(G0, dist(P, Q))
+end16 = circle(G16, dist(P, Q))
+GL, _ = meet(ground, end0)
+_, GR = meet(ground, end16)
+stroke segment(ground, GL, GR)
+
+// 描左边的下层柱头和下柱身，沿中轴线对称出右边
+mirror(axis) {
+  stroke segment(low, Y2, Y4)
+  stroke segment(v4, Y4, L4)
+  stroke segment(dl, L4, B3)
+  stroke segment(v3, B3, F3)
+}

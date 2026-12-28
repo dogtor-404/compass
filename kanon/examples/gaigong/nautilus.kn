@@ -1,0 +1,256 @@
+// 鹦鹉螺：每转 22.5° 放大 16/15，一段接一段的弧，两圈 32 段、十个隔室和收口
+// 作法来自盖工《古法画图》第 4 集，从 1 分 19 秒开始画
+// https://www.bilibili.com/video/BV16THp6pEe6/?t=79
+
+// 比例尺的下一格：过 T16 作 T15-X 的平行线，它和底线的交点离 O 是 OX 的 16/15
+def grow(O, T15, T16, X, base) {
+  c = circle(T16, dist(T15, X))
+  d = circle(X, dist(T15, T16))
+  _, Z = meet(c, d)        // T15、X、Z、T16 围成平行四边形
+  g = line(T16, Z)
+  Y = meet(base, g)
+  assert 15 * dist(O, Y) == 16 * dist(O, X)
+  return Y
+}
+
+// 过 C 作半径方向 O-U 的平行线（视频里用三角板平推），只用直尺
+// V 是 U 在圆上的对面那点，O 是 VU 的中点
+// 把 VC 加倍到 T；三角形 VUT 里 UC、TO 是两条中线，交于 X，VX 碰到 TU 的中点 Y，于是 CY ∥ VU
+def par(V, O, U, C) {
+  m = line(V, C)
+  c = circle(C, V)
+  _, T = meet(m, c)
+  n1 = line(O, T)
+  n2 = line(U, C)
+  X = meet(n1, n2)
+  n3 = line(V, X)
+  n4 = line(U, T)
+  Y = meet(n3, n4)
+  l = line(C, Y)
+  return l
+}
+
+// 螺线走一格。C 是圆心，OU 是这一格结束时的半径方向，OX 是半径，XY 是半径增加的量
+// l 是末端的半径线，a 是这段弧的母圆，E 是弧的终点，N 是下一段的圆心
+def turn(V, O, U, C, X, Y, prev) {
+  l = par(V, O, U, C)
+  a = circle(C, dist(O, X))
+  _, E = meet(l, a)
+  k = circle(C, dist(X, Y))
+  N, _ = meet(l, k)        // 圆心沿半径线往外退，退的长度正好是半径的增量
+  assert tangent(prev, a)  // 相邻两段弧在接头处相切
+  return l, a, E, N
+}
+
+// 一个隔室：两段相切的弧。O 在外壁，I 在里面一圈的同一方向上
+// t 是 O 处的半径线，w 是过 O 的外壁弧，v 是过 I 的内壁弧
+def chamber(O, I, t, w, v) {
+  _, _, D3, D4 = divide(O, I, 5)      // 弦 OI 五等分
+  n = perp_at(O, I, D4)               // 在靠 I 的那个分点立垂线
+  c = circle(D4, dist(D3, I))         // 垂线长两份
+  V, _ = meet(n, c)
+  p = bisector(V, O)
+  G = meet(p, t)                      // 中垂线和半径线的交点：第一段弧的圆心
+  a = circle(G, V)
+  s = line(V, G)
+  q = bisector(V, I)
+  H = meet(q, s)                      // 第二段圆心在第一段圆心和 V 的连线上，所以两弧相切
+  b = circle(H, V)
+  assert tangent(a, b)
+  assert tangent(a, w)                // 和外壁相切
+  assert tangent(b, v)                // 和内壁也相切
+  return a, b, V
+}
+
+// 一、角度等分（1 分 19 秒）：圆分 16 份。U0 是 Q，逆时针编号 U0…U15
+// 视频里这个圆单独画在上面，再用三角板把方向平移下来；这里直接以螺线起点 P 为圆心画，它同时就是第一段弧的母圆
+u = circle(P, Q)
+h = line(P, Q)
+U8, U0 = meet(h, u)
+v = perp_at(P, Q, P)
+U4, U12 = meet(v, u)
+m2 = bisector(U0, U4)
+U10, U2 = meet(m2, u)
+m6 = bisector(U4, U8)
+U14, U6 = meet(m6, u)
+m1 = bisector(U0, U2)
+U9, U1 = meet(m1, u)
+m3 = bisector(U2, U4)
+U11, U3 = meet(m3, u)
+m5 = bisector(U4, U6)
+U13, U5 = meet(m5, u)
+m7 = bisector(U6, U8)
+U15, U7 = meet(m7, u)
+
+// 二、比例尺（1 分 19 秒起）：直角三角形，底边 PQ，在 Q 上立一条一样长的直角边
+// 斜边分 16 份，过第 15 份处连线、过第 16 份处作平行线，底线上的长度就放大 16/15
+// 三角形的尺寸视频没说，这里取两条直角边相等；S2…S32 是离 P 越来越远的点，PS 就是各段的半径
+vq = perp_at(P, Q, Q)
+cq = circle(Q, P)
+_, T16 = meet(vq, cq)
+_, _, _, _, _, _, _, _, _, _, _, _, _, _, T15 = divide(P, T16, 16)
+side = line(P, T16)
+
+S2 = grow(P, T15, T16, Q, h)
+S3 = grow(P, T15, T16, S2, h)
+S4 = grow(P, T15, T16, S3, h)
+S5 = grow(P, T15, T16, S4, h)
+S6 = grow(P, T15, T16, S5, h)
+S7 = grow(P, T15, T16, S6, h)
+S8 = grow(P, T15, T16, S7, h)
+S9 = grow(P, T15, T16, S8, h)
+S10 = grow(P, T15, T16, S9, h)
+S11 = grow(P, T15, T16, S10, h)
+S12 = grow(P, T15, T16, S11, h)
+S13 = grow(P, T15, T16, S12, h)
+S14 = grow(P, T15, T16, S13, h)
+S15 = grow(P, T15, T16, S14, h)
+S16 = grow(P, T15, T16, S15, h)
+S17 = grow(P, T15, T16, S16, h)
+S18 = grow(P, T15, T16, S17, h)
+S19 = grow(P, T15, T16, S18, h)
+S20 = grow(P, T15, T16, S19, h)
+S21 = grow(P, T15, T16, S20, h)
+S22 = grow(P, T15, T16, S21, h)
+S23 = grow(P, T15, T16, S22, h)
+S24 = grow(P, T15, T16, S23, h)
+S25 = grow(P, T15, T16, S24, h)
+S26 = grow(P, T15, T16, S25, h)
+S27 = grow(P, T15, T16, S26, h)
+S28 = grow(P, T15, T16, S27, h)
+S29 = grow(P, T15, T16, S28, h)
+S30 = grow(P, T15, T16, S29, h)
+S31 = grow(P, T15, T16, S30, h)
+S32 = grow(P, T15, T16, S31, h)
+
+// 三、第一段弧（1 分 22 秒）：圆心 P，半径 PQ，从 Q 转到 U1
+// 这段弧的母圆就是 16 等分的那个圆 u，起点是 Q，终点是 U1
+l1 = line(P, U1)
+k1 = circle(P, dist(Q, S2))
+C2, _ = meet(l1, k1)
+stroke arc(u, Q, U1)
+
+// 四、长一段，转一格（1 分 23 秒到 1 分 42 秒）：新圆心沿末端半径往外退，退的长度是半径增加的量，所以两段弧相切
+l2, a2, E2, C3 = turn(U10, P, U2, C2, S2, S3, u)
+stroke arc(a2, U1, E2)
+l3, a3, E3, C4 = turn(U11, P, U3, C3, S3, S4, a2)
+stroke arc(a3, E2, E3)
+l4, a4, E4, C5 = turn(U12, P, U4, C4, S4, S5, a3)
+stroke arc(a4, E3, E4)
+l5, a5, E5, C6 = turn(U13, P, U5, C5, S5, S6, a4)
+stroke arc(a5, E4, E5)
+l6, a6, E6, C7 = turn(U14, P, U6, C6, S6, S7, a5)
+stroke arc(a6, E5, E6)
+l7, a7, E7, C8 = turn(U15, P, U7, C7, S7, S8, a6)
+stroke arc(a7, E6, E7)
+l8, a8, E8, C9 = turn(U0, P, U8, C8, S8, S9, a7)
+stroke arc(a8, E7, E8)
+l9, a9, E9, C10 = turn(U1, P, U9, C9, S9, S10, a8)
+stroke arc(a9, E8, E9)
+l10, a10, E10, C11 = turn(U2, P, U10, C10, S10, S11, a9)
+stroke arc(a10, E9, E10)
+l11, a11, E11, C12 = turn(U3, P, U11, C11, S11, S12, a10)
+stroke arc(a11, E10, E11)
+l12, a12, E12, C13 = turn(U4, P, U12, C12, S12, S13, a11)
+stroke arc(a12, E11, E12)
+l13, a13, E13, C14 = turn(U5, P, U13, C13, S13, S14, a12)
+stroke arc(a13, E12, E13)
+l14, a14, E14, C15 = turn(U6, P, U14, C14, S14, S15, a13)
+stroke arc(a14, E13, E14)
+l15, a15, E15, C16 = turn(U7, P, U15, C15, S15, S16, a14)
+stroke arc(a15, E14, E15)
+l16, a16, E16, C17 = turn(U8, P, U0, C16, S16, S17, a15)
+stroke arc(a16, E15, E16)
+l17, a17, E17, C18 = turn(U9, P, U1, C17, S17, S18, a16)
+stroke arc(a17, E16, E17)
+l18, a18, E18, C19 = turn(U10, P, U2, C18, S18, S19, a17)
+stroke arc(a18, E17, E18)
+l19, a19, E19, C20 = turn(U11, P, U3, C19, S19, S20, a18)
+stroke arc(a19, E18, E19)
+l20, a20, E20, C21 = turn(U12, P, U4, C20, S20, S21, a19)
+stroke arc(a20, E19, E20)
+l21, a21, E21, C22 = turn(U13, P, U5, C21, S21, S22, a20)
+stroke arc(a21, E20, E21)
+l22, a22, E22, C23 = turn(U14, P, U6, C22, S22, S23, a21)
+stroke arc(a22, E21, E22)
+l23, a23, E23, C24 = turn(U15, P, U7, C23, S23, S24, a22)
+stroke arc(a23, E22, E23)
+l24, a24, E24, C25 = turn(U0, P, U8, C24, S24, S25, a23)
+stroke arc(a24, E23, E24)
+l25, a25, E25, C26 = turn(U1, P, U9, C25, S25, S26, a24)
+stroke arc(a25, E24, E25)
+l26, a26, E26, C27 = turn(U2, P, U10, C26, S26, S27, a25)
+stroke arc(a26, E25, E26)
+l27, a27, E27, C28 = turn(U3, P, U11, C27, S27, S28, a26)
+stroke arc(a27, E26, E27)
+l28, a28, E28, C29 = turn(U4, P, U12, C28, S28, S29, a27)
+stroke arc(a28, E27, E28)
+l29, a29, E29, C30 = turn(U5, P, U13, C29, S29, S30, a28)
+stroke arc(a29, E28, E29)
+l30, a30, E30, C31 = turn(U6, P, U14, C30, S30, S31, a29)
+stroke arc(a30, E29, E30)
+l31, a31, E31, C32 = turn(U7, P, U15, C31, S31, S32, a30)
+stroke arc(a31, E30, E31)
+l32 = par(U8, P, U0, C32)
+a32 = circle(C32, dist(P, S32))
+_, E32 = meet(l32, a32)
+assert tangent(a31, a32)
+stroke arc(a32, E31, E32)
+
+// 五、隔室（1 分 42 秒到 2 分 04 秒）。从大到小做十个：每个的做法一样，只换两个端点
+// 端点 I 是转一整圈（16 格）之前的那个弧端
+f25, g25, V25 = chamber(E25, E9, l25, a25, a9)
+stroke arc(f25, V25, E25)
+stroke arc(g25, E9, V25)
+f24, g24, V24 = chamber(E24, E8, l24, a24, a8)
+stroke arc(f24, V24, E24)
+stroke arc(g24, E8, V24)
+f23, g23, V23 = chamber(E23, E7, l23, a23, a7)
+stroke arc(f23, V23, E23)
+stroke arc(g23, E7, V23)
+f22, g22, V22 = chamber(E22, E6, l22, a22, a6)
+stroke arc(f22, V22, E22)
+stroke arc(g22, E6, V22)
+f21, g21, V21 = chamber(E21, E5, l21, a21, a5)
+stroke arc(f21, V21, E21)
+stroke arc(g21, E5, V21)
+f20, g20, V20 = chamber(E20, E4, l20, a20, a4)
+stroke arc(f20, V20, E20)
+stroke arc(g20, E4, V20)
+f19, g19, V19 = chamber(E19, E3, l19, a19, a3)
+stroke arc(f19, V19, E19)
+stroke arc(g19, E3, V19)
+f18, g18, V18 = chamber(E18, E2, l18, a18, a2)
+stroke arc(f18, V18, E18)
+stroke arc(g18, E2, V18)
+f17, g17, V17 = chamber(E17, U1, l17, a17, u)
+stroke arc(f17, V17, E17)
+stroke arc(g17, U1, V17)
+f16, g16, V16 = chamber(E16, Q, l16, a16, u)
+stroke arc(f16, V16, E16)
+stroke arc(g16, Q, V16)
+
+// 六、收口（2 分 04 秒），也是两段相切的弧。E16 连 E32，取四分之一点和八分之一点
+// 这两个点用连续作中垂线来对分
+base = line(E16, E32)
+m0 = bisector(E16, E32)
+H = meet(m0, base)           // 中点
+n1 = bisector(E16, H)        // 一半的中垂线：垂足就是四分之一点
+T4 = meet(n1, base)
+m4 = bisector(E16, T4)
+M8 = meet(m4, base)          // 八分之一点
+J = meet(n1, l32)            // 四分之一点的垂线碰到最后那条水平半径线：两段弧在这里接头
+g = line(M8, J)               // 接头处的公切线：过八分之一点和 J
+n2 = perp_at(M8, J, J)        // 公切线的垂线，两个圆心都在它上面
+p1 = bisector(J, E32)
+G1 = meet(p1, n2)
+w1 = circle(G1, J)
+p2 = bisector(J, E16)
+G2 = meet(p2, n2)
+w2 = circle(G2, J)
+
+stroke arc(w1, E32, J)
+stroke arc(w2, E16, J)
+assert tangent(w1, w2)
+assert tangent(w1, g)
+assert tangent(w2, g)

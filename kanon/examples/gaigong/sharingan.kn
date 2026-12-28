@@ -1,0 +1,71 @@
+// 三勾玉写轮眼：半径分成十份，只画一个勾玉，转出三个
+// 作法来自盖工《古法画图》第 6 集，从 0 分 22 秒开始画
+// https://www.bilibili.com/video/BV1bRxD6ZEgP/?t=22
+
+// 一个勾玉。B 是它在轨道上的位置，H、U5、U1、U2、U3 是圆心线上的刻度，用来定圆规张口
+def magatama(O, H, U5, U1, U2, U3, B) {
+  // 身体：和瞳孔一样大的圆
+  body = circle(B, dist(O, H))
+  // 过身体中心作轨道的切线方向，顺时针那一头是尾巴外弧的圆心
+  t = perp_at(O, B, B)
+  _, E = meet(t, body)
+  // 尾巴外弧：半径两倍瞳孔，和身体内切
+  outer = circle(E, dist(O, U3))
+  // 尾巴内弧要和另外两个圆都相切：外切时半径相加（1.5+1=2.5 份），内切时相减（3-1=2 份）
+  k = circle(B, dist(U5, H))
+  m = circle(E, dist(O, U2))
+  F, _ = meet(k, m)
+  small = circle(F, dist(O, U1))
+  assert tangent(body, outer)
+  assert tangent(body, small)
+  assert tangent(outer, small)
+  T1 = meet(body, outer)
+  T2 = meet(body, small)
+  T3 = meet(outer, small)
+  return body, outer, small, T1, T2, T3
+}
+
+// 随便画条线，以线上一点为圆心画大圆，再竖着来一条线
+base = line(P, Q)
+rim = circle(P, Q)
+W, _ = meet(base, rim)
+v = bisector(W, Q)
+N, S = meet(v, rim)
+// 以竖线和圆的交点为圆心、同样半径画圆，和大圆交出另一条轴
+// 他作了左右两条；这里只画一个勾玉，有右边这条就能转
+top = circle(N, P)
+_, A30 = meet(rim, top)
+axis30 = line(P, A30)
+
+// 半径五等分，取三份当勾玉的轨道
+_, _, R3, _ = divide(P, Q, 5)
+track = circle(P, R3)
+// 轨道直径再分十二份，一份记作 1 份
+W3, _ = meet(base, track)
+_, _, _, _, U5, _, U1, U2, U3, _, _ = divide(W3, R3, 12)
+// 瞳孔直径取三份。视频里没细讲半径怎么量，这里取三份线段的中点
+H = midpoint(P, U3)
+pupil = circle(P, H)
+
+// 轴和轨道的交点是勾玉的位置：最下面一个，和逆时针转过去的下一个
+_, B270 = meet(v, track)
+_, B30 = meet(axis30, track)
+
+// 只画最下面这个勾玉
+body, outer, small, T1, T2, T3 = magatama(P, H, U5, U1, U2, U3, B270)
+
+// 轨道只描勾玉之间的部分：从这个勾玉的身体，到下一个勾玉的身体
+L1, _ = meet(track, body)
+next = circle(B30, dist(P, H))
+_, K2 = meet(track, next)
+
+// 成品：外圈和瞳孔是整圆
+stroke rim
+stroke pupil
+// 勾玉和一段轨道，绕 P 每次把 B270 转到 B30（三分之一圈）
+rotate(P, B270, B30) {
+  stroke arc(body, T1, T2)
+  stroke arc(small, T3, T2)
+  stroke arc(outer, T3, T1)
+  stroke arc(track, L1, K2)
+}
