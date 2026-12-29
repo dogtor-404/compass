@@ -1,24 +1,26 @@
-// OpenAI 标志：从正六边形出发，只画六分之一，转一圈
+// OpenAI 标志：从正六边形出发，由里到外描三遍，每遍只画六分之一，转一圈
 // 参考现行花形标志：openai.com/brand 下载包里的 OAI_OpenAI-Blossom_Black.svg。作法是照图形反推的，不是官方画法
 
-// 一、十字线和单位圆。圆心 P，半径 PQ，PQ 就是中间小六边形的边长
-base = line(P, Q)
+// 一、中间的小六边形。圆心 P，半径 PQ，PQ 就是它的边长
 a = circle(P, Q)
-W, _ = meet(base, a)
-up = bisector(W, Q)
+up = perp_at(P, Q, P)     // 过 P 的竖线
 N, S = meet(up, a)        // N 是最上面的点，S 是最下面的点
+n = circle(N, P)          // 以 N 为圆心画同样大的圆，交出左右两个相邻的顶点
+V150, V30 = meet(a, n)
+edge = line(N, V150)
+// 只描这一条边，绕中心转满一圈就是六边形
+rotate(P, N, V150) {
+  stroke segment(edge, N, V150)
+}
+assert dist(V150, N) == dist(P, Q)
 
-// 二、在单位圆上取点：以 N、S、Q、W 为圆心画同样大的圆
-n = circle(N, P)
-s = circle(S, P)
+// 二、横线，和单位圆上另外几个点：以 Q、W 为圆心画同样大的圆
+base = line(P, Q)
+W, _ = meet(base, a)
 q = circle(Q, P)
 w = circle(W, P)
-V150, V30 = meet(a, n)
-_, V210 = meet(a, s)
 V60, _ = meet(a, q)
 V240, V120 = meet(a, w)
-assert dist(V150, N) == dist(P, Q)
-assert dist(V150, V210) == dist(P, Q)
 
 // 三、花瓣的圆心。以 V30、V60 为圆心的两个单位圆，另一个交点就是右上花瓣的圆心
 e30 = circle(V30, P)
@@ -36,6 +38,10 @@ _, J1 = meet(big, big2)
 rim = circle(P, J1)
 J0, _ = meet(big, rim)
 assert dist(J0, J1) == dist(P, J1)        // 两个接头正好差 60°
+// 描外轮廓：只描一瓣，转满一圈
+rotate(P, N, V150) {
+  stroke arc(big, J0, J1)
+}
 
 // 五、白缝的外沿：同一个圆心，半径是单位长度的一倍半（原图约 1.492，稿子略大）
 h = line(V120, V240)
@@ -43,9 +49,12 @@ Mh = meet(base, h)
 assert 2 * dist(Mh, Q) == 3 * dist(P, Q)
 inner = circle(C, dist(Mh, Q))
 
-// 六、一把小尺子。小六边形左边那条边离中心的距离是 PMa
+// 六、一把小尺子。小六边形左边那条边 left 离中心的距离是 PMa
 // 带子宽取它的一半（原图约 0.507，稿子略窄），两处圆角半径取它的四分之一和六分之一（原图约 0.253 和 0.163）
+s = circle(S, P)
+_, V210 = meet(a, s)
 left = line(V210, V150)
+assert dist(V150, V210) == dist(P, Q)
 Ma = meet(base, left)
 E = midpoint(P, Ma)       // Ma 到 E：带子宽
 F = midpoint(E, Ma)       // Ma 到 F：大圆角半径
@@ -99,11 +108,9 @@ X = meet(l3, left)
 D4 = meet(f2, left)
 D6 = meet(f2, l6)
 
-// 十一、描边：只描六分之一，绕中心转满一圈
+// 十一、描白缝：只描六分之一，转满一圈
 rotate(P, N, V150) {
-  stroke arc(big, J0, J1)         // 外轮廓的一瓣
-  stroke segment(left, V150, V210) // 中间小六边形的一条边
-  stroke arc(inner, A, B)         // 白缝的外沿大弧
+  stroke arc(inner, A, B)         // 外沿大弧
   stroke segment(l1, A, D1)       // 右下直边
   stroke arc(f1, D1, D3)          // 大圆角
   stroke segment(l3, D3, X)       // 内侧直边
