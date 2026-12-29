@@ -11,7 +11,7 @@ import { bring } from './reference.js';
 
 const saved = (d) => store.get(`kanon.${d.id}`);   // 用户改过的稿子
 
-/* text：不给就用改过的那份，没改过用原稿；step：停在第几步，不给就停在最后 */
+/* text：不给就用改过的那份，没改过用原稿；step：停在第几步，不给就停在开头 */
 export function open(id, text, step) {
   const found = DOCS.find((d) => d.id === id);
   if (!found) return open(EXAMPLES[0].id);         // 上次看的那份已经不在示例里了
@@ -21,7 +21,7 @@ export function open(id, text, step) {
   setText(text ?? saved(doc) ?? doc.text); drawReset();
   follow(); stop();
   note(''); $('msg').textContent = ''; $('pic').classList.remove('stale'); $('say').classList.remove('old');
-  turnTo(src.value.replace(/\/\/.*/g, '').trim() ? 'paper' : 'code'); // 空白稿子先写，有内容的先看
+  turnTo(doc.ref || src.value.replace(/\/\/.*/g, '').trim() ? 'paper' : 'code'); // 有图的先看，空白稿子先写
   bring(doc.ref); check();
   syncRows(); syncScroll(); show();
 }

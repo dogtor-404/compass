@@ -194,6 +194,8 @@ header button { display:inline-flex; align-items:center; justify-content:center;
   transition:opacity .3s;
 }
 .laid #aside { opacity:0 }
+.target #aside { inset:0; margin:auto; width:64%; height:76%; max-height:none; object-position:center; pointer-events:auto } /* 还没开始画：整张摆在中间，可以存下来发给 AI */
+.target #pic,.target #fig { visibility:hidden } /* 这时画面上只有 P、Q，和原图叠在一起反而碍眼 */
 .beside #aside { top:auto; bottom:10px } /* 一直放在旁边的，躲开画好的图 */
 @media(prefers-reduced-motion:reduce) {
   #refimg,#aside { transition:none }

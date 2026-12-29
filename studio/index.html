@@ -202,6 +202,8 @@ header button { display:inline-flex; align-items:center; justify-content:center;
   transition:opacity .3s;
 }
 .laid #aside { opacity:0 }
+.target #aside { inset:0; margin:auto; width:64%; height:76%; max-height:none; object-position:center; pointer-events:auto } /* 还没开始画：整张摆在中间，可以存下来发给 AI */
+.target #pic,.target #fig { visibility:hidden } /* 这时画面上只有 P、Q，和原图叠在一起反而碍眼 */
 .beside #aside { top:auto; bottom:10px } /* 一直放在旁边的，躲开画好的图 */
 @media(prefers-reduced-motion:reduce) {
   #refimg,#aside { transition:none }
@@ -2567,7 +2569,7 @@ stroke ground</pre>
   }
   function describe(f) {
     if (f.final) return "收掉辅助线，剩下的就是线稿";
-    if (!f.line) return "一张白纸，上面有 <b>P</b>、<b>Q</b> 两个点";
+    if (!f.line) return ref ? "照着这张图，从 <b>P</b>、<b>Q</b> 两个点开始" : "一张白纸，上面有 <b>P</b>、<b>Q</b> 两个点";
     if (f.copy) return describeCopy(f);
     if (f.steps.length > 1 || f.inner && !deep) return describeCall(f);
     return describeStep(f);
@@ -2741,13 +2743,25 @@ stroke ground</pre>
     return ref.some.map(onCanvas);
   }
   function overlay() {
-    const view = $("under").parentNode.classList;
-    view.toggle("laid", !!ref?.k && at >= lastStep());
+    const view = $("under").parentNode.classList, first = !!ref && !at, last2 = !!ref?.k && !first && at >= lastStep();
+    const from = ref && view.contains("target") && !first && !last2 && picture();
+    view.toggle("target", first);
+    view.toggle("laid", last2);
     view.toggle("beside", !!ref?.beside);
+    if (from) shrink(from);
     if (!ref?.k) return;
     const p = toScreen(ref);
     $("refimg").style.transform = `translate(${p.x}px,${p.y}px) rotate(${ref.a}rad) scale(${ref.k / cam.k})`;
     $("under").style.clipPath = Math.abs(Math.sin(2 * ref.a)) > 0.02 ? crop() : "";
+  }
+  function picture() {
+    const { left, top, width, height } = $("aside").getBoundingClientRect(), k = Math.min(width / ref.w, height / ref.h), mid = $("under").parentNode.classList.contains("target");
+    return { x: left + (mid ? (width - ref.w * k) / 2 : width - ref.w * k), y: top + (mid ? (height - ref.h * k) / 2 : 0), k, left, top };
+  }
+  function shrink(from) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = picture(), k = from.k / to.k;
+    $("aside").animate([{ transformOrigin: "0 0", transform: `translate(${from.x - to.left - (to.x - to.left) * k}px,${from.y - to.top - (to.y - to.top) * k}px) scale(${k})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 450, easing: "ease-in-out" });
   }
   function crop() {
     const q = inked().map(toScreen);
@@ -3038,7 +3052,7 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     $("rate").textContent = $("tip").textContent = $("rate").className = "";
     follow();
     refit();
-    draw();
+    show();
   }
   function findEdge() {
     const mine = ref, c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
@@ -3278,8 +3292,8 @@ onmessage = (e) => {
   function stepFor(list) {
     const end = list.length - 1;
     if (goal !== void 0) return Math.max(0, Math.min(goal, end));
-    if (opening) return end;
-    return at >= lastStep(frames) ? lastStep(list) : Math.min(at, lastStep(list));
+    if (opening) return 0;
+    return !at || at >= lastStep(frames) ? lastStep(list) : Math.min(at, lastStep(list));
   }
   var MEANING = { pass: "每一步都作得出来，断言也都成立。像不像原图，看旁边的相似度", reject: "有地方写错或作不出来，看稿子下面的说明", undecided: "算式太大，下不了结论，不算通过" };
   function tell(cls, text) {
@@ -3861,7 +3875,7 @@ ${pad}`);
     $("msg").textContent = "";
     $("pic").classList.remove("stale");
     $("say").classList.remove("old");
-    turnTo(src.value.replace(/\/\/.*/g, "").trim() ? "paper" : "code");
+    turnTo(doc.ref || src.value.replace(/\/\/.*/g, "").trim() ? "paper" : "code");
     bring(doc.ref);
     check();
     syncRows();

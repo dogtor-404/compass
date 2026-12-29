@@ -83,8 +83,8 @@ function viewOf(r) { // 拿哪次结果来显示
 function stepFor(list) { // 停在第几步
   const end = list.length - 1;
   if (goal !== undefined) return Math.max(0, Math.min(goal, end));
-  if (opening) return end;
-  return at >= lastStep(frames) ? lastStep(list) : Math.min(at, lastStep(list)); // 改稿时停在最后一步作图上，不跳到成图，刚写的线才看得见
+  if (opening) return 0;                           // 刚点进来先看参考图，按播放再从头画
+  return !at || at >= lastStep(frames) ? lastStep(list) : Math.min(at, lastStep(list)); // 改稿时还在开头或已经到最后的，停在最后一步作图上，不跳到成图，刚写的线才看得见
 }
 
 /* ── 写到页面上 ── */

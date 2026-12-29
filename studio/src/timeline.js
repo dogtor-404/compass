@@ -2,7 +2,7 @@
  * 默认稿子里的一行是一步，展开后库函数里的每一步都单独看。
  * 画面只由“第几步”和“这一步画到几成”决定，播放、拖动、回退都用它。 */
 import { esc } from './dom.js';
-import { shown, frames, deep } from './state.js';
+import { shown, frames, deep, ref } from './state.js';
 
 export const COPY = { mirror: '对称', rotate: '旋转' };
 export const FADE = 280;                           // 明暗变化用多少毫秒
@@ -84,7 +84,7 @@ function setTimes(r, f) { // 一行里有好几步时错开画：每一小段从
 /* ── 每一步的说明（HTML） ── */
 export function describe(f) {
   if (f.final) return '收掉辅助线，剩下的就是线稿';
-  if (!f.line) return '一张白纸，上面有 <b>P</b>、<b>Q</b> 两个点';
+  if (!f.line) return ref ? '照着这张图，从 <b>P</b>、<b>Q</b> 两个点开始' : '一张白纸，上面有 <b>P</b>、<b>Q</b> 两个点';
   if (f.copy) return describeCopy(f);
   if (f.steps.length > 1 || (f.inner && !deep)) return describeCall(f);
   return describeStep(f);

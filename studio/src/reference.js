@@ -10,7 +10,7 @@ import { now, shown, ref, setRef } from './state.js';
 import { TAU, mix, sweepOf } from './canvas/geometry.js';
 import { unit, toCanvas, follow, refit } from './canvas/camera.js';
 import { onRef, place, shift } from './canvas/underlay.js';
-import { draw } from './player.js';
+import { draw, show } from './player.js';
 import { ask, whenLost } from './judge.js';
 import { turnTo, note } from './screen.js';
 
@@ -44,7 +44,7 @@ function drawRow() { // 画面下面那一条：最左边是验算结论（见 v
   $('drop').hidden = $('refimg').hidden = $('aside').hidden = !ref;
   $('pickt').textContent = ref ? '换参考图' : '参考图'; $('pick').ariaLabel = $('pickt').textContent;
   $('rate').textContent = $('tip').textContent = $('rate').className = '';
-  follow(); refit(); draw();
+  follow(); refit(); show();
 }
 
 function findEdge() { // 换了参考图就找一次边缘，找到了再比对
