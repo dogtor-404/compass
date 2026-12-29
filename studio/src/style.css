@@ -15,8 +15,13 @@
   --raise:light-dark(#fffefa,#1d2a25);              /* 浮在纸上的：底部控制区、菜单、卡片 */
   --chip:light-dark(rgb(44 92 74/.085),rgb(228 239 232/.09)); /* 按钮的淡底，放在哪种底色上都看得出来 */
   --hair:light-dark(rgb(24 61 54/.09),rgb(228 239 232/.1));
+  --green2:light-dark(#2a5848,#99d1b7);             /* 指着绿按钮的时候 */
+  --edge:light-dark(rgb(44 92 74/.55),rgb(143 205 176/.55)); /* 按下去的按钮，边上一圈 */
+  --solid:light-dark(#ecefea,#273932);              /* --chip 铺在 --raise 上的颜色，底下的东西透不上来 */
+  --slot:light-dark(rgb(24 61 54/.05),rgb(228 239 232/.05)); /* “稿子、画面”的槽 */
   --shade:0 1px 2px light-dark(rgb(24 61 54/.05),rgb(0 0 0/.3)),0 8px 28px light-dark(rgb(24 61 54/.09),rgb(0 0 0/.38));
   --target:36px;
+  --tall:100vh;                                     /* 屏幕多高。带变量的算式写两遍退不回去，所以在下面单独换成 dvh */
   --top:0px; --right:env(safe-area-inset-right,0px); --bottom:env(safe-area-inset-bottom,0px); --left:env(safe-area-inset-left,0px); /* 四边被刘海、底部横条占掉多少。B站 App 里由它告诉，见 ../toy/sdk.js */
   --serif:"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,serif;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,"PingFang SC",monospace;
@@ -25,6 +30,9 @@
 :root[data-theme=dark] { color-scheme:dark }
 @media(pointer:coarse) {
   :root { --target:44px }
+}
+@supports(height:100dvh) {
+  :root { --tall:100dvh }
 }
 * { box-sizing:border-box; min-width:0 }
 [hidden] { display:none!important }
@@ -46,10 +54,10 @@ button,select,.btn {
 button svg { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
 @media(hover:hover) {
   button:hover:not(:disabled),select:hover,.btn:hover { background:var(--tint2) }
-  .main:hover:not(:disabled) { background:color-mix(in srgb,var(--green) 88%,var(--ink)) }
+  .main:hover:not(:disabled) { background:var(--green2) }
 }
 button:active:not(:disabled),.btn:active { scale:.97 }
-button[aria-pressed=true] { background:var(--tint2); border-color:color-mix(in srgb,var(--green) 55%,transparent) }
+button[aria-pressed=true] { background:var(--tint2); border-color:var(--edge) }
 .main,button.main[aria-pressed] { background:var(--green); border-color:var(--green); color:var(--on); font-weight:650 }
 button:disabled { opacity:.4; cursor:default }
 :focus-visible { outline:2px solid var(--red); outline-offset:2px }
@@ -346,7 +354,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .tools>* { flex:none }
 .tools .gap { flex:1 }
 #fin { min-width:calc(4em + 26px) } /* 按“看辅助线”留够，换字时不挪位置 */
-#fit { position:sticky; right:0; background:color-mix(in srgb,var(--green) 9%,var(--raise)); box-shadow:0 0 0 6px var(--raise) } /* 手机上这一排放不下时，也一直露在右边 */
+#fit { position:sticky; right:0; background:var(--solid); box-shadow:0 0 0 6px var(--raise) } /* 手机上这一排放不下时，也一直露在右边 */
 .play { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:14px; align-items:center; padding:0 18px 14px; background:var(--raise) }
 .btns { display:flex; gap:6px }
 .btns { align-items:center }
@@ -366,8 +374,7 @@ dialog {
   box-shadow:var(--shade);
   padding:20px 22px 22px;
   width:min(860px,calc(100vw - 24px));
-  max-height:calc(100vh - 24px - var(--top) - var(--bottom));
-  max-height:calc(100dvh - 24px - var(--top) - var(--bottom));
+  max-height:calc(var(--tall) - 24px - var(--top) - var(--bottom));
   overflow:auto;
   overscroll-behavior:contain;
 }
@@ -472,7 +479,7 @@ dialog .x { right:12px; top:12px }
   #docs { padding:3px 9px 3px 4px; gap:5px; flex:none; margin-top:10px }
   #docs .pic { width:34px; height:34px; border-radius:8px; overflow:hidden }
   .top { padding-right:12px }
-  #tabs { display:flex; flex:1; padding:3px; border-radius:99px; background:color-mix(in srgb,var(--ink) 5%,transparent) }
+  #tabs { display:flex; flex:1; padding:3px; border-radius:99px; background:var(--slot) }
   #tabs button { flex:1; min-height:38px; padding:0 6px; gap:5px; border:0; border-radius:99px; color:var(--mute); position:relative }
   #tabs button::after { content:""; position:absolute; inset:-3px 0 } /* 看着 38 高，点起来 44 */
   #tabs [aria-pressed=true] { font-weight:650; color:var(--ink); background:light-dark(#fffefa,#33483e); box-shadow:0 1px 3px rgb(10 25 20/.16) }

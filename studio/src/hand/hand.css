@@ -41,8 +41,8 @@
   #beckon::after { animation:beckon 1.3s ease-out infinite }
 }
 @keyframes beckon {
-  from { scale:.35; opacity:1 }
-  to { scale:1.35; opacity:0 }
+  from { transform:scale(.35); opacity:1 }
+  to { transform:scale(1.35); opacity:0 }
 }
 
 /* 说明压成一行，像不像缩成角上的小标签，地方让给图 */
