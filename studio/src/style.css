@@ -78,10 +78,6 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 #docs .pic { width:30px; height:30px; flex:none }
 #doct { overflow:hidden; text-overflow:ellipsis }
 #docs>svg:last-child { width:12px; height:12px }
-#state { font-weight:650; white-space:nowrap; margin-left:4px; color:var(--green) }
-#state.reject { color:var(--err) }
-#state.undecided { color:var(--red) }
-#state.wait { color:var(--mute); font-weight:400 }
 #tabs,#from { display:none }
 .gap { flex:1 }
 .pic svg,.pic { display:block }
@@ -282,6 +278,10 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 
 .x { position:absolute; right:6px; top:6px; border:0; background:none; font-size:20px; padding:0; width:var(--target) }
 #ref { display:flex; align-items:center; gap:10px; padding:6px 18px; background:var(--tint); border-top:1px solid var(--rule); flex-wrap:wrap }
+#state { flex:none; padding:2px 11px; border:1px solid; border-radius:99px; background:var(--paper); color:var(--green); font-size:14px; font-weight:650; white-space:nowrap }
+#state.reject { color:var(--err) }
+#state.undecided { color:var(--red) }
+#state.wait { color:var(--mute); font-weight:400 }
 #rate { white-space:nowrap; color:var(--mute) }
 #rate b { font:700 22px/1.2 var(--serif); font-variant-numeric:lining-nums; color:var(--ink); margin-right:5px }
 #rate.good b { color:var(--green) }
@@ -367,7 +367,6 @@ dialog .x { right:12px; top:12px }
   #mark.reject { color:var(--err) }
   #mark.undecided { color:var(--red) }
   #mark.wait { color:var(--mute) }
-  #state { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
   header .gap { display:none }
   #reset { padding:0 8px; order:1 }
   .ed { margin-top:6px }
@@ -415,11 +414,11 @@ dialog .x { right:12px; top:12px }
   .btns button { width:44px }
   .btns #run { width:48px }
   #ref { padding:2px 4px 8px 12px; gap:0 10px }
+  #ref:has(#drop[hidden]) { padding-block:8px }
   #rate { flex:none }
   #drop { order:1 }
   #ref p { order:2; flex:1 1 100%; font-size:13px; line-height:1.35 }
   #ref p:empty { display:none }
-  #rate:empty~p { order:0; flex:1 1 0; padding-top:8px } /* 不打分的，说明和关闭按钮排一行 */
   #msg,.keys { padding-inline:12px }
   #msg { padding-block:4px }
   #msg dd { font-size:19px }

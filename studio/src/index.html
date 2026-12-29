@@ -17,7 +17,6 @@
     <div class="bar">
     <div id="tabs" role="group" aria-label="看哪一屏"><button data-view="code" aria-pressed="false">稿子<b id="mark" aria-hidden="true"></b></button><button data-view="paper" aria-pressed="true">画面</button></div>
     <button id="reset" hidden title="回到这份稿子原来的样子">还原</button>
-    <output id="state"></output>
     <span class="gap"></span>
     <button id="save" class="ico" aria-label="导出"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 11.5V2M5.5 5L9 1.8 12.500 5M3 9.500V16H15V9.500"/></svg><span>导出</span></button>
     <button id="pick" class="ico main" aria-label="参考图"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.500" y="2.500" width="15" height="13" rx="2"/><circle cx="6" cy="7" r="1.400"/><path d="M2 13.500L7 10l3 2.500L13 9l3.500 3.500"/></svg><span id="pickt">参考图</span></button>
@@ -37,10 +36,11 @@
       <button id="docs" aria-haspopup="dialog" title="换一张图"><span class="pic" id="docth"></span><span id="doct"></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button>
     </div>
     <div class="view"><div id="under"><img id="refimg" alt="" hidden></div><div id="pic" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div><svg id="fig" role="group" aria-label="作图结果"></svg><img id="aside" alt="参考图" hidden><div id="note" role="status" hidden></div><div id="card" hidden></div></div>
-    <div id="ref" hidden>
+    <div id="ref">
+      <output id="state"></output>
       <output id="rate"></output>
       <p id="tip"></p>
-      <button id="drop" class="x" aria-label="移除参考图" title="移除参考图">×</button>
+      <button id="drop" hidden class="x" aria-label="移除参考图" title="移除参考图">×</button>
     </div>
     <div class="tools" role="group" aria-label="看图">
       <button id="dots" aria-pressed="false">显示所有点</button>

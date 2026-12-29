@@ -25,7 +25,7 @@ let busy = false, job = 0;                         // job：第几次验算，�
 function getWorker() { // 起不来就返回 null
   if (worker || alone) return worker;
   try {
-    workerUrl ||= URL.createObjectURL(new Blob([sourceOf('kanon'), WORKER], { type: 'text/javascript' }));
+    workerUrl ||= URL.createObjectURL(new Blob([sourceOf('checker'), WORKER], { type: 'text/javascript' }));
     worker = new Worker(workerUrl);
     worker.onmessage = (e) => { busy = false; if (e.data.id === job) finish(e.data.r, e.data.error); };
     worker.onerror = (e) => { e.preventDefault(); worker = null; alone = true; if (busy) check(); };
@@ -44,7 +44,7 @@ function checkHere(id, text) {
 let soon = 0, slow = 0;
 export function waiting() { // 稿子变了，原来的结论作废
   forgetResult(); job++; match();
-  tell('wait', '正在验算…'); $('save').disabled = true; $('msg').className = 'old';
+  tell('wait', '… 验算中'); $('save').disabled = true; $('msg').className = 'old';
   clearTimeout(slow);
   slow = setTimeout(() => { if (shown) note('正在验算改过的稿子，图还是改之前的'); }, 500);
 }
@@ -66,7 +66,7 @@ function finish(r, error) {
   const view = viewOf(r), list = build(view, deep), newRef = ref && (opening || !ref.k);
   setResult(r, view, list, stepFor(list));
   $('save').disabled = r.status !== 'pass' || !r.steps.length;
-  tell(r.status, r.status === 'pass' && !r.steps.length ? '还没有步骤' : { pass: '✓ 通过', reject: '✕ 拒绝', undecided: '? 无法判定' }[r.status]);
+  tell(r.status, r.status === 'pass' && !r.steps.length ? '还没有步骤' : { pass: '✓ 作法通过', reject: '✕ 拒绝', undecided: '? 无法判定' }[r.status]);
   $('msg').innerHTML = r.problems.length ? `${r.problems.map(problemRow).join('')}<button id="tellai">拷贝报错，发给 AI 改</button>` : r.stats ? statsRow(r.stats) : '';
   note(noteFor(r, view));
   $('pic').classList.toggle('stale', view !== r); $('say').classList.toggle('old', view !== r);
@@ -88,8 +88,9 @@ function stepFor(list) { // 停在第几步
 }
 
 /* ── 写到页面上 ── */
-function tell(cls, text) { // 结论，手机上缩成“稿子”旁边的一个记号
-  $('state').className = $('mark').className = cls; $('state').textContent = text;
+const MEANING = { pass: '每一步都作得出来，断言也都成立。像不像原图，看旁边的相似度', reject: '有地方写错或作不出来，看稿子下面的说明', undecided: '算式太大，下不了结论，不算通过' };
+function tell(cls, text) { // 结论，放在相似度左边；手机上“稿子”旁边另有一个记号
+  $('state').className = $('mark').className = cls; $('state').textContent = text; $('state').title = MEANING[cls] ?? '';
   $('mark').textContent = cls === 'wait' ? '…' : /^[✓✕?]/.test(text) ? text[0] : cls === 'undecided' ? '!' : '';
 }
 function problemRow({ line, message, inner }) {

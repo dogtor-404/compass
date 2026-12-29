@@ -40,8 +40,8 @@ export function bring(original) { // 换了稿子：带出它的原稿。没有�
   if (original) load(original.url, false, original);
 }
 
-function drawRow() { // 画面下面“参考图”那一条
-  $('ref').hidden = $('refimg').hidden = $('aside').hidden = !ref;
+function drawRow() { // 画面下面那一条：最左边是验算结论（见 verify.js），后面是和参考图比的结果
+  $('drop').hidden = $('refimg').hidden = $('aside').hidden = !ref;
   $('pickt').textContent = ref ? '换参考图' : '参考图'; $('pick').ariaLabel = $('pickt').textContent;
   $('rate').textContent = $('tip').textContent = $('rate').className = '';
   follow(); refit(); draw();

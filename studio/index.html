@@ -86,10 +86,6 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 #docs .pic { width:30px; height:30px; flex:none }
 #doct { overflow:hidden; text-overflow:ellipsis }
 #docs>svg:last-child { width:12px; height:12px }
-#state { font-weight:650; white-space:nowrap; margin-left:4px; color:var(--green) }
-#state.reject { color:var(--err) }
-#state.undecided { color:var(--red) }
-#state.wait { color:var(--mute); font-weight:400 }
 #tabs,#from { display:none }
 .gap { flex:1 }
 .pic svg,.pic { display:block }
@@ -290,6 +286,10 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 
 .x { position:absolute; right:6px; top:6px; border:0; background:none; font-size:20px; padding:0; width:var(--target) }
 #ref { display:flex; align-items:center; gap:10px; padding:6px 18px; background:var(--tint); border-top:1px solid var(--rule); flex-wrap:wrap }
+#state { flex:none; padding:2px 11px; border:1px solid; border-radius:99px; background:var(--paper); color:var(--green); font-size:14px; font-weight:650; white-space:nowrap }
+#state.reject { color:var(--err) }
+#state.undecided { color:var(--red) }
+#state.wait { color:var(--mute); font-weight:400 }
 #rate { white-space:nowrap; color:var(--mute) }
 #rate b { font:700 22px/1.2 var(--serif); font-variant-numeric:lining-nums; color:var(--ink); margin-right:5px }
 #rate.good b { color:var(--green) }
@@ -375,7 +375,6 @@ dialog .x { right:12px; top:12px }
   #mark.reject { color:var(--err) }
   #mark.undecided { color:var(--red) }
   #mark.wait { color:var(--mute) }
-  #state { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
   header .gap { display:none }
   #reset { padding:0 8px; order:1 }
   .ed { margin-top:6px }
@@ -423,11 +422,11 @@ dialog .x { right:12px; top:12px }
   .btns button { width:44px }
   .btns #run { width:48px }
   #ref { padding:2px 4px 8px 12px; gap:0 10px }
+  #ref:has(#drop[hidden]) { padding-block:8px }
   #rate { flex:none }
   #drop { order:1 }
   #ref p { order:2; flex:1 1 100%; font-size:13px; line-height:1.35 }
   #ref p:empty { display:none }
-  #rate:empty~p { order:0; flex:1 1 0; padding-top:8px } /* 不打分的，说明和关闭按钮排一行 */
   #msg,.keys { padding-inline:12px }
   #msg { padding-block:4px }
   #msg dd { font-size:19px }
@@ -451,7 +450,6 @@ dialog .x { right:12px; top:12px }
     <div class="bar">
     <div id="tabs" role="group" aria-label="看哪一屏"><button data-view="code" aria-pressed="false">稿子<b id="mark" aria-hidden="true"></b></button><button data-view="paper" aria-pressed="true">画面</button></div>
     <button id="reset" hidden title="回到这份稿子原来的样子">还原</button>
-    <output id="state"></output>
     <span class="gap"></span>
     <button id="save" class="ico" aria-label="导出"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 11.5V2M5.5 5L9 1.8 12.500 5M3 9.500V16H15V9.500"/></svg><span>导出</span></button>
     <button id="pick" class="ico main" aria-label="参考图"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.500" y="2.500" width="15" height="13" rx="2"/><circle cx="6" cy="7" r="1.400"/><path d="M2 13.500L7 10l3 2.500L13 9l3.500 3.500"/></svg><span id="pickt">参考图</span></button>
@@ -471,10 +469,11 @@ dialog .x { right:12px; top:12px }
       <button id="docs" aria-haspopup="dialog" title="换一张图"><span class="pic" id="docth"></span><span id="doct"></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button>
     </div>
     <div class="view"><div id="under"><img id="refimg" alt="" hidden></div><div id="pic" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div><svg id="fig" role="group" aria-label="作图结果"></svg><img id="aside" alt="参考图" hidden><div id="note" role="status" hidden></div><div id="card" hidden></div></div>
-    <div id="ref" hidden>
+    <div id="ref">
+      <output id="state"></output>
       <output id="rate"></output>
       <p id="tip"></p>
-      <button id="drop" class="x" aria-label="移除参考图" title="移除参考图">×</button>
+      <button id="drop" hidden class="x" aria-label="移除参考图" title="移除参考图">×</button>
     </div>
     <div class="tools" role="group" aria-label="看图">
       <button id="dots" aria-pressed="false">显示所有点</button>
@@ -2993,7 +2992,7 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     if (original) load(original.url, false, original);
   }
   function drawRow() {
-    $("ref").hidden = $("refimg").hidden = $("aside").hidden = !ref;
+    $("drop").hidden = $("refimg").hidden = $("aside").hidden = !ref;
     $("pickt").textContent = ref ? "换参考图" : "参考图";
     $("pick").ariaLabel = $("pickt").textContent;
     $("rate").textContent = $("tip").textContent = $("rate").className = "";
@@ -3146,7 +3145,7 @@ onmessage = (e) => {
   function getWorker() {
     if (worker2 || alone) return worker2;
     try {
-      workerUrl ||= URL.createObjectURL(new Blob([sourceOf("kanon"), WORKER], { type: "text/javascript" }));
+      workerUrl ||= URL.createObjectURL(new Blob([sourceOf("checker"), WORKER], { type: "text/javascript" }));
       worker2 = new Worker(workerUrl);
       worker2.onmessage = (e) => {
         busy = false;
@@ -3181,7 +3180,7 @@ onmessage = (e) => {
     forgetResult();
     job++;
     match();
-    tell("wait", "正在验算…");
+    tell("wait", "… 验算中");
     $("save").disabled = true;
     $("msg").className = "old";
     clearTimeout(slow);
@@ -3218,7 +3217,7 @@ onmessage = (e) => {
     const view = viewOf(r), list = build(view, deep), newRef = ref && (opening || !ref.k);
     setResult(r, view, list, stepFor(list));
     $("save").disabled = r.status !== "pass" || !r.steps.length;
-    tell(r.status, r.status === "pass" && !r.steps.length ? "还没有步骤" : { pass: "✓ 通过", reject: "✕ 拒绝", undecided: "? 无法判定" }[r.status]);
+    tell(r.status, r.status === "pass" && !r.steps.length ? "还没有步骤" : { pass: "✓ 作法通过", reject: "✕ 拒绝", undecided: "? 无法判定" }[r.status]);
     $("msg").innerHTML = r.problems.length ? `${r.problems.map(problemRow).join("")}<button id="tellai">拷贝报错，发给 AI 改</button>` : r.stats ? statsRow(r.stats) : "";
     note(noteFor(r, view));
     $("pic").classList.toggle("stale", view !== r);
@@ -3242,9 +3241,11 @@ onmessage = (e) => {
     if (opening) return end;
     return at >= lastStep(frames) ? lastStep(list) : Math.min(at, lastStep(list));
   }
+  var MEANING = { pass: "每一步都作得出来，断言也都成立。像不像原图，看旁边的相似度", reject: "有地方写错或作不出来，看稿子下面的说明", undecided: "算式太大，下不了结论，不算通过" };
   function tell(cls, text) {
     $("state").className = $("mark").className = cls;
     $("state").textContent = text;
+    $("state").title = MEANING[cls] ?? "";
     $("mark").textContent = cls === "wait" ? "…" : /^[✓✕?]/.test(text) ? text[0] : cls === "undecided" ? "!" : "";
   }
   function problemRow({ line: line2, message, inner }) {
