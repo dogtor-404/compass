@@ -59,7 +59,7 @@ header { grid-area:head; display:flex; align-items:center; gap:10px }
 h1 { font:700 23px/1 var(--serif); letter-spacing:.06em; margin:0 10px 0 2px; display:flex; gap:10px; align-items:center; white-space:nowrap }
 h1 svg { width:32px; height:32px; flex:none }
 header button { display:inline-flex; align-items:center; justify-content:center; gap:8px }
-#docs { padding:3px 12px 3px 5px; overflow:hidden }
+#docs { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:3px 12px 3px 5px; margin-top:10px; max-width:45%; overflow:hidden }
 #docs .pic { width:30px; height:30px; flex:none }
 #doct { overflow:hidden; text-overflow:ellipsis }
 #docs>svg:last-child { width:12px; height:12px }
@@ -153,7 +153,8 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 }
 
 .paper { grid-area:paper; display:flex; flex-direction:column }
-#say { padding:10px 18px 0; height:66px; flex:none }
+.top { display:flex; align-items:flex-start; flex:none; padding-right:14px }
+#say { padding:10px 18px 0; height:66px; flex:1 }
 #cnt { display:block; color:var(--red); font-size:13px; font-weight:700; letter-spacing:.04em; font-variant-numeric:tabular-nums }
 #word { font-size:17px; line-height:1.35; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden }
 #word b { color:var(--red) }
@@ -165,7 +166,25 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 #pic,#pic canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 #pic.stale { opacity:.4 }
 #under { position:absolute; inset:0; overflow:hidden; pointer-events:none }
-#refimg { position:absolute; left:0; top:0; transform-origin:0 0; pointer-events:none; max-width:none }
+#refimg { position:absolute; left:0; top:0; transform-origin:0 0; pointer-events:none; max-width:none; opacity:0; transition:opacity .3s }
+.laid #refimg { opacity:.45 }
+#aside {
+  position:absolute;
+  right:14px;
+  top:10px;
+  width:clamp(76px,20%,150px);
+  max-height:38%;
+  object-fit:contain;
+  object-position:right top;
+  border-radius:8px;
+  pointer-events:none;
+  transition:opacity .3s;
+}
+.laid #aside { opacity:0 }
+.beside #aside { top:auto; bottom:10px } /* 一直放在旁边的，躲开画好的图 */
+@media(prefers-reduced-motion:reduce) {
+  #refimg,#aside { transition:none }
+}
 #note {
   position:absolute;
   left:18px;
@@ -206,13 +225,12 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 #card .kin button { font-family:var(--mono); padding:0 10px }
 .x { position:absolute; right:6px; top:6px; border:0; background:none; font-size:20px; padding:0; width:var(--target) }
 #ref { display:flex; align-items:center; gap:10px; padding:6px 18px; background:var(--tint); border-top:1px solid var(--rule); flex-wrap:wrap }
-#ref label { white-space:nowrap }
-#op { flex:0 1 140px }
 #rate { white-space:nowrap; color:var(--mute) }
 #rate b { font:700 22px/1.2 var(--serif); font-variant-numeric:lining-nums; color:var(--ink); margin-right:5px }
 #rate.good b { color:var(--green) }
 #ref p { flex:1 1 200px; margin:0; color:var(--mute); font-size:14px }
 #rate.old { opacity:.45 }
+#rate:empty { display:none }
 #drop { position:static; flex:none; margin-left:auto }
 .tools { display:flex; align-items:center; gap:8px; padding:8px 18px; border-top:1px solid var(--rule); overflow-x:auto; scrollbar-width:none }
 .tools>* { flex:none }
@@ -254,7 +272,6 @@ dialog .x { right:12px; top:12px }
 .shelf .pic { width:100%; aspect-ratio:1.25 }
 .shelf [aria-current=true] { border-color:var(--green); background:var(--tint2) }
 .shelf .mine { position:absolute; right:8px; top:6px; font-size:12px; color:var(--red) }
-.foot { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin:16px 0 0; color:var(--mute) }
 #out { width:min(560px,calc(100vw - 24px)) }
 #shot {
   display:block;
@@ -278,7 +295,8 @@ dialog .x { right:12px; top:12px }
   header { padding:6px 10px; gap:6px }
   h1,header button.ico span,#doct { display:none }
   header button.ico { padding:0 }
-  #docs { padding:3px 7px 3px 5px; gap:4px; flex:none }
+  #docs { padding:3px 7px 3px 5px; gap:4px; flex:none; margin-top:8px }
+  .top { padding-right:10px }
   #tabs { display:flex; flex:1 }
   #tabs button { flex:1; padding:0 6px; gap:5px }
   #tabs button:first-child { border-radius:9px 0 0 9px }
@@ -331,12 +349,11 @@ dialog .x { right:12px; top:12px }
   .btns button { width:44px }
   .btns #run { width:48px }
   #ref { padding:2px 4px 8px 12px; gap:0 10px }
-  #ref label { display:none }
-  #op { flex:1 1 60px }
   #rate { flex:none }
   #drop { order:1 }
   #ref p { order:2; flex:1 1 100%; font-size:13px; line-height:1.35 }
   #ref p:empty { display:none }
+  #rate:empty~p { order:0; flex:1 1 0; padding-top:8px } /* 不打分的，说明和关闭按钮排一行 */
   #msg,.keys { padding-inline:12px }
   #msg { padding-block:4px }
   #msg dd { font-size:19px }

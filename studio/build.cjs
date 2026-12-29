@@ -15,9 +15,17 @@ const GROUPS = [
   ['自己推的图', '', ['openai']],
 ];
 const LIB = JSON.parse(read('kanon/lib/index.json')).map((name) => ({ name, text: read(`kanon/lib/${name}`) }));
+// 每份示例照着画的那张原稿，出处写在 originals/index.json 里
+const ORIGINALS = JSON.parse(read('studio/originals/index.json'));
+const MIME = { '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png' };
+function original(id) {
+  if (!ORIGINALS[id]) return undefined;
+  const { file, from, ...rest } = ORIGINALS[id], data = fs.readFileSync(path.join(__dirname, 'originals', file));
+  return { url: `data:${MIME[path.extname(file)]};base64,${data.toString('base64')}`, ...rest };
+}
 const EXAMPLES = GROUPS.flatMap(([group, dir, ids]) => ids.map((id) => {
   const text = read(`kanon/examples/${dir}${id}.kn`);
-  return { id, group, title: text.match(/^\/\/ (.*?)(?:：|，|$)/m)[1], pic: thumbnail(id, text, LIB), text };
+  return { id, group, title: text.match(/^\/\/ (.*?)(?:：|，|$)/m)[1], pic: thumbnail(id, text, LIB), ref: original(id), text };
 }));
 
 const app = esbuild.buildSync({

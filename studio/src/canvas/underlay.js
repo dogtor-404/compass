@@ -1,7 +1,9 @@
 /* 参考图摆在画布的哪里。作图不动，由参考图移动、转动、缩放来配合它。
+ * 一步步画的时候，参考图缩在角上当目标；画到最后一步，才淡淡垫在作图下面对照。
  * 参考图上的位置以像素为单位。放到画布上时先放大 ref.k 倍，再转 ref.a，最后移到 (ref.x, ref.y)。 */
 import { $ } from '../dom.js';
-import { ref } from '../state.js';
+import { ref, at } from '../state.js';
+import { lastStep } from '../timeline.js';
 import { bounds } from './geometry.js';
 import { cam, size, unit, toCanvas, toScreen } from './camera.js';
 
@@ -15,9 +17,17 @@ export function onRef(p) {
 }
 
 export function place() { // 比对之前先正着放，对准中间
+  if (ref.beside) return;
+  if (ref.P) { pin(); return; }
   const b = bounds(false), w = Math.max(b.x1 - b.x0, 0.5), h = Math.max(b.y1 - b.y0, 0.5), mid = toCanvas((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
   ref.a = 0; ref.k = (Math.max(w / ref.w, h / ref.h) * unit.x) / 0.7;
   ref.x = mid.x - (ref.w / 2) * ref.k; ref.y = mid.y - (ref.h / 2) * ref.k;
+}
+function pin() { // 知道 P、Q 在图上哪里：直接按这两个点对好，不用比对
+  const dx = ref.Q[0] - ref.P[0], dy = ref.Q[1] - ref.P[1], to = toCanvas(0, 0);
+  ref.k = unit.x / Math.hypot(dx, dy); ref.a = -Math.atan2(dy, dx); ref.x = ref.y = 0;
+  const from = onCanvas({ x: ref.P[0], y: ref.P[1] });
+  ref.x = to.x - from.x; ref.y = to.y - from.y;
 }
 export function shift(r) { // r 说的是描边该往哪里挪，参考图就反着挪
   const c = { x: r.cx + 0.5, y: r.cy + 0.5 }, to = onCanvas(c);
@@ -34,6 +44,8 @@ export function inked() { // 参考图上的边缘占了多大地方：取一千
 }
 
 export function overlay() { // 跟着镜头摆好
+  const view = $('under').parentNode.classList;
+  view.toggle('laid', !!ref?.k && at >= lastStep()); view.toggle('beside', !!ref?.beside);
   if (!ref?.k) return;
   const p = toScreen(ref);
   $('refimg').style.transform = `translate(${p.x}px,${p.y}px) rotate(${ref.a}rad) scale(${ref.k / cam.k})`;

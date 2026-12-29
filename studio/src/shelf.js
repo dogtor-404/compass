@@ -1,4 +1,4 @@
-/* 选稿子：打开一份稿子，和“换一份稿子”那一页。 */
+/* 选图：打开一份稿子，连同它的原稿；和“换一张图”那一页。 */
 import { $, esc, src, store } from './dom.js';
 import { DOCS, EXAMPLES } from './data.js';
 import { doc, openDoc } from './state.js';
@@ -7,6 +7,7 @@ import { stop, show } from './player.js';
 import { setText, syncRows, syncScroll, drawReset } from './editor.js';
 import { check } from './verify.js';
 import { turnTo, note } from './screen.js';
+import { bring } from './reference.js';
 
 const saved = (d) => store.get(`kanon.${d.id}`);   // 用户改过的稿子
 
@@ -14,12 +15,12 @@ const saved = (d) => store.get(`kanon.${d.id}`);   // 用户改过的稿子
 export function open(id, text, step) {
   openDoc(DOCS.find((d) => d.id === id) || EXAMPLES[0], step);
   store.set('kanon.doc', doc.id);
-  $('docth').innerHTML = doc.pic; $('doct').textContent = doc.title; $('docs').ariaLabel = `换一份稿子，现在是${doc.title}`;
+  $('docth').innerHTML = doc.pic; $('doct').textContent = doc.title; $('docs').ariaLabel = `换一张图，现在是${doc.title}`;
   setText(text ?? saved(doc) ?? doc.text); drawReset();
   follow(); stop();
   note(''); $('msg').textContent = ''; $('pic').classList.remove('stale'); $('say').classList.remove('old');
   turnTo(src.value.replace(/\/\/.*/g, '').trim() ? 'paper' : 'code'); // 空白稿子先写，有内容的先看
-  check();
+  bring(doc.ref); check();
   syncRows(); syncScroll(); show();
 }
 

@@ -1,0 +1,60 @@
+{
+  "flower": {
+    "file": "flower.svg",
+    "from": "自己画的示例图，没有别的出处"
+  },
+  "openai": {
+    "file": "openai.svg",
+    "from": "openai.com/brand 下载包里的 OAI_OpenAI-Blossom_Black.svg，裁小四周留白，垫了白底"
+  },
+  "three-centre-arch": {
+    "file": "three-centre-arch.jpg", "P": [115, 1075], "Q": [729, 1075],
+    "note": "原稿是照片，位置是照着拱洞手工对的，只垫着看，不打分",
+    "from": "盖工《古法画图》第 1 集 0:03"
+  },
+  "cordoba-arch": {
+    "file": "cordoba-arch.jpg", "P": [345, 789], "Q": [845, 789],
+    "note": "原稿是照片，位置照盖工在视频里描的白线对的，只垫着看，不打分",
+    "from": "盖工《古法画图》第 2 集 0:52，下边被字幕挡住的裁掉了"
+  },
+  "umbrella": {
+    "file": "umbrella.png", "P": [76.8, 110], "Q": [202.2, 162],
+    "note": "原稿上有金属纹理，认不准边缘，只垫着看，不打分。盖工画的比原稿转了 22.5°，垫的时候跟着转",
+    "from": "盖工《古法画图》第 3 集 0:01，只留标志，去掉四周的碳纤维底纹和文字"
+  },
+  "biohazard": {
+    "file": "biohazard.jpg",
+    "from": "盖工《古法画图》第 3 集 1:13，抹掉了他标在中心小圆上的红圈"
+  },
+  "nautilus": {
+    "file": "nautilus.jpg", "beside": true,
+    "note": "照片里的螺和画的上下相反，叠不上，只放在旁边看",
+    "from": "盖工《古法画图》第 4 集 0:05"
+  },
+  "gothic-window": {
+    "file": "gothic-window.jpg", "P": [323, 606], "Q": [600, 606],
+    "note": "原稿是照片，位置照盖工在视频里描的白线对的，只垫着看，不打分",
+    "from": "盖工《古法画图》第 5 集 0:08"
+  },
+  "sharingan": {
+    "file": "sharingan.jpg",
+    "from": "盖工《古法画图》第 6 集 0:17，三个里最右边那个"
+  },
+  "mangekyo": {
+    "file": "mangekyo.jpg",
+    "from": "盖工《古法画图》第 6 集 1:35，三个里最左边那个"
+  },
+  "eternal": {
+    "file": "eternal.jpg",
+    "from": "盖工《古法画图》第 6 集 1:35，三个里中间那个"
+  },
+  "batman": {
+    "file": "batman.jpg",
+    "from": "盖工《古法画图》第 7 集 1:08"
+  },
+  "batman-ellipse": {
+    "file": "batman.jpg", "P": [490, 298.6], "Q": [948, 298.6],
+    "note": "这份只画外面的椭圆框，不打分",
+    "from": "盖工《古法画图》第 7 集 1:08"
+  }
+}

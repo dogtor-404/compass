@@ -7,7 +7,12 @@ let ref;
 onmessage = ({ data: d }) => postMessage({ id: d.id, r: judge(d) });
 function judge(d) {
   if (d.px) { ref = Score.reference(d.px, d.w, d.h); return { w: d.w, h: d.h, at: ref.at }; }
-  return { best: Score.fit(ref, d.pts, d.lean, d.keep), here: Score.rate(ref, d.pts) };
+  return { best: upright(Score.fit(ref, d.pts, d.lean, d.keep), d), here: Score.rate(ref, d.pts) };
+}
+function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，图边也不歪
+  if (Math.abs(d.lean + f.turn) > 0.02) return f;
+  const g = { ...f, turn: -d.lean }, r = Score.rate(ref, Score.move(g, d.pts));
+  return r.score > f.score - 0.005 ? { ...g, ...r } : f;
 }`;
 let worker = null, here = null;                    // worker 是 false：后台线程起不来，用 here 在本线程算
 let asked = 0, lost = () => {};

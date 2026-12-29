@@ -36,7 +36,7 @@ export function render() {
     fresh = true; wasStill = still;
   }
   if (f.final && !still && !moved && ms > PULL) {  // 先收掉辅助线，再拉近
-    fitPart(ease((ms - PULL) / (f.draw - PULL)), inked(), () => { wipe(FINAL); paintFinal(); });
+    fitPart(ease((ms - PULL) / (f.draw - PULL)), inked(), () => { wipe(FINAL); paintFinal(); overlay(); });
   }
   FINAL.canvas.style.opacity = f.final ? 1 : 0;   // 和上一步描好的轮廓一模一样，直接换上，看不出来
   if (!still) paintLive(ms);
