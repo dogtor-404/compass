@@ -12,8 +12,8 @@
 <body>
 <div class="app" id="app" data-page="studio">
   <header>
-    <div class="site"><h1><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="16" cy="16" r="14.5"/><circle cx="11" cy="16" r="9.5"/><circle cx="21" cy="16" r="9.5"/><path d="M1.5 16H30.5M16 1.5V30.5"/><circle cx="16" cy="7.9" r="2.4" fill="var(--red)" stroke="none"/></svg><span>尺规手记</span></h1>
-      <nav id="pages" aria-label="页面"><a href="#kanon">Kanon</a><a href="#studio">Studio</a><a href="#skill">Skill</a><a href="#about">About</a></nav></div>
+    <div class="site"><h1><svg id="logo" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="16" cy="16" r="14.5"/><circle cx="11" cy="16" r="9.5"/><circle cx="21" cy="16" r="9.5"/><path d="M1.5 16H30.5M16 1.5V30.5"/><circle cx="16" cy="7.9" r="2.4" fill="var(--red)" stroke="none"/></svg><span>尺规手记</span></h1>
+      <nav aria-label="页面"><button id="menu" popovertarget="pages" aria-label="菜单"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5.500H15M3 12.500H11"/></svg></button><div id="pages" popover><p class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#logo"/></svg>尺规手记</p><a href="#kanon">Kanon<small>稿子怎么写</small></a><a href="#studio">Studio<small>写稿、看图、播放</small></a><a href="#skill">Skill<small>让 AI 帮你推图</small></a><a href="#about">About<small>感谢盖工，一起来玩</small></a></div></nav></div>
     <div class="bar">
     <div id="tabs" role="group" aria-label="看哪一屏"><button data-view="code" aria-pressed="false">稿子<b id="mark" aria-hidden="true"></b></button><button data-view="paper" aria-pressed="true">画面</button></div>
     <button id="reset" hidden title="回到这份稿子原来的样子">还原</button>

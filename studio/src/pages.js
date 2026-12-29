@@ -18,7 +18,7 @@ function turnPage() { // 看网址里 # 后面写的是哪一页
   if (page !== 'studio') stop();
   app.dataset.page = page;
   for (const main of reading) main.hidden = main.id !== page;
-  for (const a of $('pages').children) if (a.hash === `#${page}`) a.ariaCurrent = 'page'; else a.removeAttribute('aria-current');
+  for (const a of $('pages').querySelectorAll('a')) if (a.hash === `#${page}`) a.ariaCurrent = 'page'; else a.removeAttribute('aria-current');
 }
 
 let later = 0;
