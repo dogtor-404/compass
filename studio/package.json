@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "node build.cjs",
-    "test": "node score.test.cjs"
+    "test": "node score.test.cjs && node hand.test.cjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

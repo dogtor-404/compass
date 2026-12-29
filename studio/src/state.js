@@ -18,6 +18,8 @@ export let ref = null;             // 参考图：图片、大小、边缘和摆
 export let goal;                   // 验算完要停在第几步。没指定时是 undefined
 export let onward = false;         // 验算完接着播放：页面在播放中途重新载入过
 export let opening = false;        // 刚换了稿子，第一次验算还没完
+export let hand = false;           // 正在动手画，不是在播放，见 hand/hand.js
+export let quiet = false;          // 动手画时又选了下一个动作：上一步画好的不再标红
 
 /* 稿子和验算 */
 export function openDoc(next, step, run = false) {
@@ -38,6 +40,10 @@ export function setAux(on) { aux = on; progress = 1; picked = null; }
 export function setProgress(p) { progress = p; }
 export function setPlaying(on) { playing = on; }
 export function setDeep(on, list, step) { deep = on; frames = list; at = step; progress = 1; picked = null; aux = false; }
+
+/* 动手画 */
+export function setHand(on) { hand = on; quiet = false; picked = null; aux = false; }
+export function setQuiet(on) { quiet = on; }
 
 export function setPicked(thing) { picked = thing; progress = 1; }
 export function setRef(next) { ref = next; }

@@ -2,7 +2,7 @@
  * 放在另一个线程里做，算得久也不耽误打字和播放。只有检查器能给出结论。 */
 import { $, esc, src } from './dom.js';
 import { Kanon, LIB, LESSON, sourceOf } from './data.js';
-import { doc, now, shown, frames, at, deep, ref, goal, onward, opening, forgetResult, setResult } from './state.js';
+import { doc, now, shown, frames, at, deep, ref, goal, onward, opening, hand, forgetResult, setResult } from './state.js';
 import { build, lastStep } from './timeline.js';
 import { refit } from './canvas/camera.js';
 import { place } from './canvas/underlay.js';
@@ -10,6 +10,7 @@ import { show, play } from './player.js';
 import { match } from './reference.js';
 import { note } from './screen.js';
 import { whole, coach } from './lesson.js';
+import { bounce, landed } from './hand/hand.js';
 
 /* ── 后台线程 ── */
 const WORKER = `
@@ -59,6 +60,7 @@ export function check() {
 }
 function finish(r, error) {
   busy = false; clearTimeout(slow);
+  if (bounce(r, error)) return;                    // 点出来的一笔画不成，已经退回去重新算了
   $('msg').className = '';
   if (error) { // 检查器自己出了错，不能当成稿子的结论
     tell('undecided', '检查器出错了'); $('msg').textContent = error; note('');
@@ -75,7 +77,7 @@ function finish(r, error) {
   if (newRef) place();
   show(); match(newRef);
   if (run && at < frames.length - 1) play();
-  coach();
+  coach(); landed();
 }
 
 function viewOf(r) { // 拿哪次结果来显示
@@ -85,6 +87,7 @@ function viewOf(r) { // 拿哪次结果来显示
 }
 function stepFor(list) { // 停在第几步
   const end = list.length - 1;
+  if (hand) return lastStep(list);
   if (goal !== undefined) return Math.max(0, Math.min(goal, end));
   if (opening && doc !== LESSON) return 0;         // 刚点进来先看参考图，按播放再从头画。教程接着上次写到的地方
   return !at || at >= lastStep(frames) ? lastStep(list) : Math.min(at, lastStep(list)); // 改稿时还在开头或已经到最后的，停在最后一步作图上，不跳到成图，刚写的线才看得见
@@ -108,5 +111,11 @@ function noteFor(r, view) { // 画面和当前稿对不上时，说清楚是怎�
   const first = r.problems[0], line = first?.line;
   if (view.blank) return `第 ${line} 行有错，改好就能出图`;
   if (view !== r) return `这是上一次能画出来的图。现在的稿子第 ${line} 行有错`;
-  return !r.complete && first ? `第 ${line} 行作不出来，图只画到它前面` : doc.mine?.lost ? '这份没能存进浏览器，关掉网页就没了。可能是存满了，到“换一张图”里删几份旧的' : '';
+  return !r.complete && first ? `第 ${line} 行作不出来，图只画到它前面` : doc.mine?.lost ? notKept() : '';
+}
+let warned = null;                                 // 哪一份说过没存进去
+function notKept() { // 动手画的时候只说一次，画完下一笔就收起来，不然一直盖着要点的图
+  if (hand && warned === doc) return '';
+  warned = doc;
+  return '这份没能存进浏览器，关掉网页就没了。可能是存满了，到“换一张图”里删几份旧的';
 }

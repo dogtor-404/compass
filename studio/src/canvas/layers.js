@@ -1,10 +1,10 @@
-/* 五层画布，从下到上是 静止的线、在动的线、成图、静止的描边点名字、在动的描边点名字。 */
+/* 六层画布，从下到上是 静止的线、在动的线、成图、静止的描边点名字、在动的描边点名字、动手画时能点和正在点的。 */
 import { $ } from '../dom.js';
 import { size } from './camera.js';
 import { theme } from './appearance.js';
 
 const ALL = [...$('pic').children].map((c) => c.getContext('2d'));
-export const [CURVE, CURVE_LIVE, FINAL, TOP, TOP_LIVE] = ALL;
+export const [CURVE, CURVE_LIVE, FINAL, TOP, TOP_LIVE, HAND] = ALL;
 
 export const wipe = (...layers) => layers.forEach((g) => { g.globalAlpha = 1; g.clearRect(0, 0, size.W, size.H); });
 

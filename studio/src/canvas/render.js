@@ -4,15 +4,16 @@
  * 放完以后全部按固定次序重画一遍（paintAll），所以走完动画和直接跳到这一步，画面一模一样。
  * 播放时每一帧都会走到这里，不要读布局尺寸。 */
 import { $ } from '../dom.js';
-import { shown, frames, at, progress, playing, picked, deep, aux } from '../state.js';
+import { shown, frames, at, progress, playing, picked, deep, aux, hand, quiet } from '../state.js';
 import { FADE, LEAVE } from '../timeline.js';
 import { mix, ease, finished } from './geometry.js';
-import { size, cam, moved, eye, look, refit, fit, fitPart } from './camera.js';
+import { size, cam, moved, eye, look, refit, fit, fitPart, glide, sizeUp } from './camera.js';
 import { INK, theme, rgb, blend, states, curveStyle, inkStyle, dotStyle, passingStyle, between } from './appearance.js';
 import { CURVE, CURVE_LIVE, FINAL, TOP, TOP_LIVE, wipe, resize } from './layers.js';
 import { drawCurve, drawInk, drawCompass, drawDot, drawText } from './draw.js';
 import { labels } from './labels.js';
 import { inked, overlay } from './underlay.js';
+import { paintHand } from '../hand/paint.js';
 
 const PULL = 420;                                  // 成图先用这么多毫秒收掉辅助线，再拉近
 export let fresh = false;                          // 画布上的东西还算不算数
@@ -20,6 +21,7 @@ let wasStill = true, wasClose = false;             // 上一次画的时候停�
 export function stale() { fresh = false; }
 
 export function render() {
+  if (!cam) sizeUp();                              // 要重新取景，先看清现在多大：换了稿子，画面的高矮可能刚变过
   if (!size.W || !size.H) return;
   if (!frames.length) {
     if (!fresh) { resize(); wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE); fresh = true; }
@@ -28,7 +30,8 @@ export function render() {
   const f = frames[at], ms = progress * f.dur, still = progress >= 1 || ms >= f.draw;
   const close = still && f.final && !moved && !aux; // 成图拉近到图案本身，别的步骤要给辅助线留位置
   if (wasClose !== close) refit();
-  if (!cam) { fit(close, inked()); wasClose = close; fresh = false; }
+  if (!cam) { fit(close, hand ? [] : inked()); wasClose = close; fresh = false; }
+  if (hand) glide();
   if (!fresh || still !== wasStill) {
     look(); resize(); overlay(); wipe(FINAL);
     if (f.final) paintFinal();
@@ -41,13 +44,14 @@ export function render() {
   FINAL.canvas.style.opacity = f.final ? 1 : 0;   // 和上一步描好的轮廓一模一样，直接换上，看不出来
   if (!still) paintLive(ms);
   else if (playing && at < frames.length - 1 && !memo.has(at + 1)) prepared(at + 1); // 歇着的时候把下一步算好
+  paintHand();
 }
 
 /* 每一步的状态和名字位置。镜头和开关不变时，算过的步不再算 */
 const memo = new Map();
 let memoKey = '', memoOf = null;
 function prepared(i) {
-  const key = [cam.x, cam.y, cam.k, size.W, size.H, $('dots').ariaPressed, $('lab').ariaPressed, theme.ink, aux].join();
+  const key = [cam.x, cam.y, cam.k, size.W, size.H, $('dots').ariaPressed, $('lab').ariaPressed, theme.ink, aux, hand, quiet].join();
   if (key !== memoKey || memoOf !== frames) { memo.clear(); memoKey = key; memoOf = frames; }
   if (!memo.has(i)) {
     const st = states(i);
@@ -62,7 +66,7 @@ function preparedPicked() { // 点选了东西时另算，不记
 }
 
 function compass(i) { // 这一步如果是画一个圆，返回这个圆：画圆时要露出圆规的两脚
-  const [s, more] = frames[i]?.steps || [];
+  const [s, more] = (!quiet && frames[i]?.steps) || [];
   return s?.op === 'circle' && !more && (deep || !s.inner) ? shown.objects[s.made[0]] : null;
 }
 

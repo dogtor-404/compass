@@ -2,14 +2,15 @@
 import { $, esc, src, store, narrow } from './dom.js';
 import { DOCS, EXAMPLES, LESSON } from './data.js';
 import { mine, create, discard, isEmpty } from './mine.js';
-import { doc, openDoc, becomeDoc } from './state.js';
-import { follow } from './canvas/camera.js';
+import { doc, hand as drawing, openDoc, becomeDoc } from './state.js';
+import { anew } from './canvas/camera.js';
 import { stop, show } from './player.js';
 import { setText, syncRows, syncScroll, drawReset, pickName } from './editor.js';
 import { check } from './verify.js';
 import { turnTo, note } from './screen.js';
 import { bring } from './reference.js';
 import { openLesson } from './lesson.js';
+import { enter } from './hand/hand.js';
 
 export function lastId() { // 上次看的那一份，教程不算
   const id = store.get('kanon.doc');
@@ -25,17 +26,17 @@ export function settle(done) {
   $('docth').classList.toggle('grey', grey(doc));
 }
 
-/* text：不给就用改过的那份，没改过用原稿；step：停在第几步，不给就停在开头；run：从那一步接着播放 */
-export function open(id, text, step, run) {
+/* text：不给就用改过的那份，没改过用原稿；step：停在第几步，不给就停在开头；run：从那一步接着播放；hand：是不是动手画，不给就看情况 */
+export function open(id, text, step, run, hand) {
   const found = DOCS.find((d) => d.id === id) ?? mine().find((d) => d.id === id);
-  if (!found) return text ? open('blank', text) : open(EXAMPLES[0].id); // 上次看的那份已经不在了。手上还有稿子就放进空白稿
+  if (!found) return text ? open('blank', text, step, run, hand) : open(EXAMPLES[0].id); // 上次看的那份已经不在了。手上还有稿子就放进空白稿，从原来那一步接着
   if (doc.mine && doc !== found && isEmpty(doc)) discard(doc); // 什么都没写的不留
   openDoc(found, step, run);
   drawName();
-  setText(text ?? saved(doc) ?? doc.text); drawReset();
-  follow(); stop();
+  setText(text ?? saved(doc) ?? doc.text); drawReset(); enter(hand);
+  anew(); stop();
   note(''); $('msg').textContent = ''; $('pic').classList.remove('stale'); $('say').classList.remove('old');
-  turnTo(doc.ref || src.value.replace(/\/\/.*/g, '').trim() ? 'paper' : 'code'); // 有图的先看，空白稿子先写
+  turnTo(drawing || doc.ref || src.value.replace(/\/\/.*/g, '').trim() ? 'paper' : 'code'); // 有图的先看，动手画的先画，空白稿子先写
   bring(doc.ref); check();
   syncRows(); syncScroll(); openLesson(); show();
 }

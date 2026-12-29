@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>尺规手记</title>
-<meta name="claude:search" content="尺规作图工作室。一边写 Kanon 作图稿，一边马上看到图，并逐步验算每一步是否合法。可以一步步播放、点选图形追溯到源码，也可以叠一张参考图对照。另有 Kanon 语言的写法，和一份拷贝给 AI、让它照着图写作图稿的 Skill。深绿和米白配色。Straightedge and compass construction editor with live preview.">
+<meta name="claude:search" content="尺规作图工作室。一边写 Kanon 作图稿，一边马上看到图，并逐步验算每一步是否合法。不会写稿也能画：选一个动作，照着问的在图上点。可以一步步播放、点选图形追溯到源码，也可以叠一张参考图对照。另有 Kanon 语言的写法，和一份拷贝给 AI、让它照着图写作图稿的 Skill。深绿和米白配色。Straightedge and compass construction editor with live preview.">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <style>
 /*@style*/
@@ -41,7 +41,7 @@
       <div id="say"><span id="cnt"></span><span id="word" aria-live="polite"></span><button id="from" hidden></button></div>
       <button id="docs" aria-haspopup="dialog" title="换一张图"><span class="pic" id="docth"></span><span id="doct"></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button>
     </div>
-    <div class="view"><div id="under"><img id="refimg" alt="" hidden></div><div id="pic" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div><svg id="fig" role="group" aria-label="作图结果"></svg><img id="aside" alt="参考图" hidden><div id="note" role="status" hidden></div><div id="card" hidden></div></div>
+    <div class="view"><div id="sheet"><div id="under"><img id="refimg" alt="" hidden></div><div id="pic" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div></div><svg id="fig" role="group" aria-label="作图结果"></svg><img id="aside" alt="参考图" hidden><i id="beckon" aria-hidden="true" hidden></i><canvas id="lens" aria-hidden="true" hidden></canvas><button id="whole" hidden>看全图</button><div id="note" role="status" hidden></div><div id="card" hidden></div></div>
     <div id="ref">
       <output id="state"></output>
       <output id="rate"></output>
@@ -49,6 +49,7 @@
       <button id="drop" hidden class="x" aria-label="收起参考图" title="收起参考图">×</button>
     </div>
     <div class="tools" role="group" aria-label="看图">
+      <button id="try" title="不用打字，在图上点着画">动手画</button>
       <button id="dots" aria-pressed="false">显示所有点</button>
       <button id="lab" aria-pressed="true">名字</button>
       <button id="deep" aria-pressed="false" hidden>展开库函数</button>
@@ -64,6 +65,11 @@
       </div>
       <input id="bar" type="range" min="0" value="0" aria-label="第几步">
       <select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+    </div>
+    <div id="hand" hidden>
+      <div id="strip"><p id="tell" aria-live="polite"></p><span id="knobs"></span><button type="button" id="undo"></button><button type="button" id="watch" aria-label="看播放" title="从头看播放"></button></div>
+      <div id="acts" role="toolbar" focusgroup="toolbar wrap" aria-label="动作" aria-controls="fig"></div>
+      <div id="picks" role="group" aria-labelledby="tell" hidden></div>
     </div>
     <input id="file" type="file" accept="image/*" hidden>
   </section>
@@ -109,7 +115,8 @@
       <h3>你也来玩</h3>
       <p>希望你也能在这里画出自己的第一张图。</p>
       <ul>
-        <li><strong>没画过</strong>：从鱼膘形开始，照着灰字写五行，就画好了。</li>
+        <li><strong>没画过</strong>：从鱼膘形开始，手机上照着提示在图上点，电脑上照着灰字写五行，就画好了。</li>
+        <li><strong>不想打字</strong>：在 <a href="#studio">Studio</a> 点“动手画”，选一个动作，照着问的在图上点。</li>
         <li><strong>想练手</strong>：在 <a href="#studio">Studio</a> 点画面右上角的小图，里面灰色的图案都可以自己去画。画好了，和原图重合 95% 以上，它就会变成彩色。</li>
         <li><strong>想加自己的图案</strong>：在 <a href="#studio">Studio</a> 点“新建”，放上你的图。</li>
       </ul>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>尺规手记</title>
-<meta name="claude:search" content="尺规作图工作室。一边写 Kanon 作图稿，一边马上看到图，并逐步验算每一步是否合法。可以一步步播放、点选图形追溯到源码，也可以叠一张参考图对照。另有 Kanon 语言的写法，和一份拷贝给 AI、让它照着图写作图稿的 Skill。深绿和米白配色。Straightedge and compass construction editor with live preview.">
+<meta name="claude:search" content="尺规作图工作室。一边写 Kanon 作图稿，一边马上看到图，并逐步验算每一步是否合法。不会写稿也能画：选一个动作，照着问的在图上点。可以一步步播放、点选图形追溯到源码，也可以叠一张参考图对照。另有 Kanon 语言的写法，和一份拷贝给 AI、让它照着图写作图稿的 Skill。深绿和米白配色。Straightedge and compass construction editor with live preview.">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <style>
 :root {
@@ -212,6 +212,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .view { position:relative; flex:1; min-height:0 }
 #fig { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none }
 #fig:active { cursor:grabbing }
+#sheet { position:absolute; inset:0; overflow:clip }  /* 放大、滑过去的时候，图不盖到外面 */
 #pic,#pic canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 #pic.stale { opacity:.4 }
 #under { position:absolute; inset:0; overflow:hidden; pointer-events:none }
@@ -561,6 +562,69 @@ dialog .x { right:12px; top:12px }
   .app[data-view=paper] #lesson { overflow:auto }
   .app[data-view=paper] #todo { flex-wrap:wrap }
 }
+/* 动手画。底下换成一句话和一排按钮，和原来的“看图、播放”两排一样高，换来换去画面不跳 */
+.app:not(.hand) :is(#whole,#lens,#beckon) { display:none }
+.hand :is(.tools,.play) { display:none }
+#hand { flex:none; container-type:inline-size; background:var(--raise); border-top:1px solid var(--hair); padding-bottom:10px }
+#strip { display:flex; align-items:center; gap:4px; min-height:54px; padding:4px 8px 4px 16px }
+#tell { flex:1; margin:0; line-height:1.35; text-wrap:balance }
+#tell span { display:inline-block }                    /* 一小句一块，只在标点后面换行 */
+#strip button { flex:none }
+#knobs { display:flex; margin-right:4px }
+:is(#undo,#watch) { display:grid; place-items:center; width:44px; min-height:44px; padding:0; background:none }
+#hand button { touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none }
+#hand svg { width:24px; height:24px; stroke-width:1.7 }
+#hand .d { fill:currentColor; stroke:none }
+#hand [aria-disabled=true] { opacity:.38 }
+#hand .next { outline:2.5px solid var(--red); outline-offset:-2px } /* 教程里接下来该按的 */
+
+/* 一排动作，放不下就横着滑，边上露出半个，看得出还有。要用按钮回答的时候，换成一排答案 */
+#acts,#picks { display:grid; grid-auto-flow:column; gap:4px; height:54px; padding:0 10px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none }
+#acts { grid-auto-columns:calc((100% - 24px)/6.5) }
+#picks { grid-auto-columns:minmax(calc((100% - 24px)/6.5),1fr) }
+@container (min-width:640px) {
+  #acts { grid-auto-columns:minmax(0,1fr) }
+  #picks { grid-auto-columns:minmax(44px,1fr) }
+}
+#acts button { display:grid; place-items:center; align-content:center; gap:1px; min-width:0; padding:3px 0; background:none; font-size:12px; line-height:1.25 }
+#acts [aria-pressed=true] { background:var(--green); color:var(--on); font-weight:650 }
+#picks button { min-width:0; padding:0 6px; font-size:17px; font-weight:650 }
+:is(#acts,#picks) :focus-visible { outline-offset:-2px } /* 往里画，不被这一排的边裁掉 */
+@media(hover:hover) {
+  #acts button:hover:not([aria-disabled=true],[aria-pressed=true]) { background:var(--tint2) }
+}
+
+/* 画面上：手指上方的放大镜，教程里该点的地方，拖动、放大过以后的“看全图” */
+#lens { position:absolute; left:0; top:0; z-index:4; width:116px; height:116px; border-radius:50%; outline:2px solid var(--red); box-shadow:0 0 0 5px var(--raise),0 6px 22px rgb(10 25 20/.35); pointer-events:none }
+.aiming #aside { opacity:.12 }                        /* 手指正在点，参考图先让开 */
+.hand #note { pointer-events:none }                   /* 提示条盖着的地方也能点 */
+#whole { position:absolute; right:14px; bottom:14px; z-index:2; background:var(--raise); box-shadow:var(--shade) }
+#beckon { position:absolute; left:-20px; top:-20px; width:40px; height:40px; border-radius:50%; pointer-events:none }
+#beckon::after { content:""; position:absolute; inset:0; border-radius:50%; border:3px solid var(--red); opacity:.75 }
+@media(prefers-reduced-motion:no-preference) {
+  #beckon::after { animation:beckon 1.3s ease-out infinite }
+}
+@keyframes beckon {
+  from { scale:.35; opacity:1 }
+  to { scale:1.35; opacity:0 }
+}
+
+/* 说明压成一行，像不像缩成角上的小标签，地方让给图 */
+.hand .paper { position:relative }
+.hand #say { height:58px; padding-top:6px }
+.hand #cnt { display:none }
+.hand #word { -webkit-line-clamp:1 }
+.hand #ref { position:absolute; z-index:1; left:12px; top:64px; min-height:0; padding:2px 12px; border:0; border-radius:99px; background:var(--tint); pointer-events:none }
+.hand #ref:not(:has(#rate b)),.hand #ref>:not(#rate) { display:none }
+.hand #rate b { font-size:17px }
+@media(max-width:760px) {
+  #hand { border:0; border-radius:22px 22px 0 0; box-shadow:0 -6px 24px light-dark(rgb(24 61 54/.08),rgb(0 0 0/.35)) }
+  .app.hand[data-view=paper] #todo { display:none }  /* 动手画不用照着写那一行 */
+  .hand[data-view=paper]:has(#lesson:not([hidden])) .top { display:none } /* 教程自己有说明，别再占一块 */
+}
+@media(max-height:480px) and (orientation:landscape) {
+  .hand #aside { top:64px }                            /* 手机横过来：让开换图的按钮 */
+}
 
 </style>
 </head>
@@ -596,7 +660,7 @@ dialog .x { right:12px; top:12px }
       <div id="say"><span id="cnt"></span><span id="word" aria-live="polite"></span><button id="from" hidden></button></div>
       <button id="docs" aria-haspopup="dialog" title="换一张图"><span class="pic" id="docth"></span><span id="doct"></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button>
     </div>
-    <div class="view"><div id="under"><img id="refimg" alt="" hidden></div><div id="pic" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div><svg id="fig" role="group" aria-label="作图结果"></svg><img id="aside" alt="参考图" hidden><div id="note" role="status" hidden></div><div id="card" hidden></div></div>
+    <div class="view"><div id="sheet"><div id="under"><img id="refimg" alt="" hidden></div><div id="pic" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div></div><svg id="fig" role="group" aria-label="作图结果"></svg><img id="aside" alt="参考图" hidden><i id="beckon" aria-hidden="true" hidden></i><canvas id="lens" aria-hidden="true" hidden></canvas><button id="whole" hidden>看全图</button><div id="note" role="status" hidden></div><div id="card" hidden></div></div>
     <div id="ref">
       <output id="state"></output>
       <output id="rate"></output>
@@ -604,6 +668,7 @@ dialog .x { right:12px; top:12px }
       <button id="drop" hidden class="x" aria-label="收起参考图" title="收起参考图">×</button>
     </div>
     <div class="tools" role="group" aria-label="看图">
+      <button id="try" title="不用打字，在图上点着画">动手画</button>
       <button id="dots" aria-pressed="false">显示所有点</button>
       <button id="lab" aria-pressed="true">名字</button>
       <button id="deep" aria-pressed="false" hidden>展开库函数</button>
@@ -619,6 +684,11 @@ dialog .x { right:12px; top:12px }
       </div>
       <input id="bar" type="range" min="0" value="0" aria-label="第几步">
       <select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+    </div>
+    <div id="hand" hidden>
+      <div id="strip"><p id="tell" aria-live="polite"></p><span id="knobs"></span><button type="button" id="undo"></button><button type="button" id="watch" aria-label="看播放" title="从头看播放"></button></div>
+      <div id="acts" role="toolbar" focusgroup="toolbar wrap" aria-label="动作" aria-controls="fig"></div>
+      <div id="picks" role="group" aria-labelledby="tell" hidden></div>
     </div>
     <input id="file" type="file" accept="image/*" hidden>
   </section>
@@ -903,7 +973,8 @@ stroke ground</pre>
       <h3>你也来玩</h3>
       <p>希望你也能在这里画出自己的第一张图。</p>
       <ul>
-        <li><strong>没画过</strong>：从鱼膘形开始，照着灰字写五行，就画好了。</li>
+        <li><strong>没画过</strong>：从鱼膘形开始，手机上照着提示在图上点，电脑上照着灰字写五行，就画好了。</li>
+        <li><strong>不想打字</strong>：在 <a href="#studio">Studio</a> 点“动手画”，选一个动作，照着问的在图上点。</li>
         <li><strong>想练手</strong>：在 <a href="#studio">Studio</a> 点画面右上角的小图，里面灰色的图案都可以自己去画。画好了，和原图重合 95% 以上，它就会变成彩色。</li>
         <li><strong>想加自己的图案</strong>：在 <a href="#studio">Studio</a> 点“新建”，放上你的图。</li>
       </ul>
@@ -2331,11 +2402,11 @@ stroke ground</pre>
       throw mod = 0, e;
     }
   };
-  var __copyProps = (to, from, except, desc) => {
-    if (from && typeof from === "object" || typeof from === "function") {
-      for (let key of __getOwnPropNames(from))
+  var __copyProps = (to, from2, except, desc) => {
+    if (from2 && typeof from2 === "object" || typeof from2 === "function") {
+      for (let key of __getOwnPropNames(from2))
         if (!__hasOwnProp.call(to, key) && key !== except)
-          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+          __defProp(to, key, { get: () => from2[key], enumerable: !(desc = __getOwnPropDesc(from2, key)) || desc.enumerable });
     }
     return to;
   };
@@ -2356,34 +2427,34 @@ stroke ground</pre>
         else root.outline = factory();
       })(typeof self !== "undefined" ? self : exports, function() {
         "use strict";
-        const TAU2 = 2 * Math.PI, num2 = (v) => String(+v.toFixed(5));
+        const TAU3 = 2 * Math.PI, num2 = (v) => String(+v.toFixed(5));
         function outline3(r) {
           let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-          const put2 = (x, y) => {
+          const put3 = (x, y) => {
             x0 = Math.min(x0, x);
             x1 = Math.max(x1, x);
             y0 = Math.min(y0, y);
             y1 = Math.max(y1, y);
           };
-          const at2 = (p) => `${num2(p.x)} ${num2(-p.y)}`, key = (p) => `${p.x.toFixed(7)},${p.y.toFixed(7)}`.replace(/-(0\.0+)(?=,|$)/g, "$1");
+          const at3 = (p) => `${num2(p.x)} ${num2(-p.y)}`, key = (p) => `${p.x.toFixed(7)},${p.y.toFixed(7)}`.replace(/-(0\.0+)(?=,|$)/g, "$1");
           const paths = [], edges = [], nodes = /* @__PURE__ */ new Map();
           for (const s of r.strokes) {
-            const on = r.objects[s.on];
+            const on2 = r.objects[s.on];
             if (s.shape === "circle") {
-              const w = { x: on.x - on.r, y: on.y }, e = { x: on.x + on.r, y: on.y }, a = `A${num2(on.r)} ${num2(on.r)} 0 1 0 `;
-              paths.push(`M${at2(w)}${a}${at2(e)}${a}${at2(w)}Z`);
-              put2(on.x - on.r, on.y - on.r);
-              put2(on.x + on.r, on.y + on.r);
+              const w = { x: on2.x - on2.r, y: on2.y }, e = { x: on2.x + on2.r, y: on2.y }, a = `A${num2(on2.r)} ${num2(on2.r)} 0 1 0 `;
+              paths.push(`M${at3(w)}${a}${at3(e)}${a}${at3(w)}Z`);
+              put3(on2.x - on2.r, on2.y - on2.r);
+              put3(on2.x + on2.r, on2.y + on2.r);
               continue;
             }
             const [A, B] = s.ends.map((i) => r.objects[i]), edge = { A, B, a: key(A), b: key(B), used: false, big: 0, r: 0 };
-            put2(A.x, A.y);
-            put2(B.x, B.y);
+            put3(A.x, A.y);
+            put3(B.x, B.y);
             if (s.shape === "arc") {
-              const from = Math.atan2(A.y - on.y, A.x - on.x), sweep = (Math.atan2(B.y - on.y, B.x - on.x) - from + 2 * TAU2) % TAU2;
-              edge.r = on.r;
+              const from2 = Math.atan2(A.y - on2.y, A.x - on2.x), sweep = (Math.atan2(B.y - on2.y, B.x - on2.x) - from2 + 2 * TAU3) % TAU3;
+              edge.r = on2.r;
               edge.big = sweep > Math.PI ? 1 : 0;
-              for (let q = 0; q < 4; q++) if ((q * TAU2 / 4 - from + 2 * TAU2) % TAU2 < sweep) put2(on.x + on.r * [1, 0, -1, 0][q], on.y + on.r * [0, 1, 0, -1][q]);
+              for (let q = 0; q < 4; q++) if ((q * TAU3 / 4 - from2 + 2 * TAU3) % TAU3 < sweep) put3(on2.x + on2.r * [1, 0, -1, 0][q], on2.y + on2.r * [0, 1, 0, -1][q]);
             }
             edges.push(edge);
             for (const k of [edge.a, edge.b]) {
@@ -2391,18 +2462,18 @@ stroke ground</pre>
               nodes.get(k).push(edge);
             }
           }
-          const step = (e, back) => (e.r ? `A${num2(e.r)} ${num2(e.r)} 0 ${e.big} ${back ? 1 : 0} ` : "L") + at2(back ? e.A : e.B);
-          for (const start3 of edges) {
-            if (start3.used) continue;
-            start3.used = true;
-            let d = `M${at2(start3.A)}${step(start3)}`, here3 = start3.b, next;
-            while (here3 !== start3.a && (next = nodes.get(here3).find((e) => !e.used))) {
+          const step2 = (e, back2) => (e.r ? `A${num2(e.r)} ${num2(e.r)} 0 ${e.big} ${back2 ? 1 : 0} ` : "L") + at3(back2 ? e.A : e.B);
+          for (const start4 of edges) {
+            if (start4.used) continue;
+            start4.used = true;
+            let d = `M${at3(start4.A)}${step2(start4)}`, here3 = start4.b, next;
+            while (here3 !== start4.a && (next = nodes.get(here3).find((e) => !e.used))) {
               next.used = true;
-              const back = next.a !== here3;
-              d += step(next, back);
-              here3 = back ? next.a : next.b;
+              const back2 = next.a !== here3;
+              d += step2(next, back2);
+              here3 = back2 ? next.a : next.b;
             }
-            paths.push(here3 === start3.a ? `${d}Z` : d);
+            paths.push(here3 === start4.a ? `${d}Z` : d);
           }
           return { d: paths.join(""), box: r.strokes.length ? [x0, -y1, x1 - x0, y1 - y0] : null };
         }
@@ -2425,7 +2496,7 @@ stroke ground</pre>
       return true;
     } catch {
     }
-    const back = document.activeElement, box2 = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
+    const back2 = document.activeElement, box2 = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
     box2.style.cssText = "position:fixed;top:0;opacity:0";
     (document.querySelector("dialog[open]") || document.body).append(box2);
     box2.select();
@@ -2435,7 +2506,7 @@ stroke ground</pre>
       return false;
     } finally {
       box2.remove();
-      back?.focus({ preventScroll: true });
+      back2?.focus({ preventScroll: true });
     }
   }
   var box = (area) => ({
@@ -2498,9 +2569,11 @@ stroke ground</pre>
   var goal;
   var onward = false;
   var opening = false;
-  function openDoc(next, step, run = false) {
+  var hand = false;
+  var quiet = false;
+  function openDoc(next, step2, run = false) {
     doc = next;
-    goal = step;
+    goal = step2;
     onward = run;
     opening = true;
     shown = null;
@@ -2516,42 +2589,51 @@ stroke ground</pre>
   function forgetResult() {
     now = null;
   }
-  function setResult(result2, view, list2, step) {
+  function setResult(result2, view, list2, step2) {
     if (view !== shown) picked = null;
     now = result2;
     shown = view;
     frames = list2;
-    at = step;
+    at = step2;
     progress = 1;
     aux = false;
     goal = void 0;
     onward = false;
     opening = false;
   }
-  function moveTo(step, p) {
-    at = Math.max(0, Math.min(frames.length - 1, step));
+  function moveTo(step2, p) {
+    at = Math.max(0, Math.min(frames.length - 1, step2));
     progress = p;
     picked = null;
     aux = false;
   }
-  function setAux(on) {
-    aux = on;
+  function setAux(on2) {
+    aux = on2;
     progress = 1;
     picked = null;
   }
   function setProgress(p) {
     progress = p;
   }
-  function setPlaying(on) {
-    playing = on;
+  function setPlaying(on2) {
+    playing = on2;
   }
-  function setDeep(on, list2, step) {
-    deep = on;
+  function setDeep(on2, list2, step2) {
+    deep = on2;
     frames = list2;
-    at = step;
+    at = step2;
     progress = 1;
     picked = null;
     aux = false;
+  }
+  function setHand(on2) {
+    hand = on2;
+    quiet = false;
+    picked = null;
+    aux = false;
+  }
+  function setQuiet(on2) {
+    quiet = on2;
   }
   function setPicked(thing) {
     picked = thing;
@@ -2567,34 +2649,34 @@ stroke ground</pre>
   var mix = (a, b, t) => a + (b - a) * t;
   var ease = (t) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
   function sweepOf(s) {
-    const on = shown.objects[s.on], [A, B] = s.ends.map((id) => shown.objects[id]), from = Math.atan2(A.y - on.y, A.x - on.x);
-    return [from, (Math.atan2(B.y - on.y, B.x - on.x) - from + 2 * TAU) % TAU];
+    const on2 = shown.objects[s.on], [A, B] = s.ends.map((id) => shown.objects[id]), from2 = Math.atan2(A.y - on2.y, A.x - on2.x);
+    return [from2, (Math.atan2(B.y - on2.y, B.x - on2.x) - from2 + 2 * TAU) % TAU];
   }
   function reach(l) {
     shown.reach ||= [];
     return shown.reach[l.id] ||= measure(l);
   }
   function measure(l) {
-    const n = Math.hypot(l.dx, l.dy), along = (p) => ((p.x - l.x) * l.dx + (p.y - l.y) * l.dy) / n / n;
-    const off = (p) => Math.abs((p.x - l.x) * l.dy - (p.y - l.y) * l.dx) / n, points = shown.objects.filter((ob) => ob.type === "point" && ob.x !== void 0);
-    let ts = shown.own.has(l.id) ? points.filter((p) => shown.own.has(p.id) && off(p) < 1e-7).map(along) : [];
-    if (Math.max(...ts) - Math.min(...ts) < 1e-6 || ts.length < 2) ts = ts.concat(points.filter((p) => l.from.includes(p.id) || p.from.includes(l.id)).map(along));
+    const n = Math.hypot(l.dx, l.dy), along2 = (p) => ((p.x - l.x) * l.dx + (p.y - l.y) * l.dy) / n / n;
+    const off2 = (p) => Math.abs((p.x - l.x) * l.dy - (p.y - l.y) * l.dx) / n, points = shown.objects.filter((ob) => ob.type === "point" && ob.x !== void 0);
+    let ts = shown.own.has(l.id) ? points.filter((p) => shown.own.has(p.id) && off2(p) < 1e-7).map(along2) : [];
+    if (Math.max(...ts) - Math.min(...ts) < 1e-6 || ts.length < 2) ts = ts.concat(points.filter((p) => l.from.includes(p.id) || p.from.includes(l.id)).map(along2));
     const b = bounds(false), more = 0.05 * Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / n;
     return [Math.min(...ts) - more, Math.max(...ts) + more];
   }
   var finished = () => shown.finished ||= (0, import_outline.default)(shown);
   function spread(all, inner) {
-    const xs = [], ys = [], put2 = (x, y) => {
+    const xs = [], ys = [], put3 = (x, y) => {
       xs.push(x);
       ys.push(y);
     };
     const round = (c) => {
-      put2(c.x - c.r, c.y - c.r);
-      put2(c.x + c.r, c.y + c.r);
+      put3(c.x - c.r, c.y - c.r);
+      put3(c.x + c.r, c.y + c.r);
     };
     for (const ob of shown.objects) {
       if (ob.x === void 0 || !(inner ? shown.whole : shown.own).has(ob.id)) continue;
-      if (ob.type === "point") put2(ob.x, ob.y);
+      if (ob.type === "point") put3(ob.x, ob.y);
       if (ob.type === "circle" && all) round(ob);
     }
     for (const s of shown.strokes) {
@@ -2603,11 +2685,11 @@ stroke ground</pre>
         round(c);
         continue;
       }
-      s.ends.forEach((id) => put2(shown.objects[id].x, shown.objects[id].y));
+      s.ends.forEach((id) => put3(shown.objects[id].x, shown.objects[id].y));
       if (s.shape !== "arc") continue;
-      const [from, sweep] = sweepOf(s);
+      const [from2, sweep] = sweepOf(s);
       for (let q = 0; q < 4; q++) {
-        if ((q * TAU / 4 - from + 2 * TAU) % TAU < sweep) put2(c.x + c.r * [1, 0, -1, 0][q], c.y + c.r * [0, 1, 0, -1][q]);
+        if ((q * TAU / 4 - from2 + 2 * TAU) % TAU < sweep) put3(c.x + c.r * [1, 0, -1, 0][q], c.y + c.r * [0, 1, 0, -1][q]);
       }
     }
     return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
@@ -2624,7 +2706,7 @@ stroke ground</pre>
   function readTheme() {
     const el = document.createElement("i");
     $("pic").append(el);
-    for (const k of ["ink", "paper", "pencil", "red"]) {
+    for (const k of ["ink", "paper", "pencil", "red", "green"]) {
       el.style.color = `var(--${k})`;
       theme[k] = getComputedStyle(el).color.match(/[\d.]+/g).map(Number).slice(0, 3);
     }
@@ -2645,7 +2727,7 @@ stroke ground</pre>
     const n = shown.objects.length, out = new Uint8Array(n + shown.strokes.length), f = frames[i];
     if (!f) return out;
     const kin = new Set(picked2 && kinOf(picked2));
-    const points = $("dots").ariaPressed === "true" || !shown.strokes.length;
+    const points = hand || $("dots").ariaPressed === "true" || !shown.strokes.length;
     for (const ob of shown.objects) {
       const id = ob.id, born = shown.born[id];
       if (ob.x === void 0) continue;
@@ -2653,14 +2735,14 @@ stroke ground</pre>
       else if (kin.has(id)) out[id] = KIN;
       else if (f.final && aux && shown.whole.has(id)) out[id] = ob.type !== "point" ? REST : shown.tick[id] !== void 0 ? TICK : 0;
       else if (f.final || born > i || !(shown.own.has(id) || deep && frames[born].line === f.line)) continue;
-      else if (f.made.has(id)) out[id] = NOW;
-      else if (f.uses.has(id)) out[id] = USE;
+      else if (f.made.has(id) && !quiet) out[id] = NOW;
+      else if (f.uses.has(id) && !quiet) out[id] = USE;
       else if (ob.type !== "point" || points) out[id] = REST;
       else if (shown.tick[id] !== void 0) out[id] = TICK;
     }
     shown.strokes.forEach((s, k) => {
       if (picked2?.k === k) out[n + k] = SEL;
-      else if (!f.final && shown.strokeAt[k] <= i) out[n + k] = shown.strokeAt[k] === i && i < frames.length - 1 ? NOW : INK;
+      else if (!f.final && shown.strokeAt[k] <= i) out[n + k] = shown.strokeAt[k] === i && i < frames.length - 1 && !quiet ? NOW : INK;
     });
     return out;
   }
@@ -2670,7 +2752,7 @@ stroke ground</pre>
     return [s.on, ...s.ends, shown.objects[s.on].from[0]];
   }
   var fresh = (st) => st === NOW || st === SEL;
-  var curveStyle = (st) => st === REST ? { c: theme.pencil, ...shown.strokes.length ? { w: 1, a: aux ? shown.light : 0.42 } : { w: 1.2, a: 0.7 } } : { c: fresh(st) ? theme.red : theme.pencil, w: { [USE]: 1.8, [NOW]: 2.2, [KIN]: 2.6, [SEL]: 4 }[st], a: st ? 1 : 0 };
+  var curveStyle = (st) => st === REST ? { c: theme.pencil, ...shown.strokes.length && !hand ? { w: 1, a: aux ? shown.light : 0.42 } : { w: 1.2, a: 0.7 } } : { c: fresh(st) ? theme.red : theme.pencil, w: { [USE]: 1.8, [NOW]: 2.2, [KIN]: 2.6, [SEL]: 4 }[st], a: st ? 1 : 0 };
   var inkStyle = (st) => ({ c: st === INK ? theme.ink : theme.red, w: st === SEL ? 4 : 3.4, a: st ? 1 : 0 });
   function dotStyle(st, ob) {
     const tick2 = shown.tick[ob.id] === void 0 || !st ? 0 : st === NOW ? 1 : 0.6;
@@ -2690,16 +2772,28 @@ stroke ground</pre>
   var origin = { x: 0, y: 0 };
   var unit = { x: 100, y: 0 };
   var size = { W: 0, H: 0 };
+  function sizeUp() {
+    size.W = fig.clientWidth;
+    size.H = fig.clientHeight;
+  }
   var cam = null;
   var moved = false;
   function hold() {
     moved = true;
+    back = null;
   }
   function follow() {
     moved = false;
+    back = null;
   }
-  function refit() {
-    if (!moved) cam = null;
+  function anew() {
+    follow();
+    cam = was = null;
+  }
+  function refit(anyway) {
+    if (moved || hand && !anyway && roomy()) return;
+    was = cam ?? was;
+    cam = null;
   }
   var toCanvas = (x, y) => ({ x: origin.x + x * unit.x + y * unit.y, y: origin.y + x * unit.y - y * unit.x });
   function fromPointer(e) {
@@ -2719,8 +2813,42 @@ stroke ground</pre>
   }
   var sx = (x, y) => eye.x + x * eye.ax + y * eye.ay;
   var sy = (x, y) => eye.y + x * eye.ay - y * eye.ax;
+  var back = null;
+  var canPeek = () => !!cam && eye.s < 2e4;
+  function peek(p, k) {
+    back ??= { cam, moved };
+    was = cam;
+    cam = { x: cam.x + (p.x - size.W / 2) * cam.k, y: cam.y + (p.y - size.H / 2) * cam.k, k: cam.k * k };
+    moved = true;
+  }
+  function stepBack() {
+    if (!back) return false;
+    was = cam;
+    ({ cam, moved } = back);
+    back = null;
+    return true;
+  }
+  function desk() {
+    const b = bounds(true);
+    return { x0: Math.min(-1, b.x0), x1: Math.max(2, b.x1), y0: Math.min(-1, b.y0), y1: Math.max(1, b.y1) };
+  }
+  var was = null;
+  var fitted = 0;
+  var spanOf = (b) => Math.max(b.x1 - b.x0, b.y1 - b.y0);
+  function roomy() {
+    if (!cam || !size.W) return false;
+    const b = desk(), at3 = [[b.x0, b.y0], [b.x1, b.y1]].map(([x, y]) => toScreen(toCanvas(x, y)));
+    return at3.every((p) => p.x > 18 && p.y > 18 && p.x < size.W - 18 && p.y < size.H - 18) && spanOf(b) > 0.6 * fitted;
+  }
+  function glide() {
+    const a = was, k = a && cam.k / a.k;
+    was = null;
+    if (!a || matchMedia("(prefers-reduced-motion: reduce)").matches || Math.abs(k - 1) < 0.01) return;
+    const from2 = `translate(${(cam.x - a.x) / a.k}px,${(cam.y - a.y) / a.k}px) scale(${k})`;
+    for (const el of [$("pic"), $("under")]) el.animate([{ transform: from2 }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.3,0,.2,1)" });
+  }
   function fit(close, more) {
-    const box2 = bounds(true, aux), [x, y, w, h] = close ? finished().box : [box2.x0, -box2.y1, box2.x1 - box2.x0, box2.y1 - box2.y0];
+    const box2 = hand ? desk() : bounds(true, aux), [x, y, w, h] = close ? finished().box : [box2.x0, -box2.y1, box2.x1 - box2.x0, box2.y1 - box2.y0];
     const all = [toCanvas(x, -y), toCanvas(x + w, -y), toCanvas(x, -y - h), toCanvas(x + w, -y - h), ...more];
     const xs = all.map((a) => a.x), ys = all.map((a) => a.y);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), mid = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
@@ -2728,16 +2856,17 @@ stroke ground</pre>
       cam = { ...mid, k: Math.max((x1 - x0) / size.W, (y1 - y0) / size.H) / 0.84 };
       return;
     }
-    const top = narrow.matches ? 20 : 30, side = narrow.matches ? 24 : 40;
+    const top = hand ? 26 : narrow.matches ? 20 : 30, side = hand ? 26 : narrow.matches ? 24 : 40;
+    fitted = spanOf(box2);
     cam = { ...mid, k: Math.max((x1 - x0) / (size.W - 2 * side), (y1 - y0) / Math.max(60, size.H - 2 * top), 1e-6) };
   }
   function fitPart(t, more, paint) {
-    const from = cam;
+    const from2 = cam;
     fit(true, more);
-    cam = { x: mix(from.x, cam.x, t), y: mix(from.y, cam.y, t), k: from.k * (cam.k / from.k) ** t };
+    cam = { x: mix(from2.x, cam.x, t), y: mix(from2.y, cam.y, t), k: from2.k * (cam.k / from2.k) ** t };
     look();
     paint();
-    cam = from;
+    cam = from2;
     look();
   }
   function pan(dx, dy) {
@@ -2751,7 +2880,7 @@ stroke ground</pre>
 
   // src/canvas/layers.js
   var ALL = [...$("pic").children].map((c) => c.getContext("2d"));
-  var [CURVE, CURVE_LIVE, FINAL, TOP, TOP_LIVE] = ALL;
+  var [CURVE, CURVE_LIVE, FINAL, TOP, TOP_LIVE, HAND] = ALL;
   var wipe = (...layers) => layers.forEach((g) => {
     g.globalAlpha = 1;
     g.clearRect(0, 0, size.W, size.H);
@@ -2781,29 +2910,30 @@ stroke ground</pre>
   }
   function labels(st, i) {
     const out = /* @__PURE__ */ new Map();
-    if ($("lab").ariaPressed !== "true") return out;
-    const f = frames[i], room = makeRoom();
-    const put2 = (ob, must) => {
+    if ($("lab").ariaPressed !== "true" && !hand) return out;
+    const f = frames[i], room = makeRoom(hand && shown.objects.filter((ob) => ob.type === "point" && st[ob.id]));
+    const put3 = (ob, must, over2) => {
       const s = st[ob.id], w = halfWidth(ob.name), box2 = ([x, y]) => [x - w, y - HALF, x + w, y + HALF];
-      const near = spotsFor(ob).filter(([x, y]) => x > -40 && y > -20 && x < size.W + 40 && y < size.H + 20);
-      if (!near.length) return;
-      const spot = near.find((q) => room.free(box2(q)) && room.clear(box2(q))) || (must ? near.find((q) => room.free(box2(q))) || near[0] : null);
-      if (!spot) return;
-      room.take(box2(spot));
+      const near2 = spotsFor(ob).filter(([x, y]) => x > -40 && y > -20 && x < size.W + 40 && y < size.H + 20);
+      if (!near2.length) return;
+      const free = near2.filter((q) => room.free(box2(q)));
+      const spot2 = free.find((q) => room.open(box2(q)) && room.clear(box2(q))) || hand && free.find((q) => room.open(box2(q))) || free.find((q) => room.clear(box2(q))) || (must || over2 ? free[0] : null) || (must ? near2[0] : null);
+      if (!spot2) return;
+      room.take(box2(spot2));
       const c = s === NOW ? theme.red : ob.type === "point" ? theme.ink : theme.pencil;
-      out.set(ob.id, { name: ob.name, x: spot[0], y: spot[1], c, a: s === REST ? 0.7 : 1 });
+      out.set(ob.id, { name: ob.name, x: spot2[0], y: spot2[1], c, a: s === REST ? 0.7 : 1 });
     };
     const inside = (ob) => shown.own.has(ob.id) || f.inner && deep || st[ob.id] >= KIN;
     const strong = shown.objects.filter((ob) => st[ob.id] >= USE && inside(ob));
-    for (const ob of strong) if (ob.type === "point") put2(ob, !(st[ob.id] === NOW && shown.tick[ob.id] !== void 0));
-    for (const ob of strong) if (ob.type !== "point") put2(ob, true);
-    for (const ob of shown.objects) if (ob.type === "point" && st[ob.id] === REST && shown.own.has(ob.id)) put2(ob, false);
+    for (const ob of strong) if (ob.type === "point") put3(ob, !(st[ob.id] === NOW && shown.tick[ob.id] !== void 0));
+    for (const ob of strong) if (ob.type !== "point") put3(ob, true);
+    for (const ob of shown.objects) if (ob.type === "point" && st[ob.id] === REST && shown.own.has(ob.id)) put3(ob, false, hand);
     return out;
   }
   function spotsFor(ob) {
     if (ob.type === "circle") {
-      const from = ob.id * 0.9 + 0.7;
-      return [0, 2.1, 4.2].map((e) => [ob.x + ob.r * Math.cos(from + e), ob.y + ob.r * Math.sin(from + e)]).map((q) => [sx(...q), sy(...q)]);
+      const from2 = ob.id * 0.9 + 0.7;
+      return [0, 2.1, 4.2].map((e) => [ob.x + ob.r * Math.cos(from2 + e), ob.y + ob.r * Math.sin(from2 + e)]).map((q) => [sx(...q), sy(...q)]);
     }
     if (ob.type === "line") return [0.42, 0.75, 0.9, 0.15].map((e) => mix(...reach(ob), e)).map((t) => [ob.x + ob.dx * t, ob.y + ob.dy * t]).map((q) => [sx(...q), sy(...q) - 14]);
     shown.mid ||= ((b) => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2])(bounds(false));
@@ -2818,11 +2948,13 @@ stroke ground</pre>
       ...[[1, -1], [1, 1], [-1, -1], [-1, 1]].map(([a, b]) => [x + a * 20, y + b * 15])
     ];
   }
-  function makeRoom() {
+  function makeRoom(dots) {
     const ink = covered(), taken = /* @__PURE__ */ new Map();
+    const spots2 = dots && dots.map((p) => [sx(p.x, p.y), sy(p.x, p.y)]);
     const cells = (b) => cellsIn(b, 40), hit = (b, c) => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1];
     return {
       free: (b) => !cells(b).some((key) => taken.get(key)?.some((c) => hit(b, c))),
+      open: ([x0, y0, x1, y1]) => !spots2 || !spots2.some(([x, y]) => x > x0 - 2 && x < x1 + 2 && y > y0 && y < y1),
       clear: ([x0, y0, x1, y1]) => !cellsIn([x0 + 3, y0 + 3, x1 - 3, y1 - 3], 8).some((key) => ink.has(key)),
       // 字的四周留了空，往里收 3 像素再比
       take: (b) => cells(b).forEach((key) => {
@@ -2832,28 +2964,28 @@ stroke ground</pre>
     };
   }
   var cellKey = (x, y) => x * 4096 + y;
-  function cellsIn([x0, y0, x1, y1], step) {
+  function cellsIn([x0, y0, x1, y1], step2) {
     const out = [];
-    for (let x = Math.floor(x0 / step); x <= x1 / step; x++) for (let y = Math.floor(y0 / step); y <= y1 / step; y++) out.push(cellKey(x, y));
+    for (let x = Math.floor(x0 / step2); x <= x1 / step2; x++) for (let y = Math.floor(y0 / step2); y <= y1 / step2; y++) out.push(cellKey(x, y));
     return out;
   }
   var inkMap = { key: "", of: null, set: null };
   function covered() {
     const key = [eye.x, eye.y, eye.s, eye.turn, size.W, size.H].join();
     if (inkMap.key === key && inkMap.of === shown) return inkMap.set;
-    const set = /* @__PURE__ */ new Set(), put2 = (x, y) => {
+    const set = /* @__PURE__ */ new Set(), put3 = (x, y) => {
       const X = sx(x, y), Y = sy(x, y);
       if (X > -20 && Y > -20 && X < size.W + 20 && Y < size.H + 20) set.add(cellKey(Math.floor(X / 8), Math.floor(Y / 8)));
     };
     const count = (length) => Math.min(3e3, Math.ceil(length * eye.s / 6));
     for (const s of shown.strokes) {
-      const on = shown.objects[s.on];
+      const on2 = shown.objects[s.on];
       if (s.shape === "segment") {
         const [A, B] = s.ends.map((id) => shown.objects[id]), n = count(Math.hypot(B.x - A.x, B.y - A.y));
-        for (let i = 0; i <= n; i++) put2(mix(A.x, B.x, i / n), mix(A.y, B.y, i / n));
+        for (let i = 0; i <= n; i++) put3(mix(A.x, B.x, i / n), mix(A.y, B.y, i / n));
       } else {
-        const [from, sweep] = s.shape === "circle" ? [0, TAU] : sweepOf(s), n = count(on.r * sweep);
-        for (let i = 0; i <= n; i++) put2(on.x + on.r * Math.cos(from + sweep * i / n), on.y + on.r * Math.sin(from + sweep * i / n));
+        const [from2, sweep] = s.shape === "circle" ? [0, TAU] : sweepOf(s), n = count(on2.r * sweep);
+        for (let i = 0; i <= n; i++) put3(on2.x + on2.r * Math.cos(from2 + sweep * i / n), on2.y + on2.r * Math.sin(from2 + sweep * i / n));
       }
     }
     inkMap = { key, of: shown, set };
@@ -2908,7 +3040,7 @@ stroke ground</pre>
   function collect(r, deep2) {
     const list2 = [blankFrame(0)];
     list2[0].made = /* @__PURE__ */ new Set([0, 1]);
-    let stroke = 0;
+    let stroke2 = 0;
     for (const s of r.steps) {
       let f = list2.at(-1);
       if (f.line !== s.line || deep2 && s.inner) {
@@ -2918,7 +3050,7 @@ stroke ground</pre>
       f.steps.push(s);
       s.made.forEach((id) => f.made.add(id));
       const part = { made: s.made, stroke: -1 };
-      if (s.op === "stroke") f.strokes.push(part.stroke = stroke++);
+      if (s.op === "stroke") f.strokes.push(part.stroke = stroke2++);
       if (part.stroke >= 0 || s.made.length && !f.copy && !hushed(r, s, deep2)) f.parts.push(part);
       const named = s.op === "assert" && !s.inner ? (s.text.match(/[A-Za-z]\w*/g) || []).map((n) => r.names[n]).filter((id) => id !== void 0) : s.uses;
       f.all.push(...named);
@@ -2980,8 +3112,8 @@ stroke ground</pre>
     const f = c.from.map((id) => shown.objects[id]), a = f.length === 3 ? f[1] : f[0], b = f.at(-1);
     return Math.atan2(b.y - a.y, b.x - a.x);
   }
-  function arc(g, c, from, sweep) {
-    const x = sx(c.x, c.y), y = sy(c.x, c.y), r = c.r * eye.s, a = eye.turn - from;
+  function arc(g, c, from2, sweep) {
+    const x = sx(c.x, c.y), y = sy(c.x, c.y), r = c.r * eye.s, a = eye.turn - from2;
     g.beginPath();
     if (sweep >= TAU) {
       g.arc(x, y, r, 0, TAU);
@@ -2997,10 +3129,10 @@ stroke ground</pre>
     else line(g, ob, q);
   }
   function line(g, ob, q) {
-    const [t0, t1] = reach(ob), to = mix(t0, t1, q), at2 = (t) => [ob.x + t * ob.dx, ob.y + t * ob.dy];
+    const [t0, t1] = reach(ob), to = mix(t0, t1, q), at3 = (t) => [ob.x + t * ob.dx, ob.y + t * ob.dy];
     g.beginPath();
-    g.moveTo(sx(...at2(t0)), sy(...at2(t0)));
-    g.lineTo(sx(...at2(to)), sy(...at2(to)));
+    g.moveTo(sx(...at3(t0)), sy(...at3(t0)));
+    g.lineTo(sx(...at3(to)), sy(...at3(to)));
     g.stroke();
   }
   function drawCompass(g, c, a, q = 1) {
@@ -3022,11 +3154,11 @@ stroke ground</pre>
     if (!st.a || q <= 0) return;
     setPen(g, st);
     g.lineCap = "round";
-    const on = shown.objects[s.on];
-    if (s.shape === "circle") circle(g, on, q);
+    const on2 = shown.objects[s.on];
+    if (s.shape === "circle") circle(g, on2, q);
     else if (s.shape === "arc") {
-      const [from, sweep] = sweepOf(s);
-      arc(g, on, from, sweep * q);
+      const [from2, sweep] = sweepOf(s);
+      arc(g, on2, from2, sweep * q);
     } else {
       const [A, B] = s.ends.map((id) => shown.objects[id]), x = sx(A.x, A.y), y = sy(A.x, A.y);
       g.beginPath();
@@ -3093,45 +3225,45 @@ stroke ground</pre>
     ref.k = unit.x / Math.hypot(dx, dy);
     ref.a = -Math.atan2(dy, dx);
     ref.x = ref.y = 0;
-    const from = onCanvas({ x: ref.P[0], y: ref.P[1] });
-    ref.x = to.x - from.x;
-    ref.y = to.y - from.y;
+    const from2 = onCanvas({ x: ref.P[0], y: ref.P[1] });
+    ref.x = to.x - from2.x;
+    ref.y = to.y - from2.y;
   }
   function shift(r) {
     const c = { x: r.cx + 0.5, y: r.cy + 0.5 }, to = onCanvas(c);
     ref.k /= r.zoom;
     ref.a -= r.turn;
     ref.x = ref.y = 0;
-    const from = onCanvas({ x: c.x + r.x, y: c.y + r.y });
-    ref.x = to.x - from.x;
-    ref.y = to.y - from.y;
+    const from2 = onCanvas({ x: c.x + r.x, y: c.y + r.y });
+    ref.x = to.x - from2.x;
+    ref.y = to.y - from2.y;
   }
   function inked() {
     if (!ref?.k || !ref.edge) return [];
-    const { at: at2 } = ref.edge, n = Math.min(1e3, at2.length);
-    ref.some ||= Array.from({ length: n }, (_, i) => at2[Math.floor(i * at2.length / n)]).map((i) => ({ x: i % ref.w + 0.5, y: Math.floor(i / ref.w) + 0.5 }));
+    const { at: at3 } = ref.edge, n = Math.min(1e3, at3.length);
+    ref.some ||= Array.from({ length: n }, (_, i) => at3[Math.floor(i * at3.length / n)]).map((i) => ({ x: i % ref.w + 0.5, y: Math.floor(i / ref.w) + 0.5 }));
     return ref.some.map(onCanvas);
   }
   function overlay() {
-    const view = $("under").parentNode.classList, first = !!ref && !at, last2 = !!ref?.k && !first && at >= lastStep();
-    const from = ref && view.contains("target") && !first && !last2 && picture();
+    const view = $("fig").parentNode.classList, first = !!ref && !at && !hand, last3 = !!ref?.k && !first && at >= lastStep() && (!hand || !!shown.strokes.length);
+    const from2 = ref && view.contains("target") && !first && !last3 && picture();
     view.toggle("target", first);
-    view.toggle("laid", last2);
+    view.toggle("laid", last3);
     view.toggle("beside", !!ref?.beside);
-    if (from) shrink(from);
+    if (from2) shrink(from2);
     if (!ref?.k) return;
     const p = toScreen(ref);
     $("refimg").style.transform = `translate(${p.x}px,${p.y}px) rotate(${ref.a}rad) scale(${ref.k / cam.k})`;
     $("under").style.clipPath = Math.abs(Math.sin(2 * ref.a)) > 0.02 ? crop() : "";
   }
   function picture() {
-    const { left, top, width, height } = $("aside").getBoundingClientRect(), k = Math.min(width / ref.w, height / ref.h), mid = $("under").parentNode.classList.contains("target");
-    return { x: left + (mid ? (width - ref.w * k) / 2 : width - ref.w * k), y: top + (mid ? (height - ref.h * k) / 2 : 0), k, left, top };
+    const { left, top, width: width2, height } = $("aside").getBoundingClientRect(), k = Math.min(width2 / ref.w, height / ref.h), mid = $("under").parentNode.classList.contains("target");
+    return { x: left + (mid ? (width2 - ref.w * k) / 2 : width2 - ref.w * k), y: top + (mid ? (height - ref.h * k) / 2 : 0), k, left, top };
   }
-  function shrink(from) {
+  function shrink(from2) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const to = picture(), k = from.k / to.k;
-    $("aside").animate([{ transformOrigin: "0 0", transform: `translate(${from.x - to.left - (to.x - to.left) * k}px,${from.y - to.top - (to.y - to.top) * k}px) scale(${k})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 450, easing: "ease-in-out" });
+    const to = picture(), k = from2.k / to.k;
+    $("aside").animate([{ transformOrigin: "0 0", transform: `translate(${from2.x - to.left - (to.x - to.left) * k}px,${from2.y - to.top - (to.y - to.top) * k}px) scale(${k})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 450, easing: "ease-in-out" });
   }
   function crop() {
     const q = inked().map(toScreen);
@@ -3141,155 +3273,169 @@ stroke ground</pre>
     return `inset(${y0 - m}px ${size.W - x1 - m}px ${size.H - y1 - m}px ${x0 - m}px round 6px)`;
   }
 
-  // src/canvas/render.js
-  var PULL = 420;
-  var fresh2 = false;
-  var wasStill = true;
-  var wasClose = false;
-  function stale() {
-    fresh2 = false;
+  // src/hand/aim.js
+  var TAU2 = 2 * Math.PI;
+  var SAME = 1e-7;
+  var gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  var near = (a, b) => gap(a, b) < SAME;
+  function on(p, c) {
+    if (c.type === "circle") return Math.abs(gap(p, c) - c.r) < 1e-9 * Math.max(1, c.r);
+    return Math.abs((p.x - c.x) * c.dy - (p.y - c.y) * c.dx) < 1e-9 * Math.hypot(c.dx, c.dy) * Math.max(1, gap(p, c));
   }
-  function render() {
-    if (!size.W || !size.H) return;
-    if (!frames.length) {
-      if (!fresh2) {
-        resize();
-        wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
-        fresh2 = true;
-      }
-      return;
+  var parallel = (l, m) => Math.abs(l.dx * m.dy - l.dy * m.dx) < 1e-9 * Math.hypot(l.dx, l.dy) * Math.hypot(m.dx, m.dy);
+  var same = (a, b) => a.type === b.type && (a.type === "circle" ? near(a, b) && Math.abs(a.r - b.r) < SAME : parallel(a, b) && on(b, a));
+  var lineOf2 = (A, B) => ({ type: "line", x: A.x, y: A.y, dx: B.x - A.x, dy: B.y - A.y });
+  function meets(a, b) {
+    const roots = (h2, size2) => h2 < -1e-11 * size2 ? [] : h2 <= 1e-11 * size2 ? [0] : [Math.sqrt(h2), -Math.sqrt(h2)];
+    const go2 = (l2, t) => ({ x: l2.x + t * l2.dx, y: l2.y + t * l2.dy });
+    if (a.type === "line" && b.type === "line") {
+      return parallel(a, b) ? [] : [go2(a, ((b.x - a.x) * b.dy - (b.y - a.y) * b.dx) / (a.dx * b.dy - a.dy * b.dx))];
     }
-    const f = frames[at], ms = progress * f.dur, still = progress >= 1 || ms >= f.draw;
-    const close = still && f.final && !moved && !aux;
-    if (wasClose !== close) refit();
-    if (!cam) {
-      fit(close, inked());
-      wasClose = close;
-      fresh2 = false;
+    if (a.type === "circle" && b.type === "circle") {
+      if (near(a, b)) return [];
+      const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy, s = (L2 + a.r ** 2 - b.r ** 2) / 2 / L2, h2 = a.r ** 2 / L2 - s * s;
+      return roots(h2, Math.max(1, a.r ** 2 / L2)).map((v) => ({ x: a.x + s * dx - v * dy, y: a.y + s * dy + v * dx }));
     }
-    if (!fresh2 || still !== wasStill) {
-      look();
-      resize();
-      overlay();
-      wipe(FINAL);
-      if (f.final) paintFinal();
-      if (still) paintAll();
-      else paintBack();
-      fresh2 = true;
-      wasStill = still;
+    const [l, c] = a.type === "line" ? [a, b] : [b, a];
+    const x = l.x - c.x, y = l.y - c.y, L = l.dx ** 2 + l.dy ** 2, m = (l.dx * x + l.dy * y) / L, h = m * m - (x * x + y * y - c.r ** 2) / L;
+    return roots(h, Math.max(1, (x * x + y * y) / L, c.r ** 2 / L)).map((v) => go2(l, -m - v));
+  }
+  function survey(r) {
+    const own = new Set(Object.values(r.names)), mine4 = r.objects.filter((o) => own.has(o.id) && o.x !== void 0);
+    const points = [], curves = [], crosses = [], at3 = grid();
+    for (const o of mine4) {
+      if (o.type === "point") {
+        if (!at3.find(o)) {
+          points.push(o);
+          at3.put(o);
+        }
+      } else if (!curves.some((c) => same(c, o))) curves.push(o);
     }
-    if (f.final && !still && !moved && ms > PULL) {
-      fitPart(ease((ms - PULL) / (f.draw - PULL)), inked(), () => {
-        wipe(FINAL);
-        paintFinal();
-        overlay();
+    curves.forEach((c, i) => curves.slice(0, i).forEach((d) => {
+      const [a, b] = c.type === "line" && d.type === "circle" ? [c, d] : [d, c], all = meets(a, b);
+      all.forEach((p, k) => {
+        let x = at3.find(p);
+        if (!x) {
+          crosses.push(x = { ...p, pairs: [] });
+          at3.put(x);
+        }
+        x.pairs?.push({ a, b, k, n: all.length });
       });
-    }
-    FINAL.canvas.style.opacity = f.final ? 1 : 0;
-    if (!still) paintLive(ms);
-    else if (playing && at < frames.length - 1 && !memo.has(at + 1)) prepared(at + 1);
+    }));
+    return { r, points, curves, crosses, cut: /* @__PURE__ */ new Map() };
   }
-  var memo = /* @__PURE__ */ new Map();
-  var memoKey = "";
-  var memoOf = null;
-  function prepared(i) {
-    const key = [cam.x, cam.y, cam.k, size.W, size.H, $("dots").ariaPressed, $("lab").ariaPressed, theme.ink, aux].join();
-    if (key !== memoKey || memoOf !== frames) {
-      memo.clear();
-      memoKey = key;
-      memoOf = frames;
-    }
-    if (!memo.has(i)) {
-      const st = states(i);
-      if (memo.size > 3) memo.delete(memo.keys().next().value);
-      memo.set(i, { st, names: i < 0 ? /* @__PURE__ */ new Map() : labels(st, i) });
-    }
-    return memo.get(i);
+  function grid() {
+    const cells = /* @__PURE__ */ new Map(), key = (i, j) => `${i},${j}`, of = (v) => Math.round(v * 1e5);
+    return {
+      put(p) {
+        const k = key(of(p.x), of(p.y));
+        if (cells.has(k)) cells.get(k).push(p);
+        else cells.set(k, [p]);
+      },
+      find(p) {
+        const i = of(p.x), j = of(p.y);
+        for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) {
+          const q = cells.get(key(i + a, j + b))?.find((o) => near(o, p));
+          if (q) return q;
+        }
+        return void 0;
+      }
+    };
   }
-  function preparedPicked() {
-    const st = states(at, picked);
-    return { st, names: labels(st, at) };
+  var spotAt = (s, p) => s.points.find((q) => near(p, q)) ?? s.crosses.find((q) => near(p, q));
+  function along(c, p) {
+    if (c.type === "circle") return (Math.atan2(p.y - c.y, p.x - c.x) + TAU2) % TAU2;
+    return ((p.x - c.x) * c.dx + (p.y - c.y) * c.dy) / Math.hypot(c.dx, c.dy);
   }
-  function compass(i) {
-    const [s, more] = frames[i]?.steps || [];
-    return s?.op === "circle" && !more && (deep || !s.inner) ? shown.objects[s.made[0]] : null;
+  function pieces(s, c) {
+    if (!s.cut.has(c)) s.cut.set(c, cutUp(s, c));
+    return s.cut.get(c);
   }
-  function paintAll() {
-    const n = shown.objects.length, { st, names } = picked ? preparedPicked() : prepared(at);
-    wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
-    for (const ob of shown.objects) if (st[ob.id] && ob.type !== "point") drawCurve(CURVE, ob, curveStyle(st[ob.id]));
-    shown.strokes.forEach((s, k) => {
-      if (st[n + k]) drawInk(TOP, s, inkStyle(st[n + k]));
+  function cutUp({ r, points, curves, crosses }, c) {
+    const ends2 = new Set(r.strokes.filter((k) => same(r.objects[k.on], c)).flatMap((k) => k.ends));
+    const mine4 = points.filter((p) => on(p, c) && (c.type === "line" || ends2.has(p.id) || curves.some((o) => o !== c && on(p, o))));
+    const cuts = mine4.length > 1 ? mine4 : [...mine4, ...crosses.filter((p) => p.pairs.some((q) => q.a === c || q.b === c))];
+    const list2 = cuts.map((p) => ({ p, t: along(c, p) })).sort((u, v) => u.t - v.t);
+    if (c.type === "line") return list2.slice(1).map((v, i) => ({ on: c, a: list2[i].p, b: v.p, from: list2[i].t, to: v.t }));
+    if (list2.length < 2) return [{ on: c, from: 0, to: TAU2 }];
+    return list2.map((u, i) => {
+      const v = list2[(i + 1) % list2.length];
+      return { on: c, a: u.p, b: v.p, from: u.t, to: v.t > u.t ? v.t : v.t + TAU2 };
     });
-    if (!picked && compass(at)) drawCompass(TOP, compass(at), 1);
-    for (const ob of shown.objects) if (st[ob.id] && ob.type === "point") drawDot(TOP, ob, dotStyle(st[ob.id], ob));
-    names.forEach((t) => drawText(TOP, t, t.c, t.a));
-    plan = null;
   }
-  var plan = null;
-  var same = (a, b) => a && b && a.x === b.x && a.y === b.y && a.a === b.a && a.c === b.c;
-  function paintBack() {
-    const n = shown.objects.length, { st: a, names: before } = prepared(at - 1), { st: b, names: after } = prepared(at);
-    const when = /* @__PURE__ */ new Map();
-    for (const x of frames[at].parts) {
-      x.made.forEach((id) => when.set(id, x));
-      if (x.stroke >= 0) when.set(n + x.stroke, x);
+  function pieceAt(list2, t) {
+    const i = list2.findIndex((q) => t >= q.from && t <= q.to || q.on.type === "circle" && t + TAU2 <= q.to);
+    return i >= 0 ? i : t < list2[0]?.from ? 0 : list2.length - 1;
+  }
+  function closest(m, p) {
+    if (m.shape === "line" || m.shape === "segment") {
+      const [A, dx, dy] = m.shape === "line" ? [m, m.dx, m.dy] : [m.a, m.b.x - m.a.x, m.b.y - m.a.y], t2 = ((p.x - A.x) * dx + (p.y - A.y) * dy) / (dx * dx + dy * dy);
+      const k = m.shape === "line" ? t2 : Math.max(0, Math.min(1, t2));
+      return { x: A.x + k * dx, y: A.y + k * dy };
     }
-    wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
-    const was = compass(at - 1), now2 = compass(at);
-    plan = { curves: [], inks: [], dots: [], names: [], was, now: now2, pen: now2 && when.get(now2.id) };
-    const sort = (i, thing, list2, style, g, put2) => {
-      if (!a[i] && !b[i]) return;
-      if (a[i] === b[i]) return put2(g, thing, style(b[i], thing));
-      const x = a[i] ? null : when.get(i);
-      list2.push({ thing, x, from: style(a[i], thing), to: style(b[i], thing) });
+    const at3 = (t2) => ({ x: m.x + m.r * Math.cos(t2), y: m.y + m.r * Math.sin(t2) }), from2 = m.from ?? 0, sweep = m.sweep ?? TAU2;
+    const t = (Math.atan2(p.y - m.y, p.x - m.x) - from2 + 3 * TAU2) % TAU2;
+    return t <= sweep ? at3(from2 + t) : [at3(from2), at3(from2 + sweep)].sort((a, b) => gap(a, p) - gap(b, p))[0];
+  }
+  var markOf = (c) => c.type === "line" ? { shape: "line", ...c } : { shape: "circle", x: c.x, y: c.y, r: c.r };
+  var pieceMark = ({ on: c, a, b, from: from2, to }) => c.type === "line" ? { shape: "segment", a, b } : { shape: "arc", x: c.x, y: c.y, r: c.r, from: from2, sweep: to - from2 };
+  function covers(s, k, list2) {
+    const st = s.r.strokes[k], c = list2[0]?.on;
+    if (!c || !same(s.r.objects[st.on], c)) return [];
+    if (st.shape === "circle") return list2.map((_, i) => i);
+    const [u, v] = st.ends.map((id) => along(c, s.r.objects[id]));
+    return list2.map((_, i) => i).filter((i) => {
+      const mid = (list2[i].from + list2[i].to) / 2;
+      return c.type === "circle" ? (mid - u + 2 * TAU2) % TAU2 < (v - u + 2 * TAU2) % TAU2 : (mid - u) * (mid - v) < 0;
+    });
+  }
+  function shapeOf(r, s) {
+    const c = r.objects[s.on];
+    if (s.shape === "circle") return { shape: "circle", x: c.x, y: c.y, r: c.r };
+    const [a, b] = s.ends.map((id) => r.objects[id]);
+    if (s.shape === "segment") return { shape: "segment", a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y } };
+    const from2 = along(c, a);
+    return { shape: "arc", x: c.x, y: c.y, r: c.r, from: from2, sweep: (along(c, b) - from2 + TAU2) % TAU2 };
+  }
+  var flipBy = (l) => {
+    const n = l.dx ** 2 + l.dy ** 2, turn2 = 2 * Math.atan2(l.dy, l.dx);
+    const move2 = (p) => {
+      const t = 2 * ((p.x - l.x) * l.dx + (p.y - l.y) * l.dy) / n;
+      return { x: 2 * l.x + t * l.dx - p.x, y: 2 * l.y + t * l.dy - p.y };
     };
-    for (const id of frames[at].passing) {
-      const thing = shown.objects[id];
-      if (thing.x !== void 0 && thing.type !== "point") plan.curves.push({ thing, x: when.get(id), passing: true, to: passingStyle() });
+    return (m) => m.shape === "segment" ? { ...m, a: move2(m.a), b: move2(m.b) } : { ...m, ...move2(m), from: turn2 - (m.from ?? 0) - (m.sweep ?? 0) };
+  };
+  var turnBy = (O, angle) => {
+    const c = Math.cos(angle), s = Math.sin(angle), move2 = (p) => ({ x: O.x + (p.x - O.x) * c - (p.y - O.y) * s, y: O.y + (p.x - O.x) * s + (p.y - O.y) * c });
+    return (m) => m.shape === "segment" ? { ...m, a: move2(m.a), b: move2(m.b) } : { ...m, ...move2(m), from: (m.from ?? 0) + angle };
+  };
+  var sample = (m, n = 5) => Array.from({ length: n }, (_, i) => i / (n - 1)).map((t) => {
+    if (m.shape === "segment") return { x: m.a.x + (m.b.x - m.a.x) * t, y: m.a.y + (m.b.y - m.a.y) * t };
+    const q = (m.from ?? 0) + (m.sweep ?? TAU2) * t;
+    return { x: m.x + m.r * Math.cos(q), y: m.y + m.r * Math.sin(q) };
+  });
+  function touches(p, m) {
+    if (m.shape === "segment") {
+      const dx = m.b.x - m.a.x, dy = m.b.y - m.a.y, t2 = Math.max(0, Math.min(1, ((p.x - m.a.x) * dx + (p.y - m.a.y) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(p.x - m.a.x - t2 * dx, p.y - m.a.y - t2 * dy) < 1e-6;
     }
-    for (const ob of shown.objects) if (ob.type !== "point") sort(ob.id, ob, plan.curves, curveStyle, CURVE, drawCurve);
-    shown.strokes.forEach((s, k) => sort(n + k, s, plan.inks, inkStyle, TOP, drawInk));
-    for (const ob of shown.objects) if (ob.type === "point") sort(ob.id, ob, plan.dots, dotStyle, TOP, drawDot);
-    for (const id of /* @__PURE__ */ new Set([...before.keys(), ...after.keys()])) {
-      const s = before.get(id), t = after.get(id);
-      if (same(s, t)) drawText(TOP, t, t.c, t.a);
-      else plan.names.push({ s, t, x: a[id] ? null : when.get(id) });
-    }
+    if (Math.abs(gap(p, m) - m.r) > 1e-6) return false;
+    const t = (Math.atan2(p.y - m.y, p.x - m.x) - (m.from ?? 0) + 3 * TAU2) % TAU2;
+    return t <= (m.sweep ?? TAU2) + 1e-6 || t > TAU2 - 1e-6;
   }
-  function paintLive(ms) {
-    const e = ease(ms / FADE), part = (x) => ease((ms - x.from) / (x.to - x.from));
-    const left = 1 - ease((ms - frames[at].leave) / LEAVE);
-    const each = (list2, g, put2) => {
-      for (const { thing, x, passing, from, to } of list2) {
-        if (x) put2(g, thing, passing ? { ...to, a: to.a * left } : to, part(x));
-        else put2(g, thing, between(from, to, e));
+  var drawn = (m, all) => sample(m).every((p) => all.some((o) => touches(p, o)));
+  function turns({ points, crosses }, O) {
+    const best = /* @__PURE__ */ new Map(), all = crosses.length > 400 ? points : [...points, ...crosses];
+    const ring2 = all.filter((p) => !near(p, O)).map((p) => ({ p, r: gap(p, O), t: Math.atan2(p.y - O.y, p.x - O.x) })).sort((a, b) => a.r - b.r);
+    ring2.forEach((a, i) => {
+      for (let j = i + 1; j < ring2.length && ring2[j].r - a.r < 1e-9 * Math.max(1, a.r); j++) {
+        const b = ring2[j], d = (b.t - a.t + TAU2) % TAU2, [A, B, turn2] = d <= Math.PI + 1e-9 ? [a.p, b.p, d] : [b.p, a.p, TAU2 - d], n = Math.round(TAU2 / turn2);
+        if (n < 2 || n > 60 || Math.abs(n * turn2 - TAU2) > 1e-7) continue;
+        const cost2 = !A.name + !B.name;
+        if (!(best.get(n)?.cost <= cost2)) best.set(n, { n, A, B, cost: cost2 });
       }
-    };
-    wipe(CURVE_LIVE, TOP_LIVE);
-    each(plan.curves, CURVE_LIVE, drawCurve);
-    each(plan.inks, TOP_LIVE, drawInk);
-    if (plan.was) drawCompass(TOP_LIVE, plan.was, 1 - e);
-    if (plan.pen) drawCompass(TOP_LIVE, plan.now, ease(ms / 160), part(plan.pen));
-    each(plan.dots, TOP_LIVE, drawDot);
-    for (const { s, t, x } of plan.names) {
-      if (x && t) drawText(TOP_LIVE, t, t.c, t.a * ease((ms - mix(x.from, x.to, 0.6)) / 160));
-      else if (s && t && s.x === t.x && s.y === t.y) drawText(TOP_LIVE, t, blend(s.c, t.c, e), mix(s.a, t.a, e));
-      else {
-        if (s) drawText(TOP_LIVE, s, s.c, s.a * (1 - e));
-        if (t) drawText(TOP_LIVE, t, t.c, t.a * e);
-      }
-    }
-  }
-  function paintFinal() {
-    const g = FINAL, { c, w } = inkStyle(INK);
-    g.save();
-    g.transform(eye.ax, eye.ay, -eye.ay, eye.ax, eye.x, eye.y);
-    g.strokeStyle = rgb(c);
-    g.lineWidth = w / eye.s;
-    g.lineCap = "round";
-    g.stroke(new Path2D(finished().d));
-    g.restore();
+    });
+    return [...best.values()].sort((a, b) => a.n - b.n);
   }
 
   // src/judge.js
@@ -3521,17 +3667,17 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
       line: unusedPair("line", [["P", "Q"], ...pairs])
     };
   }
-  function insert(text, from, to) {
+  function insert(text, from2, to) {
     src.focus();
     if (!document.execCommand?.("insertText", false, text)) {
       src.setRangeText(text, src.selectionStart, src.selectionEnd, "end");
       src.dispatchEvent(new Event("input"));
     }
-    if (from !== void 0) src.setSelectionRange(from, to);
+    if (from2 !== void 0) src.setSelectionRange(from2, to);
   }
   function addStep(name) {
-    const v = src.value, p = src.selectionEnd, start3 = v.lastIndexOf("\n", p - 1) + 1, end = v.indexOf("\n", p) < 0 ? v.length : v.indexOf("\n", p);
-    const line2 = v.slice(start3, end), empty = !line2.trim(), opens = /\{\s*$/.test(line2.replace(/\/\/.*/, ""));
+    const v = src.value, p = src.selectionEnd, start4 = v.lastIndexOf("\n", p - 1) + 1, end = v.indexOf("\n", p) < 0 ? v.length : v.indexOf("\n", p);
+    const line2 = v.slice(start4, end), empty = !line2.trim(), opens = /\{\s*$/.test(line2.replace(/\/\/.*/, ""));
     const pad = empty ? line2 : line2.match(/^\s*/)[0] + (opens ? "  " : "");
     const text = (empty ? "" : `
 ${pad}`) + STEPS[name](suggest()).replace(/\n/g, `
@@ -3559,31 +3705,64 @@ ${pad}`);
     const text = src.value, r = now ?? Kanon.check(whole(text), LIB), bad = r.problems[0];
     return bad ? Kanon.check(text.split("\n").slice(0, bad.line - 1).join("\n"), LIB) : r;
   }
-  function survey(r) {
+  function survey2(r) {
     const named = new Set(Object.values(r.names)), name = (o) => r.objects[o.id].name;
     const round = (O, A) => r.objects.filter((o) => o.type === "circle" && o.from[0] === O && o.from.includes(A) && o.from.every((id) => id < 2));
-    const as = round(0, 1), bs = round(1, 0), on = (list2, id) => list2.some((o) => o.id === id);
-    const tips = r.objects.filter((o) => o.type === "point" && named.has(o.id) && o.from.some((id) => on(as, id)) && o.from.some((id) => on(bs, id)));
+    const as = round(0, 1), bs = round(1, 0), on2 = (list2, id) => list2.some((o) => o.id === id);
+    const tips = r.objects.filter((o) => o.type === "point" && named.has(o.id) && o.from.some((id) => on2(as, id)) && o.from.some((id) => on2(bs, id)));
     const tops = tips.filter((o) => o.y > 0), lows = tips.filter((o) => o.y < 0);
-    const arc2 = (s, circles, from, to) => s.shape === "arc" && on(circles, s.on) && on(from, s.ends[0]) && on(to, s.ends[1]);
+    const arc2 = (s, circles, from2, to) => s.shape === "arc" && on2(circles, s.on) && on2(from2, s.ends[0]) && on2(to, s.ends[1]);
     const isRight = (s) => arc2(s, as, lows, tops), isLeft = (s) => arc2(s, bs, tops, lows);
     const right = r.strokes.some(isRight), left = r.strokes.some(isLeft);
     const free = (letters) => [...letters].find((c) => !(c in r.names)) ?? "_";
     const a = as[0] ? name(as[0]) : free("abcdefgh"), b = bs[0] ? name(bs[0]) : free("bacdefgh");
     const C = tops[0] ? name(tops[0]) : free("CEFGHAB"), D = lows[0] ? name(lows[0]) : free("DEFGHAB");
+    const P = { x: 0, y: 0 }, Q = { x: 1, y: 0 }, up2 = { x: 0.5, y: Math.sqrt(3) / 2 }, low = { x: 0.5, y: -up2.y }, right1 = { x: Math.cos(0.45), y: Math.sin(0.45) }, left1 = { x: 1 - right1.x, y: right1.y };
     const steps = [
-      [as[0], `${a} = circle(P, Q)`, "针扎在 <b>P</b>，笔尖落在 <b>Q</b>，画一个圆", `照着稿子里的灰字写。${a} 是圆的名字，括号里先写圆心，再写圆经过的点。`],
-      [bs[0], `${b} = circle(Q, P)`, "针扎在 <b>Q</b>，笔尖落在 <b>P</b>，再画一个圆", "另起一行写。两个圆一样大，各自穿过对方的圆心。"],
-      [tops[0] && lows[0], `${tops[0] ? "_" : C}, ${lows[0] ? "_" : D} = meet(${a}, ${b})`, "两个圆相交，给两个交点起名字", `交点一次写全：${C} 是上面那个，${D} 是下面那个。`],
-      [right, `stroke arc(${a}, ${D}, ${C})`, `沿圆 <b>${a}</b> 描右边的弧，从 <b>${D}</b> 到 <b>${C}</b>`, "圆只是辅助线，描过的才留在成品上。弧都按逆时针走。"],
-      [left, `stroke arc(${b}, ${C}, ${D})`, `沿圆 <b>${b}</b> 描左边的弧，从 <b>${C}</b> 到 <b>${D}</b>`, "还是逆时针走，经过 P，和右边那段合上。"]
+      // 做好没有；要写的那一行；标题；打字时的说明；动手画时的：选哪个动作、依次点哪里、说明
+      [
+        as[0],
+        `${a} = circle(P, Q)`,
+        "针扎在 <b>P</b>，笔尖落在 <b>Q</b>，画一个圆",
+        `照着稿子里的灰字写。${a} 是圆的名字，括号里先写圆心，再写圆经过的点。`,
+        { act: "circle", at: [P, P, Q], help: "点下面的“圆”，圆心点 P，半径点 P 和 Q。" }
+      ],
+      [
+        bs[0],
+        `${b} = circle(Q, P)`,
+        "针扎在 <b>Q</b>，笔尖落在 <b>P</b>，再画一个圆",
+        "另起一行写。两个圆一样大，各自穿过对方的圆心。",
+        { act: "circle", at: [Q, P, Q], help: "再来一个，圆心点 Q，半径还是 P 到 Q。两个圆一样大，各自穿过对方的圆心。" }
+      ],
+      [
+        tops[0] && lows[0],
+        `${tops[0] ? "_" : C}, ${lows[0] ? "_" : D} = meet(${a}, ${b})`,
+        "两个圆相交，给两个交点起名字",
+        `交点一次写全：${C} 是上面那个，${D} 是下面那个。`,
+        { act: "cross", at: [tops[0] ? low : up2], help: tops[0] || lows[0] ? "还有另一头那个交点。" : "点“交点”，再点两个圆交叉的地方，上面一个，下面一个。" }
+      ],
+      [
+        right,
+        `stroke arc(${a}, ${D}, ${C})`,
+        `沿圆 <b>${a}</b> 描右边的弧，从 <b>${D}</b> 到 <b>${C}</b>`,
+        "圆只是辅助线，描过的才留在成品上。弧都按逆时针走。",
+        { act: "ink", at: [right1], help: "点“描边”，再点右边这段弧。圆只是辅助线，描过的才留在成品上。" }
+      ],
+      [
+        left,
+        `stroke arc(${b}, ${C}, ${D})`,
+        `沿圆 <b>${b}</b> 描左边的弧，从 <b>${C}</b> 到 <b>${D}</b>`,
+        "还是逆时针走，经过 P，和右边那段合上。",
+        { act: "ink", at: [left1], help: "再点左边这段弧，和右边那段合上。" }
+      ]
     ];
     const next = steps.find(([ok]) => !ok), count = steps.filter(([ok]) => ok).length;
     const wrong = r.strokes.find((s) => !isRight(s) && !isLeft(s));
-    if (wrong) return { count: Math.min(count, ALL2 - 1), ...amiss(wrong, next, on(as, wrong.on) ? steps[3] : steps[4], arc2(wrong, [...as, ...bs], tips, tips)) };
-    return next ? { count, code: next[1], title: next[2], help: next[3] } : { count, code: "" };
+    if (wrong) return { count: Math.min(count, ALL2 - 1), ...amiss(wrong, next, on2(as, wrong.on) ? steps[3] : steps[4], arc2(wrong, [...as, ...bs], tips, tips)) };
+    return next ? { count, code: next[1], title: next[2], help: next[3], tap: next[4] } : { count, code: "" };
   }
   function amiss({ shape, line: line2 }, next, [ok, code], turned) {
+    if (hand) return { line: line2, code: "", title: "这一笔不在鱼膘上", tap: { help: "成品只要中间两段弧。再点它一下就擦掉，或者点右下角的撤销。" } };
     if (!next || ok) return { line: line2, code: "", title: "多描了一笔", help: `第 ${line2} 行用不着，删掉它就好。` };
     if (turned) return { line: line2, code, title: "描到外面那一大段了", help: `弧都按逆时针走，把第 ${line2} 行的两个点换个次序。` };
     return { line: line2, code, title: shape === "circle" ? "整个圆都描上了" : "这一笔描错了地方", help: `成品只要中间这一段，第 ${line2} 行改成这样。` };
@@ -3603,28 +3782,28 @@ ${pad}`);
     return half(lines.at(-1)) ? lines.slice(0, -1).join("\n") : text;
   }
   function hint() {
-    const lines = src.value.split("\n"), last2 = lines.at(-1), left = rest(last2);
+    const lines = src.value.split("\n"), last3 = lines.at(-1), left = rest(last3);
     const below = left === null && !task.line && now?.status === "pass";
     $("ghost").hidden = doc !== LESSON || left === null && !below;
-    $("ghost").textContent = below ? task.code : " ".repeat(last2.length) + (left ?? "");
+    $("ghost").textContent = below ? task.code : " ".repeat(last3.length) + (left ?? "");
     $("ghost").style.setProperty("--line", below ? lines.length : lines.length - 1);
   }
-  function put(text, from, to) {
-    src.setSelectionRange(from, to);
+  function put(text, from2, to) {
+    src.setSelectionRange(from2, to);
     if (!narrow.matches) return insert(text);
-    src.setRangeText(text, from, to, "end");
+    src.setRangeText(text, from2, to, "end");
     src.dispatchEvent(new Event("input"));
   }
   function write2() {
-    const lines = src.value.split("\n"), end = src.value.length, last2 = lines.at(-1), bad = now?.problems[0]?.line ?? task.line;
-    if (!bad && last2.trim() && !half(last2)) return put(`
+    const lines = src.value.split("\n"), end = src.value.length, last3 = lines.at(-1), bad = now?.problems[0]?.line ?? task.line;
+    if (!bad && last3.trim() && !half(last3)) return put(`
 ${task.code}`, end, end);
-    const i = bad ? bad - 1 : lines.length - 1, from = lines.slice(0, i).join("\n").length + (i ? 1 : 0);
-    put(task.code, from, from + lines[i].length);
+    const i = bad ? bad - 1 : lines.length - 1, from2 = lines.slice(0, i).join("\n").length + (i ? 1 : 0);
+    put(task.code, from2, from2 + lines[i].length);
   }
   function mine2() {
-    const last2 = src.value.split("\n").at(-1), end = src.value.length;
-    if (last2.trim() && !half(last2) && !task.line) put("\n", end, end);
+    const last3 = src.value.split("\n").at(-1), end = src.value.length;
+    if (last3.trim() && !half(last3) && !task.line) put("\n", end, end);
     turnTo("code");
     src.focus();
     src.setSelectionRange(src.value.length, src.value.length);
@@ -3635,33 +3814,52 @@ ${task.code}`, end, end);
     store.set("kanon.nolesson", never() ? null : "1");
     draw();
   }
-  var BUTTONS = { never: toggleNever, skip: () => open(lastId()), mine: mine2, write: write2, shelf: showShelf, again: () => $("reset").click() };
+  var BUTTONS = { never: toggleNever, skip: () => open(lastId()), mine: mine2, write: write2, shelf: showShelf, blank: () => open("blank"), again: () => $("reset").click() };
   function draw() {
-    const over = done === ALL2, row = (html) => `<div class="row">${html}</div>`;
-    $("nth").textContent = over ? "教程：画一个鱼膘形" : `教程 ${done + 1} / ${ALL2}　画一个鱼膘形`;
-    $("lesson").querySelector("[data-do=skip]").hidden = over;
+    const over2 = done === ALL2, row = (html) => `<div class="row">${html}</div>`;
+    $("nth").textContent = over2 ? "教程：画一个鱼膘形" : `教程 ${done + 1} / ${ALL2}　画一个鱼膘形`;
+    $("lesson").querySelector("[data-do=skip]").hidden = over2;
     $("lesson").querySelector("[data-do=never]").ariaPressed = never();
-    $("task").innerHTML = over ? "<h2>鱼膘形画好了</h2><p>按播放键从头看一遍。点图上任何一笔，能看到它是哪一行画的。</p>" : `<h2>${task.title}</h2><p>${task.help}</p>`;
-    $("todo").innerHTML = over ? '<button data-do="shelf" class="main">挑一张图</button><button data-do="again">再写一遍</button>' : task.code ? `<code>${task.code}</code><button data-do="mine">我来写</button><button data-do="write">替我写</button>` : "";
+    $("task").innerHTML = over2 ? "<h2>鱼膘形画好了</h2><p>按播放键从头看一遍。点图上任何一笔，能看到它是哪一行画的。</p>" : `<h2>${task.title}</h2><p>${hand ? task.tap.help : task.help}</p>`;
+    $("todo").innerHTML = over2 ? `<button data-do="shelf" class="main">挑一张图</button><button data-do="blank">自己画一张</button><button data-do="again">再来一遍</button>` : task.code ? `<code>${task.code}</code><button data-do="mine">我来写</button><button data-do="write">替我写</button>` : "";
   }
   function openLesson() {
     $("lesson").hidden = doc !== LESSON;
     if (doc === LESSON) {
-      task = survey(result());
+      task = survey2(result());
       done = task.count;
       draw();
     }
     hint();
   }
+  function redrawLesson() {
+    if (doc === LESSON) {
+      task = survey2(result());
+      draw();
+      drawPanel();
+    }
+  }
+  function nextTap(act2, said2) {
+    if (doc !== LESSON || done === ALL2 || !now || !task.tap) return null;
+    if (!task.tap.act) return { undo: true };
+    if (act2 !== task.tap.act) return { act: task.tap.act };
+    const rest2 = [...task.tap.at];
+    for (const [i, p] of said2.entries()) {
+      const k = rest2.findIndex((q, j) => near(p, q) && (i || !j));
+      if (k < 0) return { undo: true };
+      rest2.splice(k, 1);
+    }
+    return { rest: rest2 };
+  }
   function coach() {
     if (doc !== LESSON) return;
-    const before = done;
-    task = survey(result());
+    const before2 = done;
+    task = survey2(result());
     done = task.count;
     draw();
     hint();
     if (done === ALL2) store.set(`kanon.${doc.id}`, null);
-    if (done <= before || shown !== now) return;
+    if (done <= before2 || shown !== now) return;
     turnTo("paper");
     if (done < ALL2) return go(lastStep());
     moveTo(lastStep() - 1, 1);
@@ -3670,460 +3868,6 @@ ${task.code}`, end, end);
   function mountLesson() {
     $("aim").innerHTML = LESSON.pic;
     $("lesson").onclick = (e) => BUTTONS[e.target.dataset.do]?.();
-  }
-
-  // src/shelf.js
-  function lastId() {
-    const id = store.get("kanon.doc");
-    return id && id !== LESSON.id ? id : "flower";
-  }
-  var saved = (d) => d.mine ? d.mine.text : store.get(`kanon.${d.id}`);
-  var grey = (d) => !!d.bare && !store.get(`kanon.done.${d.id}`);
-  function settle(done2) {
-    if (!doc.bare) return;
-    store.set(`kanon.done.${doc.id}`, done2 ? "1" : null);
-    $("docth").classList.toggle("grey", grey(doc));
-  }
-  function open(id, text, step, run) {
-    const found = DOCS.find((d) => d.id === id) ?? mine().find((d) => d.id === id);
-    if (!found) return text ? open("blank", text) : open(EXAMPLES[0].id);
-    if (doc.mine && doc !== found && isEmpty(doc)) discard(doc);
-    openDoc(found, step, run);
-    drawName();
-    setText(text ?? saved(doc) ?? doc.text);
-    drawReset();
-    follow();
-    stop();
-    note("");
-    $("msg").textContent = "";
-    $("pic").classList.remove("stale");
-    $("say").classList.remove("old");
-    turnTo(doc.ref || src.value.replace(/\/\/.*/g, "").trim() ? "paper" : "code");
-    bring(doc.ref);
-    check();
-    syncRows();
-    syncScroll();
-    openLesson();
-    show();
-  }
-  function drawName() {
-    if (doc !== LESSON) store.set("kanon.doc", doc.id);
-    if ($("docth").innerHTML !== doc.pic) $("docth").innerHTML = doc.pic;
-    $("docth").classList.toggle("grey", grey(doc));
-    $("doct").textContent = doc.title;
-    $("docs").ariaLabel = `换一张图，现在是${doc.title}`;
-  }
-  function adopt() {
-    becomeDoc(create());
-    drawName();
-  }
-  function showShelf() {
-    drawShelf();
-    $("shelf").showModal();
-    $("shelfs").querySelector("[aria-current=true]")?.focus();
-  }
-  function drawShelf() {
-    const item = (d) => `<button data-doc="${d.id}" aria-current="${d === doc}"${grey(d) ? ' title="还没有作法"' : ""}><span class="pic${grey(d) ? " grey" : ""}">${d.pic}</span><span>${esc(d.title)}</span>${saved(d) && d !== LESSON && !d.mine ? '<span class="mine">改过</span>' : ""}</button>`;
-    const own = (d) => `<div class="own">${item(d)}<button class="x" data-del="${d.id}" aria-label="删掉${esc(d.title)}" title="删掉">×</button></div>`;
-    const all = [...mine(), ...DOCS];
-    $("shelfs").innerHTML = [...new Set(all.map((d) => d.group))].map((g) => `<h2>${esc(g)}</h2><div class="shelf">${all.filter((d) => d.group === g).map((d) => d.mine ? own(d) : item(d)).join("")}</div>`).join("");
-  }
-  function askDelete(b) {
-    if (!b.classList.contains("sure")) {
-      b.classList.add("sure");
-      b.textContent = "删掉？";
-      return;
-    }
-    const gone2 = mine().find((d) => d.id === b.dataset.del);
-    discard(gone2);
-    if (doc === gone2) open(EXAMPLES[0].id);
-    drawShelf();
-    $("shelfs").querySelector("button").focus();
-  }
-  function mountShelf() {
-    mine();
-    $("docs").onclick = showShelf;
-    $("shelfs").onclick = (e) => {
-      const b = e.target.closest("button");
-      for (const x of $("shelfs").querySelectorAll(".sure")) if (x !== b) {
-        x.classList.remove("sure");
-        x.textContent = "×";
-      }
-      if (b?.dataset.del) askDelete(b);
-      else if (b) {
-        $("shelf").close();
-        open(b.dataset.doc);
-        if (doc.id === "blank" && !narrow.matches) pickName();
-      }
-    };
-    $("reset").onclick = () => {
-      store.set(`kanon.${doc.id}`, null);
-      settle(false);
-      open(doc.id, doc.text);
-    };
-  }
-
-  // src/reference.js
-  var loads = 0;
-  function load2({ url, ...given2 }) {
-    const img = new Image(), mine3 = ++loads;
-    img.onload = () => {
-      if (mine3 !== loads) return;
-      const w = img.naturalWidth || 1e3, h = img.naturalHeight || 1e3, long = Math.max(w, h), s = Math.max(600, Math.min(1e3, long)) / long;
-      const on = (p) => p?.map((v) => v * s);
-      setRef({ ...given2, url, img, w: Math.round(w * s), h: Math.round(h * s), P: on(given2.P), Q: on(given2.Q) });
-      $("refimg").src = $("aside").src = url;
-      $("refimg").width = ref.w;
-      $("refimg").height = ref.h;
-      if (shown) place();
-      drawRow();
-      if (ref.note) match();
-      else findEdge();
-    };
-    img.src = url;
-  }
-  function remove() {
-    loads++;
-    setRef(null);
-    $("under").style.clipPath = "";
-    match();
-    drawRow();
-  }
-  function bring(original) {
-    if (ref) remove();
-    if (original) load2(original);
-  }
-  async function take(file, here3) {
-    if (!file?.type.startsWith("image/")) return;
-    const url = await shrink2(file).catch(() => null);
-    if (!url) return note("这个文件打不开，换一张 PNG 或 JPG 试试");
-    if (app.dataset.page !== "studio") location.hash = "#studio";
-    if (here3 && doc.mine && !doc.mine.url) {
-      givePicture(doc, url);
-      drawName();
-      bring(doc.ref);
-      return turnTo("paper");
-    }
-    open(create(url).id);
-    if (!narrow.matches) pickName();
-  }
-  var SMALL = 4e5;
-  async function shrink2(file) {
-    const raw = await new Promise((ok, no) => {
-      const r = new FileReader();
-      r.onload = () => ok(r.result);
-      r.onerror = no;
-      r.readAsDataURL(file);
-    });
-    const img = await new Promise((ok, no) => {
-      const i = new Image();
-      i.onload = () => ok(i);
-      i.onerror = no;
-      i.src = raw;
-    });
-    if (raw.length <= SMALL) return raw;
-    const w = img.naturalWidth || 1e3, h = img.naturalHeight || 1e3, k = Math.min(1, 1e3 / Math.max(w, h));
-    const c = document.createElement("canvas"), g = c.getContext("2d");
-    c.width = Math.round(w * k);
-    c.height = Math.round(h * k);
-    g.drawImage(img, 0, 0, c.width, c.height);
-    const png = c.toDataURL("image/png");
-    if (png.length <= SMALL) return png;
-    g.globalCompositeOperation = "destination-over";
-    g.fillStyle = "#fff";
-    g.fillRect(0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", 0.9);
-  }
-  function drawRow() {
-    $("drop").hidden = $("refimg").hidden = $("aside").hidden = !ref;
-    $("rate").textContent = $("tip").textContent = $("rate").className = "";
-    follow();
-    refit();
-    show();
-  }
-  function findEdge() {
-    const mine3 = ref, c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
-    c.width = mine3.w;
-    c.height = mine3.h;
-    g.fillStyle = "#fff";
-    g.fillRect(0, 0, c.width, c.height);
-    try {
-      g.drawImage(mine3.img, 0, 0, c.width, c.height);
-      ask({ px: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }, (edge) => {
-        if (ref === mine3) {
-          mine3.edge = edge;
-          match(true);
-        }
-      });
-    } catch {
-      mine3.edge = null;
-    }
-    match(true);
-  }
-  var later = 0;
-  var turn = 0;
-  var working = false;
-  function match(fresh3) {
-    clearTimeout(later);
-    turn++;
-    if (!ref) return;
-    if (ref.note) {
-      $("tip").textContent = ref.note;
-      return draw2();
-    }
-    if (fresh3) ref.fresh = true;
-    const el = $("rate");
-    if (!now) {
-      el.classList.add("old");
-      return;
-    }
-    const why = whyNot();
-    if (why) {
-      el.textContent = why;
-      el.className = $("tip").textContent = "";
-      draw2();
-      return;
-    }
-    if (el.querySelector("b")) el.classList.add("old");
-    else el.textContent = "正在比对…";
-    later = setTimeout(compare, 120, turn);
-  }
-  function whyNot() {
-    if (ref.edge === null) return "这张图读不出来，没法比";
-    if (!ref.edge) return "正在找参考图的边缘…";
-    if (!ref.edge.at.length) return "参考图上找不到边缘";
-    if (now.status !== "pass" || shown !== now) return "稿子通过后再和原图比";
-    if (!shown.steps.length) return "写出作法，就自动和这张图比";
-    return shown.strokes.length ? "" : "没有描边，没有轮廓可比";
-  }
-  function compare(mine3, again, first = ref.fresh) {
-    if (working) return;
-    working = true;
-    ask({ pts: trace(), open: loose(), lean: -ref.a, keep: !ref.fresh }, ({ best, here: here3 }) => {
-      working = false;
-      if (mine3 !== turn) return match();
-      const move2 = ref.fresh || again || best.score * best.hit > here3.score * here3.hit + 5e-3;
-      if (move2) {
-        shift(best);
-        ref.fresh = false;
-      }
-      if (move2 && !again && Math.abs(Math.log(best.zoom)) > 0.1) return compare(mine3, true, first);
-      drawScore(move2 ? best : here3, first);
-      refit();
-      draw2();
-    });
-  }
-  function trace() {
-    const out = [], gap = 0.8 * ref.k / unit.x, put2 = (x, y) => {
-      const c = onRef(toCanvas(x, y));
-      out.push(c.x - 0.5, c.y - 0.5);
-    };
-    for (const s of shown.strokes) {
-      const on = shown.objects[s.on];
-      if (s.shape === "segment") {
-        const [A, B] = s.ends.map((id) => shown.objects[id]), n = Math.ceil(Math.hypot(B.x - A.x, B.y - A.y) / gap);
-        for (let i = 0; i <= n; i++) put2(mix(A.x, B.x, i / n), mix(A.y, B.y, i / n));
-      } else {
-        const [from, sweep] = s.shape === "circle" ? [0, TAU] : sweepOf(s), n = Math.ceil(sweep * on.r / gap);
-        for (let i = 0; i <= n; i++) put2(on.x + on.r * Math.cos(from + sweep * i / n), on.y + on.r * Math.sin(from + sweep * i / n));
-      }
-    }
-    return out;
-  }
-  function loose() {
-    const near = 1e-6, ob = (id) => shown.objects[id];
-    const touches = (p, s) => {
-      const on = ob(s.on);
-      if (s.shape === "segment") {
-        const [A, B] = s.ends.map(ob), dx = B.x - A.x, dy = B.y - A.y, t = Math.max(0, Math.min(1, ((p.x - A.x) * dx + (p.y - A.y) * dy) / (dx * dx + dy * dy)));
-        return Math.hypot(p.x - A.x - t * dx, p.y - A.y - t * dy) < near;
-      }
-      if (Math.abs(Math.hypot(p.x - on.x, p.y - on.y) - on.r) > near) return false;
-      if (s.shape === "circle") return true;
-      const [from, sweep] = sweepOf(s), a = (Math.atan2(p.y - on.y, p.x - on.x) - from + 2 * TAU) % TAU;
-      return a < sweep + near / on.r || a > TAU - near / on.r;
-    };
-    return shown.strokes.some((s) => s.shape !== "circle" && s.ends.some((id) => !shown.strokes.some((o) => o !== s && touches(ob(id), o))));
-  }
-  var percent = (v) => `${(Math.floor(v * 1e3) / 10).toFixed(1)}%`;
-  var fine = (v) => `${(v * 100).toFixed(2)}%`;
-  function drawScore(r, first) {
-    const el = $("rate"), good = Score.good(r), lost2 = r.hit < 0.5 && r.cover < 0.5, none = r.area === null;
-    el.innerHTML = !none ? `<b>${percent(r.area)}</b>重合` : lost2 ? "还对不上" : `<b>${fine(r.mean)}</b>平均偏`;
-    el.className = good ? "good" : "";
-    settle(good);
-    el.title = `参考图按 ${ref.w} × ${ref.h} 像素比对。重合：两个图形叠起来，重合的面积除以合起来的面积。偏多少：线条离原图边缘的距离，占图案对角线的比例`;
-    const parts = [r.extra >= 5e-3 && `描边有 ${percent(r.extra)} 在原图上找不到`, r.missed >= 5e-3 && `原图的边有 ${percent(r.missed)} 没画到`].filter(Boolean);
-    const words = first && ref.own && r.extra < 0.05 && r.missed > 0.1 ? "。没画到的要是文字、边框，裁掉更准" : "";
-    const off = `${none ? "" : `线条平均偏 ${fine(r.mean)}，`}最多偏 ${fine(r.most)}`;
-    $("tip").textContent = lost2 ? `${none ? "" : "还对不上，"}接着改稿子，会自动重新比` : `${parts.length ? `${parts.join("，")}；其余` : ""}${off}${none ? `。${r.why}，不算重合` : ""}${words}`;
-  }
-  function mountReference() {
-    const paper = $("paper");
-    $("pick").onclick = () => $("file").click();
-    $("file").onchange = (e) => {
-      take(e.target.files[0]);
-      e.target.value = "";
-    };
-    $("drop").onclick = remove;
-    paper.ondragover = (e) => {
-      e.preventDefault();
-      paper.classList.add("drop");
-    };
-    paper.ondragleave = () => paper.classList.remove("drop");
-    paper.ondrop = (e) => {
-      e.preventDefault();
-      paper.classList.remove("drop");
-      take(e.dataTransfer.files[0], true);
-    };
-    addEventListener("paste", (e) => {
-      const file = e.clipboardData?.files[0];
-      if (file) {
-        e.preventDefault();
-        take(file, true);
-      }
-    });
-    whenLost(() => {
-      working = false;
-      if (ref && !ref.note) findEdge();
-    });
-  }
-
-  // src/verify.js
-  var WORKER = `
-let lib;
-onmessage = (e) => {
-  if (e.data.lib) { lib = e.data.lib; return; }
-  let r, error;
-  try { r = Kanon.check(e.data.text, lib); } catch (x) { error = String(x && x.message || x); }
-  postMessage({ id: e.data.id, r, error });
-};`;
-  var worker2 = null;
-  var workerUrl = "";
-  var alone = false;
-  var busy = false;
-  var job = 0;
-  function getWorker() {
-    if (worker2 || alone) return worker2;
-    try {
-      workerUrl ||= URL.createObjectURL(new Blob([sourceOf("checker"), WORKER], { type: "text/javascript" }));
-      worker2 = new Worker(workerUrl);
-      worker2.onmessage = (e) => {
-        busy = false;
-        if (e.data.id === job) finish(e.data.r, e.data.error);
-      };
-      worker2.onerror = (e) => {
-        e.preventDefault();
-        worker2 = null;
-        alone = true;
-        if (busy) check();
-      };
-      worker2.postMessage({ lib: LIB });
-    } catch {
-      worker2 = null;
-      alone = true;
-    }
-    return worker2;
-  }
-  function checkHere(id, text) {
-    if (id !== job) return;
-    let r, error;
-    try {
-      r = Kanon.check(text, LIB);
-    } catch (x) {
-      error = String(x?.message || x);
-    }
-    finish(r, error);
-  }
-  var soon = 0;
-  var slow = 0;
-  function waiting() {
-    forgetResult();
-    job++;
-    match();
-    tell("wait", "… 验算中");
-    $("save").disabled = true;
-    $("msg").className = "old";
-    clearTimeout(slow);
-    slow = setTimeout(() => {
-      if (shown) note("正在验算改过的稿子，图还是改之前的");
-    }, 500);
-  }
-  function checkSoon() {
-    clearTimeout(soon);
-    soon = setTimeout(check, 120);
-  }
-  function check() {
-    clearTimeout(soon);
-    waiting();
-    if (busy && worker2) {
-      worker2.terminate();
-      worker2 = null;
-    }
-    busy = true;
-    const id = job, text = whole(src.value), w = getWorker();
-    if (w) w.postMessage({ id, text });
-    else setTimeout(checkHere, 30, id, text);
-  }
-  function finish(r, error) {
-    busy = false;
-    clearTimeout(slow);
-    $("msg").className = "";
-    if (error) {
-      tell("undecided", "检查器出错了");
-      $("msg").textContent = error;
-      note("");
-      return;
-    }
-    const view = viewOf(r), list2 = build(view, deep), newRef = ref && (opening || !ref.k), run = onward;
-    setResult(r, view, list2, stepFor(list2));
-    $("save").disabled = r.status !== "pass" || !r.steps.length;
-    tell(r.status, r.status === "pass" && !r.steps.length ? "还没有步骤" : { pass: "✓ 作法通过", reject: "✕ 拒绝", undecided: "? 无法判定" }[r.status]);
-    $("msg").innerHTML = r.problems.length ? `${r.problems.map(problemRow).join("")}<button id="tellai">拷贝报错，发给 AI 改</button>` : r.stats ? statsRow(r.stats) : "";
-    note(noteFor(r, view));
-    $("pic").classList.toggle("stale", view !== r);
-    $("say").classList.toggle("old", view !== r);
-    refit();
-    if (newRef) place();
-    show();
-    match(newRef);
-    if (run && at < frames.length - 1) play();
-    coach();
-  }
-  function viewOf(r) {
-    if (r.complete || r.steps.length || !r.problems.length) {
-      r.lines = src.value.split("\n");
-      return r;
-    }
-    if (shown) return shown;
-    return Object.assign(Kanon.check("", LIB), { lines: [], blank: true });
-  }
-  function stepFor(list2) {
-    const end = list2.length - 1;
-    if (goal !== void 0) return Math.max(0, Math.min(goal, end));
-    if (opening && doc !== LESSON) return 0;
-    return !at || at >= lastStep(frames) ? lastStep(list2) : Math.min(at, lastStep(list2));
-  }
-  var MEANING = { pass: "每一步都作得出来，断言也都成立。像不像原图，看旁边的重合多少", reject: "有地方写错或作不出来，看稿子下面的说明", undecided: "算式太大，下不了结论，不算通过" };
-  function tell(cls, text) {
-    $("state").className = $("mark").className = cls;
-    $("state").textContent = text;
-    $("state").title = MEANING[cls] ?? "";
-    $("state").hidden = $("mark").hidden = src.value === doc.text && /pass|wait/.test(cls);
-    $("mark").textContent = cls === "wait" ? "…" : /^[✓✕?]/.test(text) ? text[0] : cls === "undecided" ? "!" : "";
-  }
-  function problemRow({ line: line2, message, inner }) {
-    const where = inner ? `（在 ${esc(inner.fn)} 里，${esc(inner.src)} 第 ${inner.line} 行）` : "";
-    return `<button data-line="${line2}">第 ${line2} 行　${esc(message)}${where}</button>`;
-  }
-  function statsRow(s) {
-    return `<dl>${[["直线", s.lines], ["圆", s.circles], ["描边", s.strokes], ["步", s.steps]].map(([t, n]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join("")}</dl>`;
-  }
-  function noteFor(r, view) {
-    const first = r.problems[0], line2 = first?.line;
-    if (view.blank) return `第 ${line2} 行有错，改好就能出图`;
-    if (view !== r) return `这是上一次能画出来的图。现在的稿子第 ${line2} 行有错`;
-    return !r.complete && first ? `第 ${line2} 行作不出来，图只画到它前面` : doc.mine?.lost ? "这份没能存进浏览器，关掉网页就没了。可能是存满了，到“换一张图”里删几份旧的" : "";
   }
 
   // src/editor.js
@@ -4270,15 +4014,1599 @@ onmessage = (e) => {
     }).observe(src);
   }
 
+  // src/shelf.js
+  function lastId() {
+    const id = store.get("kanon.doc");
+    return id && id !== LESSON.id ? id : "flower";
+  }
+  var saved = (d) => d.mine ? d.mine.text : store.get(`kanon.${d.id}`);
+  var grey = (d) => !!d.bare && !store.get(`kanon.done.${d.id}`);
+  function settle(done2) {
+    if (!doc.bare) return;
+    store.set(`kanon.done.${doc.id}`, done2 ? "1" : null);
+    $("docth").classList.toggle("grey", grey(doc));
+  }
+  function open(id, text, step2, run, hand2) {
+    const found = DOCS.find((d) => d.id === id) ?? mine().find((d) => d.id === id);
+    if (!found) return text ? open("blank", text, step2, run, hand2) : open(EXAMPLES[0].id);
+    if (doc.mine && doc !== found && isEmpty(doc)) discard(doc);
+    openDoc(found, step2, run);
+    drawName();
+    setText(text ?? saved(doc) ?? doc.text);
+    drawReset();
+    enter(hand2);
+    anew();
+    stop();
+    note("");
+    $("msg").textContent = "";
+    $("pic").classList.remove("stale");
+    $("say").classList.remove("old");
+    turnTo(hand || doc.ref || src.value.replace(/\/\/.*/g, "").trim() ? "paper" : "code");
+    bring(doc.ref);
+    check();
+    syncRows();
+    syncScroll();
+    openLesson();
+    show();
+  }
+  function drawName() {
+    if (doc !== LESSON) store.set("kanon.doc", doc.id);
+    if ($("docth").innerHTML !== doc.pic) $("docth").innerHTML = doc.pic;
+    $("docth").classList.toggle("grey", grey(doc));
+    $("doct").textContent = doc.title;
+    $("docs").ariaLabel = `换一张图，现在是${doc.title}`;
+  }
+  function adopt() {
+    becomeDoc(create());
+    drawName();
+  }
+  function showShelf() {
+    drawShelf();
+    $("shelf").showModal();
+    $("shelfs").querySelector("[aria-current=true]")?.focus();
+  }
+  function drawShelf() {
+    const item = (d) => `<button data-doc="${d.id}" aria-current="${d === doc}"${grey(d) ? ' title="还没有作法"' : ""}><span class="pic${grey(d) ? " grey" : ""}">${d.pic}</span><span>${esc(d.title)}</span>${saved(d) && d !== LESSON && !d.mine ? '<span class="mine">改过</span>' : ""}</button>`;
+    const own = (d) => `<div class="own">${item(d)}<button class="x" data-del="${d.id}" aria-label="删掉${esc(d.title)}" title="删掉">×</button></div>`;
+    const all = [...mine(), ...DOCS];
+    $("shelfs").innerHTML = [...new Set(all.map((d) => d.group))].map((g) => `<h2>${esc(g)}</h2><div class="shelf">${all.filter((d) => d.group === g).map((d) => d.mine ? own(d) : item(d)).join("")}</div>`).join("");
+  }
+  function askDelete(b) {
+    if (!b.classList.contains("sure")) {
+      b.classList.add("sure");
+      b.textContent = "删掉？";
+      return;
+    }
+    const gone2 = mine().find((d) => d.id === b.dataset.del);
+    discard(gone2);
+    if (doc === gone2) open(EXAMPLES[0].id);
+    drawShelf();
+    $("shelfs").querySelector("button").focus();
+  }
+  function mountShelf() {
+    mine();
+    $("docs").onclick = showShelf;
+    $("shelfs").onclick = (e) => {
+      const b = e.target.closest("button");
+      for (const x of $("shelfs").querySelectorAll(".sure")) if (x !== b) {
+        x.classList.remove("sure");
+        x.textContent = "×";
+      }
+      if (b?.dataset.del) askDelete(b);
+      else if (b) {
+        $("shelf").close();
+        open(b.dataset.doc);
+        if (doc.id === "blank" && !narrow.matches) pickName();
+      }
+    };
+    $("reset").onclick = () => {
+      store.set(`kanon.${doc.id}`, null);
+      settle(false);
+      open(doc.id, doc.text);
+    };
+  }
+
+  // src/reference.js
+  var loads = 0;
+  function load2({ url, ...given2 }) {
+    const img = new Image(), mine4 = ++loads;
+    img.onload = () => {
+      if (mine4 !== loads) return;
+      const w = img.naturalWidth || 1e3, h = img.naturalHeight || 1e3, long = Math.max(w, h), s = Math.max(600, Math.min(1e3, long)) / long;
+      const on2 = (p) => p?.map((v) => v * s);
+      setRef({ ...given2, url, img, w: Math.round(w * s), h: Math.round(h * s), P: on2(given2.P), Q: on2(given2.Q) });
+      $("refimg").src = $("aside").src = url;
+      $("refimg").width = ref.w;
+      $("refimg").height = ref.h;
+      if (shown) place();
+      drawRow();
+      if (ref.note) match();
+      else findEdge();
+    };
+    img.src = url;
+  }
+  function remove() {
+    loads++;
+    setRef(null);
+    $("under").style.clipPath = "";
+    match();
+    drawRow();
+  }
+  function bring(original) {
+    if (ref) remove();
+    if (original) load2(original);
+  }
+  async function take(file, here3) {
+    if (!file?.type.startsWith("image/")) return;
+    const url = await shrink2(file).catch(() => null);
+    if (!url) return note("这个文件打不开，换一张 PNG 或 JPG 试试");
+    if (app.dataset.page !== "studio") location.hash = "#studio";
+    if (here3 && doc.mine && !doc.mine.url) {
+      givePicture(doc, url);
+      drawName();
+      bring(doc.ref);
+      return turnTo("paper");
+    }
+    open(create(url).id);
+    if (!narrow.matches) pickName();
+  }
+  var SMALL = 4e5;
+  async function shrink2(file) {
+    const raw = await new Promise((ok, no) => {
+      const r = new FileReader();
+      r.onload = () => ok(r.result);
+      r.onerror = no;
+      r.readAsDataURL(file);
+    });
+    const img = await new Promise((ok, no) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = no;
+      i.src = raw;
+    });
+    if (raw.length <= SMALL) return raw;
+    const w = img.naturalWidth || 1e3, h = img.naturalHeight || 1e3, k = Math.min(1, 1e3 / Math.max(w, h));
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    c.width = Math.round(w * k);
+    c.height = Math.round(h * k);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const png = c.toDataURL("image/png");
+    if (png.length <= SMALL) return png;
+    g.globalCompositeOperation = "destination-over";
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.9);
+  }
+  function drawRow() {
+    $("drop").hidden = $("refimg").hidden = $("aside").hidden = !ref;
+    $("rate").textContent = $("tip").textContent = $("rate").className = "";
+    follow();
+    refit();
+    show();
+  }
+  function findEdge() {
+    const mine4 = ref, c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
+    c.width = mine4.w;
+    c.height = mine4.h;
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, c.width, c.height);
+    try {
+      g.drawImage(mine4.img, 0, 0, c.width, c.height);
+      ask({ px: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }, (edge) => {
+        if (ref === mine4) {
+          mine4.edge = edge;
+          match(true);
+        }
+      });
+    } catch {
+      mine4.edge = null;
+    }
+    match(true);
+  }
+  var later = 0;
+  var turn = 0;
+  var working = false;
+  function match(fresh3) {
+    clearTimeout(later);
+    turn++;
+    if (!ref) return;
+    if (ref.note) {
+      $("tip").textContent = ref.note;
+      return draw2();
+    }
+    if (fresh3) ref.fresh = true;
+    const el = $("rate");
+    if (!now) {
+      el.classList.add("old");
+      return;
+    }
+    const why = whyNot();
+    if (why) {
+      el.textContent = why;
+      el.className = $("tip").textContent = "";
+      draw2();
+      return;
+    }
+    if (el.querySelector("b")) el.classList.add("old");
+    else el.textContent = "正在比对…";
+    later = setTimeout(compare, 120, turn);
+  }
+  function whyNot() {
+    if (ref.edge === null) return "这张图读不出来，没法比";
+    if (!ref.edge) return "正在找参考图的边缘…";
+    if (!ref.edge.at.length) return "参考图上找不到边缘";
+    if (now.status !== "pass" || shown !== now) return "稿子通过后再和原图比";
+    if (!shown.steps.length) return "写出作法，就自动和这张图比";
+    return shown.strokes.length ? "" : "没有描边，没有轮廓可比";
+  }
+  function compare(mine4, again2, first = ref.fresh) {
+    if (working) return;
+    working = true;
+    ask({ pts: trace(), open: loose(), lean: -ref.a, keep: !ref.fresh }, ({ best, here: here3 }) => {
+      working = false;
+      if (mine4 !== turn) return match();
+      const move2 = ref.fresh || again2 || best.score * best.hit > here3.score * here3.hit + 5e-3;
+      if (move2) {
+        shift(best);
+        ref.fresh = false;
+      }
+      if (move2 && !again2 && Math.abs(Math.log(best.zoom)) > 0.1) return compare(mine4, true, first);
+      drawScore(move2 ? best : here3, first);
+      refit();
+      draw2();
+    });
+  }
+  function trace() {
+    const out = [], gap2 = 0.8 * ref.k / unit.x, put3 = (x, y) => {
+      const c = onRef(toCanvas(x, y));
+      out.push(c.x - 0.5, c.y - 0.5);
+    };
+    for (const s of shown.strokes) {
+      const on2 = shown.objects[s.on];
+      if (s.shape === "segment") {
+        const [A, B] = s.ends.map((id) => shown.objects[id]), n = Math.ceil(Math.hypot(B.x - A.x, B.y - A.y) / gap2);
+        for (let i = 0; i <= n; i++) put3(mix(A.x, B.x, i / n), mix(A.y, B.y, i / n));
+      } else {
+        const [from2, sweep] = s.shape === "circle" ? [0, TAU] : sweepOf(s), n = Math.ceil(sweep * on2.r / gap2);
+        for (let i = 0; i <= n; i++) put3(on2.x + on2.r * Math.cos(from2 + sweep * i / n), on2.y + on2.r * Math.sin(from2 + sweep * i / n));
+      }
+    }
+    return out;
+  }
+  function loose() {
+    const near2 = 1e-6, ob = (id) => shown.objects[id];
+    const touches2 = (p, s) => {
+      const on2 = ob(s.on);
+      if (s.shape === "segment") {
+        const [A, B] = s.ends.map(ob), dx = B.x - A.x, dy = B.y - A.y, t = Math.max(0, Math.min(1, ((p.x - A.x) * dx + (p.y - A.y) * dy) / (dx * dx + dy * dy)));
+        return Math.hypot(p.x - A.x - t * dx, p.y - A.y - t * dy) < near2;
+      }
+      if (Math.abs(Math.hypot(p.x - on2.x, p.y - on2.y) - on2.r) > near2) return false;
+      if (s.shape === "circle") return true;
+      const [from2, sweep] = sweepOf(s), a = (Math.atan2(p.y - on2.y, p.x - on2.x) - from2 + 2 * TAU) % TAU;
+      return a < sweep + near2 / on2.r || a > TAU - near2 / on2.r;
+    };
+    return shown.strokes.some((s) => s.shape !== "circle" && s.ends.some((id) => !shown.strokes.some((o) => o !== s && touches2(ob(id), o))));
+  }
+  var percent = (v) => `${(Math.floor(v * 1e3) / 10).toFixed(1)}%`;
+  var fine = (v) => `${(v * 100).toFixed(2)}%`;
+  function drawScore(r, first) {
+    const el = $("rate"), good = Score.good(r), lost2 = r.hit < 0.5 && r.cover < 0.5, none = r.area === null;
+    el.innerHTML = !none ? `<b>${percent(r.area)}</b>重合` : lost2 ? "还对不上" : `<b>${fine(r.mean)}</b>平均偏`;
+    el.className = good ? "good" : "";
+    settle(good);
+    el.title = `参考图按 ${ref.w} × ${ref.h} 像素比对。重合：两个图形叠起来，重合的面积除以合起来的面积。偏多少：线条离原图边缘的距离，占图案对角线的比例`;
+    const parts2 = [r.extra >= 5e-3 && `描边有 ${percent(r.extra)} 在原图上找不到`, r.missed >= 5e-3 && `原图的边有 ${percent(r.missed)} 没画到`].filter(Boolean);
+    const words = first && ref.own && r.extra < 0.05 && r.missed > 0.1 ? "。没画到的要是文字、边框，裁掉更准" : "";
+    const off2 = `${none ? "" : `线条平均偏 ${fine(r.mean)}，`}最多偏 ${fine(r.most)}`;
+    $("tip").textContent = lost2 ? `${none ? "" : "还对不上，"}接着改稿子，会自动重新比` : `${parts2.length ? `${parts2.join("，")}；其余` : ""}${off2}${none ? `。${r.why}，不算重合` : ""}${words}`;
+  }
+  function mountReference() {
+    const paper = $("paper");
+    $("pick").onclick = () => $("file").click();
+    $("file").onchange = (e) => {
+      take(e.target.files[0]);
+      e.target.value = "";
+    };
+    $("drop").onclick = remove;
+    paper.ondragover = (e) => {
+      e.preventDefault();
+      paper.classList.add("drop");
+    };
+    paper.ondragleave = () => paper.classList.remove("drop");
+    paper.ondrop = (e) => {
+      e.preventDefault();
+      paper.classList.remove("drop");
+      take(e.dataTransfer.files[0], true);
+    };
+    addEventListener("paste", (e) => {
+      const file = e.clipboardData?.files[0];
+      if (file) {
+        e.preventDefault();
+        take(file, true);
+      }
+    });
+    whenLost(() => {
+      working = false;
+      if (ref && !ref.note) findEdge();
+    });
+  }
+
+  // src/verify.js
+  var WORKER = `
+let lib;
+onmessage = (e) => {
+  if (e.data.lib) { lib = e.data.lib; return; }
+  let r, error;
+  try { r = Kanon.check(e.data.text, lib); } catch (x) { error = String(x && x.message || x); }
+  postMessage({ id: e.data.id, r, error });
+};`;
+  var worker2 = null;
+  var workerUrl = "";
+  var alone = false;
+  var busy = false;
+  var job = 0;
+  function getWorker() {
+    if (worker2 || alone) return worker2;
+    try {
+      workerUrl ||= URL.createObjectURL(new Blob([sourceOf("checker"), WORKER], { type: "text/javascript" }));
+      worker2 = new Worker(workerUrl);
+      worker2.onmessage = (e) => {
+        busy = false;
+        if (e.data.id === job) finish(e.data.r, e.data.error);
+      };
+      worker2.onerror = (e) => {
+        e.preventDefault();
+        worker2 = null;
+        alone = true;
+        if (busy) check();
+      };
+      worker2.postMessage({ lib: LIB });
+    } catch {
+      worker2 = null;
+      alone = true;
+    }
+    return worker2;
+  }
+  function checkHere(id, text) {
+    if (id !== job) return;
+    let r, error;
+    try {
+      r = Kanon.check(text, LIB);
+    } catch (x) {
+      error = String(x?.message || x);
+    }
+    finish(r, error);
+  }
+  var soon = 0;
+  var slow = 0;
+  function waiting() {
+    forgetResult();
+    job++;
+    match();
+    tell("wait", "… 验算中");
+    $("save").disabled = true;
+    $("msg").className = "old";
+    clearTimeout(slow);
+    slow = setTimeout(() => {
+      if (shown) note("正在验算改过的稿子，图还是改之前的");
+    }, 500);
+  }
+  function checkSoon() {
+    clearTimeout(soon);
+    soon = setTimeout(check, 120);
+  }
+  function check() {
+    clearTimeout(soon);
+    waiting();
+    if (busy && worker2) {
+      worker2.terminate();
+      worker2 = null;
+    }
+    busy = true;
+    const id = job, text = whole(src.value), w = getWorker();
+    if (w) w.postMessage({ id, text });
+    else setTimeout(checkHere, 30, id, text);
+  }
+  function finish(r, error) {
+    busy = false;
+    clearTimeout(slow);
+    if (bounce(r, error)) return;
+    $("msg").className = "";
+    if (error) {
+      tell("undecided", "检查器出错了");
+      $("msg").textContent = error;
+      note("");
+      return;
+    }
+    const view = viewOf(r), list2 = build(view, deep), newRef = ref && (opening || !ref.k), run = onward;
+    setResult(r, view, list2, stepFor(list2));
+    $("save").disabled = r.status !== "pass" || !r.steps.length;
+    tell(r.status, r.status === "pass" && !r.steps.length ? "还没有步骤" : { pass: "✓ 作法通过", reject: "✕ 拒绝", undecided: "? 无法判定" }[r.status]);
+    $("msg").innerHTML = r.problems.length ? `${r.problems.map(problemRow).join("")}<button id="tellai">拷贝报错，发给 AI 改</button>` : r.stats ? statsRow(r.stats) : "";
+    note(noteFor(r, view));
+    $("pic").classList.toggle("stale", view !== r);
+    $("say").classList.toggle("old", view !== r);
+    refit();
+    if (newRef) place();
+    show();
+    match(newRef);
+    if (run && at < frames.length - 1) play();
+    coach();
+    landed();
+  }
+  function viewOf(r) {
+    if (r.complete || r.steps.length || !r.problems.length) {
+      r.lines = src.value.split("\n");
+      return r;
+    }
+    if (shown) return shown;
+    return Object.assign(Kanon.check("", LIB), { lines: [], blank: true });
+  }
+  function stepFor(list2) {
+    const end = list2.length - 1;
+    if (hand) return lastStep(list2);
+    if (goal !== void 0) return Math.max(0, Math.min(goal, end));
+    if (opening && doc !== LESSON) return 0;
+    return !at || at >= lastStep(frames) ? lastStep(list2) : Math.min(at, lastStep(list2));
+  }
+  var MEANING = { pass: "每一步都作得出来，断言也都成立。像不像原图，看旁边的重合多少", reject: "有地方写错或作不出来，看稿子下面的说明", undecided: "算式太大，下不了结论，不算通过" };
+  function tell(cls, text) {
+    $("state").className = $("mark").className = cls;
+    $("state").textContent = text;
+    $("state").title = MEANING[cls] ?? "";
+    $("state").hidden = $("mark").hidden = src.value === doc.text && /pass|wait/.test(cls);
+    $("mark").textContent = cls === "wait" ? "…" : /^[✓✕?]/.test(text) ? text[0] : cls === "undecided" ? "!" : "";
+  }
+  function problemRow({ line: line2, message, inner }) {
+    const where = inner ? `（在 ${esc(inner.fn)} 里，${esc(inner.src)} 第 ${inner.line} 行）` : "";
+    return `<button data-line="${line2}">第 ${line2} 行　${esc(message)}${where}</button>`;
+  }
+  function statsRow(s) {
+    return `<dl>${[["直线", s.lines], ["圆", s.circles], ["描边", s.strokes], ["步", s.steps]].map(([t, n]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join("")}</dl>`;
+  }
+  function noteFor(r, view) {
+    const first = r.problems[0], line2 = first?.line;
+    if (view.blank) return `第 ${line2} 行有错，改好就能出图`;
+    if (view !== r) return `这是上一次能画出来的图。现在的稿子第 ${line2} 行有错`;
+    return !r.complete && first ? `第 ${line2} 行作不出来，图只画到它前面` : doc.mine?.lost ? notKept() : "";
+  }
+  var warned = null;
+  function notKept() {
+    if (hand && warned === doc) return "";
+    warned = doc;
+    return "这份没能存进浏览器，关掉网页就没了。可能是存满了，到“换一张图”里删几份旧的";
+  }
+
+  // src/hand/acts.js
+  var icon = (inside) => `<svg viewBox="0 0 24 24" aria-hidden="true">${inside}</svg>`;
+  var dot = (x, y, r = 2.1) => `<circle class="d" cx="${x}" cy="${y}" r="${r}"/>`;
+  var segment = (a, b) => ({ shape: "segment", a, b });
+  var between2 = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+  var across = (A, B) => {
+    const m = between2(A, B, 0.5);
+    return { type: "line", x: m.x, y: m.y, dx: A.y - B.y, dy: B.x - A.x };
+  };
+  var upright = (l, X) => ({ type: "line", x: X.x, y: X.y, dx: -l.dy, dy: l.dx });
+  var already = (s, c) => {
+    const old = s.curves.find((o) => same(o, c));
+    return old && `这${c.type === "line" ? "条直线" : "个圆"}已经画过了`;
+  };
+  var there = (s, p) => s.points.find((q) => near(p, q));
+  var say = (p) => p.name ? ` ${p.name} ` : "这个点";
+  var not = (A) => (p) => p === A ? "刚点过它，换一个" : "";
+  var ends = (first, second) => ({ said: [A, B] }) => {
+    if (!A) return { text: first, tap: "point" };
+    return B ? null : { text: second(say(A)).trim(), tap: "point", why: not(A) };
+  };
+  function twoOn(s, l) {
+    const mine4 = s.points.filter((p) => on(p, l)), made = mine4.filter((p) => l.from.includes(p.id));
+    return [.../* @__PURE__ */ new Set([...made, ...mine4, ...s.crosses.filter((p) => on(p, l))])].slice(0, 2);
+  }
+  var parts = (A, B, n) => Array.from({ length: n - 1 }, (_, i) => between2(A, B, (i + 1) / n));
+  var inked2 = (h) => h.units.flatMap((u) => u.marks);
+  var copies = (moves, marks, all) => marks.flatMap((m) => moves.map((f) => f(m))).filter((m) => !drawn(m, all));
+  function moving({ said: [x, n] }) {
+    if (x?.type === "line") return [flipBy(x)];
+    return n ? Array.from({ length: n - 1 }, (_, i) => turnBy(x, (i + 1) * 2 * Math.PI / n)) : [];
+  }
+  var pickUnits = (h) => {
+    const all = inked2(h), moves = moving(h);
+    return h.units.filter((u) => copies(moves, u.marks, all).length);
+  };
+  var inOrder = (units2) => [...units2].sort((a, b) => a.from - b.from);
+  var copied = (h) => copies(moving(h), [...h.chosen ?? pickUnits(h)].flatMap((u) => u.marks), inked2(h));
+  var spread2 = (h, u) => [...u.marks, ...copies(moving(h), u.marks, inked2(h))];
+  var carry = (h, go2) => ({ text: "红的会画出来，不想要的点掉", tap: "unit", go: go2, why: (u) => pickUnits(h).includes(u) ? "" : "这一笔搬过去还在原处，不用搬" });
+  var inkOver = (h) => h.said.map((x) => over(h, x));
+  function over({ s, units: units2 }, { c, chosen: chosen2, all }) {
+    const list2 = pieces(s, c), rows2 = s.r.strokes.map((k, i) => ({ line: k.line, on: covers(s, i, list2) })).filter((x) => x.on.length);
+    const single = (x) => units2.some((u) => u.kind === "stroke" && u.from === x.line), mine4 = rows2.filter(single);
+    const done2 = new Set(mine4.flatMap((x) => x.on)), kept = new Set(rows2.filter((x) => !single(x)).flatMap((x) => x.on));
+    const erase = !all && [...chosen2].every((i) => done2.has(i));
+    return { c, chosen: chosen2, all, list: list2, mine: mine4, done: done2, erase, stuck: !all && !erase && [...chosen2].every((i) => done2.has(i) || kept.has(i)) };
+  }
+  function runs(want, n, round) {
+    const has = (i) => round ? want.has((i + n) % n) : want.has(i);
+    if (want.size === n) return [[...Array(n).keys()]];
+    return [...want].filter((i) => !has(i - 1)).map((i) => {
+      const run = [];
+      for (let j = i; has(j); j++) run.push(j % n);
+      return run;
+    });
+  }
+  function writeInk(t, h) {
+    const all = inkOver(h), erase = all.every((o) => o.erase);
+    t.ink(all.filter((o) => !o.stuck && o.erase === erase).flatMap((o) => redo(t, o)));
+  }
+  function redo(t, { c, chosen: chosen2, all, list: list2, mine: mine4, done: done2, erase }) {
+    const round = c.type === "circle", want = new Set(all ? list2.keys() : done2), rest2 = [];
+    if (!all) chosen2.forEach((i) => erase ? want.delete(i) : want.add(i));
+    const cut = erase ? mine4.filter((x) => x.on.some((i) => chosen2.has(i))) : [];
+    const left = erase ? new Set(cut.flatMap((x) => x.on).filter((i) => want.has(i))) : want;
+    for (const run of runs(left, list2.length, round)) if (erase || all || run.some((i) => chosen2.has(i))) rest2.push(run);
+    for (const x of /* @__PURE__ */ new Set([...cut, ...mine4.filter((x2) => rest2.some((run) => run.includes(x2.on[0])))])) t.drop({ from: x.line, to: x.line });
+    return rest2.map((run) => round && run.length === list2.length ? { on: c } : { on: c, a: list2[run[0]].a, b: list2[run.at(-1)].b });
+  }
+  var ACTS = {
+    circle: {
+      name: "圆",
+      icon: icon(`<circle cx="12" cy="12" r="8.500"/><path d="M12 12L17.800 5.900"/>${dot(12, 12)}`),
+      ask({ said: [O, A, B], width: width2 }) {
+        if (!O) return { text: "圆心是哪个点？", tap: "point" };
+        if (!A) return { text: "半径是哪两个点之间的距离？先点一个", tap: "point", keys: width2.length ? [{ it: width2, label: `和上次一样 ${width2.map((p) => p.name).join("")}` }] : [] };
+        return B ? null : { text: `从${say(A)}量到哪个点？`, tap: "point", why: not(A) };
+      },
+      refuse: ({ s, said: [O, A, B] }) => already(s, { type: "circle", x: O.x, y: O.y, r: gap(A, B) }),
+      preview: ({ said: [O, A, B] }) => B ? [segment(A, B), { shape: "circle", x: O.x, y: O.y, r: gap(A, B) }] : [],
+      write(t, { said: said2 }) {
+        const [O, A, B] = said2.map((p) => t.point(p));
+        t.add(`${t.curve()} = circle(${O}, ${O === A ? B : O === B ? A : `dist(${A}, ${B})`})`);
+      }
+    },
+    line: {
+      name: "直线",
+      icon: icon(`<path d="M3.500 19.500L20.500 4.500"/>${dot(8, 15.5)}${dot(16, 8.5)}`),
+      ask: ends("直线过哪两个点？先点一个", (A) => `过${A}和哪个点？`),
+      refuse: ({ s, said: [A, B] }) => already(s, lineOf2(A, B)),
+      preview: ({ said: [A, B] }) => B ? [{ shape: "line", ...lineOf2(A, B) }] : [],
+      write(t, { said: said2 }) {
+        const [A, B] = said2.map((p) => t.point(p));
+        t.add(`${t.curve()} = line(${A}, ${B})`);
+      }
+    },
+    cross: {
+      name: "交点",
+      icon: icon(`<path d="M4 6.500L20 17.500M4 17.500L20 6.500"/>${dot(12, 12, 2.8)}`),
+      blocked: (s) => s.crosses.length ? "" : s.curves.length < 2 ? "还没有交叉的地方，先画圆或直线" : "交叉的地方都起过名字了",
+      ask: ({ said: [X] }) => X ? null : { text: "给哪个交叉的地方起名字？", tap: "cross" },
+      preview: ({ said: [X] }) => X ? [{ shape: "dot", x: X.x, y: X.y }] : [],
+      write(t, { said: [X] }) {
+        t.point(X);
+      }
+    },
+    ink: {
+      name: "描边",
+      icon: icon('<circle cx="12" cy="12" r="8.500" opacity=".4"/><path d="M12 3.500A8.500 8.500 0 0 1 20.500 12" stroke-width="3.800"/>'),
+      blocked: (s) => s.curves.length ? "" : "先画出直线或圆，才有得描",
+      ask: ({ said: [run], last: last3 }) => run ? null : { text: "要留下哪一段？顺着线滑，能连着描", tap: "piece", side: last3 && { it: { c: last3, all: true }, label: "整个圆" } },
+      refuse: (h) => {
+        const all = inkOver(h);
+        return all.every((o) => o.stuck || o.erase) && all.some((o) => o.stuck) && "这一段是搬过来的，要改先撤销那一步";
+      },
+      erases: (h) => inkOver(h).every((o) => o.erase),
+      preview: () => [],
+      write: writeInk
+    },
+    perp: {
+      name: "垂线",
+      icon: icon('<path d="M3.500 19.500H20.500M12 19.500V4M12 14.500H17V19.500"/>'),
+      blocked: (s) => s.curves.some((c) => c.type === "line") ? "" : "先用“直线”画一条，才有垂线",
+      ask({ s, said: [l, X] }) {
+        if (!l) return { text: "垂直于哪条直线？", tap: "line", why: (c) => twoOn(s, c).length > 1 ? "" : "这条直线上还找不到两个点，先画一条和它相交的" };
+        return X ? null : { text: "过哪个点画垂线？", tap: "point" };
+      },
+      refuse: ({ s, said: [l, X] }) => already(s, upright(l, X)),
+      preview: ({ said: [l, X] }) => X ? [{ shape: "line", ...upright(l, X) }] : [],
+      write(t, { s, said: [l, X] }) {
+        const [A, B, x] = [...twoOn(s, l), X].map((p) => t.point(p));
+        t.add(`${t.curve()} = ${on(X, l) ? "perp_at" : "perp_from"}(${A}, ${B}, ${x})`);
+      }
+    },
+    mid: {
+      name: "中点",
+      icon: icon(`<path d="M3.500 12H20.500M3.500 8.500V15.500M20.500 8.500V15.500"/>${dot(12, 12, 2.8)}`),
+      ask: ends("哪两个点的正中间？先点一个", (A) => `${A}和哪个点的正中间？`),
+      refuse: ({ s, said: [A, B] }) => {
+        const M = there(s, between2(A, B, 0.5));
+        return M && `正中间已经有点了，就是 ${M.name}`;
+      },
+      preview: ({ said: [A, B] }) => B ? [segment(A, B), { shape: "dot", ...between2(A, B, 0.5) }] : [],
+      write(t, { said: said2 }) {
+        const [A, B] = said2.map((p) => t.point(p));
+        t.add(`${t.pointName()} = midpoint(${A}, ${B})`);
+      }
+    },
+    bisect: {
+      name: "中垂线",
+      icon: icon('<path d="M3.500 13H20.500M3.500 10V16M20.500 10V16M12 3V21"/>'),
+      ask: ends("垂直平分哪两个点之间？先点一个", (A) => `${A}和哪个点之间？`),
+      refuse: ({ s, said: [A, B] }) => already(s, across(A, B)),
+      preview: ({ said: [A, B] }) => B ? [segment(A, B), { shape: "line", ...across(A, B) }] : [],
+      write(t, { said: said2 }) {
+        const [A, B] = said2.map((p) => t.point(p));
+        t.add(`${t.curve()} = bisector(${A}, ${B})`);
+      }
+    },
+    divide: {
+      name: "等分",
+      icon: icon('<path d="M3.500 12H20.500M3.500 7.500V16.500M20.500 7.500V16.500M9.200 9.500V14.500M14.800 9.500V14.500"/>'),
+      ask({ said: said2 }) {
+        const q = ends("等分哪两个点之间？先点一个", (A2) => `从${A2}到哪个点？`)({ said: said2 }), [A, B, n] = said2;
+        return q || n ? q : { text: `${say(A)}到${say(B)}分成几份？`.trim(), keys: Array.from({ length: 14 }, (_, i) => ({ it: i + 2, label: String(i + 2) })) };
+      },
+      refuse: ({ s, said: [A, B, n] }) => parts(A, B, n).every((p) => there(s, p)) && "这几个分点都已经有了",
+      preview: ({ said: [A, B, n] }) => B ? [segment(A, B), ...n ? parts(A, B, n).map((p) => ({ shape: "dot", ...p })) : []] : [],
+      write(t, { s, said: [A, B, n] }) {
+        const [a, b] = [A, B].map((p) => t.point(p));
+        t.add(`${parts(A, B, n).map((p) => there(s, p) ? "_" : t.pointName()).join(", ")} = divide(${a}, ${b}, ${n})`);
+      }
+    },
+    mirror: {
+      name: "对称",
+      icon: icon('<path d="M12 3V21" stroke-dasharray="2.400 3"/><path d="M8.500 6.500V17.500H3.500Z"/><path d="M15.500 6.500V17.500H20.500Z" opacity=".45"/>'),
+      blocked: (s) => !s.r.strokes.length ? "先用“描边”描出一半，再对称过去" : s.curves.some((c) => c.type === "line") ? "" : "先画一条直线当对称轴",
+      ask: (h) => h.said.length ? carry(h, "对称过去") : { text: "沿哪条直线对称？", tap: "line", why: (l) => pickUnits({ ...h, said: [l] }).length ? "" : "描好的沿它本来就是对称的" },
+      choose: pickUnits,
+      spread: spread2,
+      preview: copied,
+      write(t, { said: [l], chosen: chosen2 }) {
+        t.wrap(`mirror(${l.name})`, inOrder(chosen2));
+      }
+    },
+    rotate: {
+      name: "旋转",
+      icon: icon(`<path d="M19.500 13A7.600 7.600 0 1 1 17 6.200"/><path d="M17.500 2.500V6.700H13.300"/>${dot(12, 12)}`),
+      blocked: (s) => s.r.strokes.length ? "" : "先用“描边”描出一份，再转一圈",
+      ask(h) {
+        const { s, said: [O, n] } = h;
+        if (!O) return { text: "绕哪个点转一圈？", tap: "point", why: (p) => turns(s, p).length ? "" : "还转不了，先在它周围的圆上分出几份" };
+        if (!n) return { text: `绕${say(O)}一圈转几份？`, keys: turns(s, O).map((w) => ({ it: w.n, label: String(w.n) })), why: (k) => pickUnits({ ...h, said: [O, k] }).length ? "" : `转 ${k} 份，描好的还是老样子` };
+        return carry(h, "转一圈");
+      },
+      choose: pickUnits,
+      spread: spread2,
+      preview: copied,
+      write(t, { s, said: [O, n], chosen: chosen2 }) {
+        const { A, B } = turns(s, O).find((w) => w.n === n), [o, a, b] = [O, A, B].map((p) => t.point(p));
+        t.wrap(`rotate(${o}, ${a}, ${b})`, inOrder(chosen2));
+      }
+    }
+  };
+  var ICONS = {
+    undo: icon('<path d="M8.500 4.500L4 9L8.500 13.500"/><path d="M4 9H14.500A5.300 5.300 0 0 1 14.500 19.600H8.500"/>'),
+    play: icon('<path class="d" d="M7.500 4.500V19.500L19.500 12Z"/>')
+  };
+
+  // src/hand/draft.js
+  var plain = (line2) => line2.replace(/\/\/.*/, "").trim();
+  var inky = (line2) => /^(stroke\b|mirror\b|rotate\b|\})/.test(line2);
+  function read(text) {
+    const out = [];
+    let deep2 = 0;
+    text.split("\n").forEach((raw, i) => {
+      const line2 = plain(raw);
+      if (!line2) return;
+      if (line2 === "}") {
+        deep2--;
+        out.at(-1).to = i + 1;
+        return;
+      }
+      if (!deep2) out.push({ from: i + 1, to: i + 1, kind: line2.match(/^(stroke|assert|mirror|rotate|def)\b/)?.[1] ?? "let" });
+      if (line2.endsWith("{")) deep2++;
+    });
+    return out;
+  }
+  var isInk = (u) => /^(stroke|mirror|rotate)$/.test(u.kind);
+  function dropLast(text) {
+    const last3 = read(text).at(-1);
+    if (!last3) return null;
+    const lines = text.split("\n");
+    lines.splice(last3.from - 1, last3.to - last3.from + 1);
+    return lines.join("\n").trimEnd() + (lines.some(plain) ? "" : "\n");
+  }
+  function pen(text, r) {
+    const lines = text.trimEnd().split("\n"), name = namer(text), got = /* @__PURE__ */ new Map();
+    const curves = new Map(Object.entries(r.names).map(([n, id]) => [n, r.objects[id]]).filter(([, o]) => o.type !== "point"));
+    function add(line2) {
+      const last3 = lines.findLast((l) => l && plain(l));
+      if (last3 && inky(plain(last3)) !== inky(line2)) lines.push("");
+      lines.push(line2);
+    }
+    function drop2({ from: from2, to }) {
+      for (let i = from2 - 1; i < to; i++) lines[i] = null;
+      const next = lines.findIndex((l, i) => i >= to && l !== null), prev = lines.findLastIndex((l, i) => i < from2 - 1 && l !== null);
+      if (prev >= 0 && lines[prev].trim() === "" && (next < 0 || lines[next].trim() === "")) lines[prev] = null;
+    }
+    function point(p) {
+      if (p.name) return p.name;
+      if (!got.has(p)) {
+        const n = name.point();
+        got.set(p, n);
+        if (!fill(p, n)) {
+          const { a, b, k, n: count } = simplest(p.pairs);
+          add(`${Array.from({ length: count }, (_, i) => i === k ? n : "_").join(", ")} = meet(${a.name}, ${b.name})`);
+        }
+      }
+      return got.get(p);
+    }
+    function fill(p, n) {
+      for (const { from: from2, kind: kind2 } of read(lines.map((l) => l ?? "").join("\n"))) {
+        const m = kind2 === "let" && lines[from2 - 1].match(/^(\s*)(\w+)(\s*,\s*)(\w+)(\s*=\s*meet\(\s*)(\w+)(\s*,\s*)(\w+)(.*)$/);
+        const x = m && curves.get(m[6]), y = m && curves.get(m[8]);
+        if (!x || !y) continue;
+        const k = meets(x, y).findIndex((q) => near(p, q)), slot = 2 + 2 * k;
+        if (k < 0 || m[slot] !== "_") continue;
+        m[slot] = n;
+        lines[from2 - 1] = m.slice(1).join("");
+        return true;
+      }
+      return false;
+    }
+    return {
+      point,
+      add,
+      drop: drop2,
+      curve: name.curve,
+      pointName: name.point,
+      ink(list2) {
+        list2.flatMap((q) => [q.a, q.b]).filter((p) => p && !p.name).sort((u, v) => u.pairs[0].k - v.pairs[0].k).forEach(point);
+        for (const { on: on2, a, b } of list2) add(`stroke ${a ? `${on2.type === "line" ? "segment" : "arc"}(${on2.name}, ${point(a)}, ${point(b)})` : on2.name}`);
+      },
+      wrap(head, units2) {
+        const body = units2.flatMap(({ from: from2, to }) => lines.slice(from2 - 1, to)).map((l) => l.trim() ? `  ${l}` : l);
+        units2.forEach(drop2);
+        add(`${head} {`);
+        lines.push(...body, "}");
+      },
+      text: () => lines.filter((l) => l !== null).join("\n")
+    };
+  }
+  var simplest = (pairs) => pairs.reduce((a, b) => cost(b) < cost(a) ? b : a);
+  var cost = ({ a, b, n }) => {
+    const round = (a.type === "circle") + (b.type === "circle");
+    return round + (round && n === 1 ? 4 : 0);
+  };
+
+  // src/hand/trace.js
+  var SPREAD = 8;
+  var SWAY = 5;
+  var TURN = 4;
+  var ROUND = 12;
+  var JUMP = 25;
+  var REACH = 60;
+  var AHEAD = 12;
+  var OVER = 14;
+  var off = (c, p) => gap(p, closest(markOf(c), p));
+  var ahead = (c, d) => c.type === "circle" ? d - TAU2 * Math.round(d / TAU2) : d;
+  var from = (c, p, cost2, before2 = null) => {
+    const t = along(c, p);
+    return { c, t0: t, t, gone: 0, cost: cost2, before: before2 };
+  };
+  var walk = (w, p) => {
+    const t = along(w.c, p);
+    return { ...w, t, gone: w.gone + ahead(w.c, t - w.t) };
+  };
+  var now2 = (s, c) => s.curves.find((o) => o === c || same(o, c));
+  var nearby = (s, p, px) => s.curves.filter((c) => off(c, p) * px < REACH && pieces(s, c).length);
+  function start2(s, p, px) {
+    return { s, trail: [p], ways: nearby(s, p, px).map((c) => from(c, p, (off(c, p) * px / SPREAD) ** 2 / 2)) };
+  }
+  function step(w, s, p, px) {
+    const last3 = w.trail.at(-1), gone2 = gap(p, last3) * px, best = Math.min(...w.ways.map((o) => o.cost));
+    if (gone2 < 1) return;
+    if (w.s !== s) {
+      w.s = s;
+      w.ways = w.ways.map((o) => ({ ...o, c: now2(s, o.c) })).filter((o) => o.c);
+    }
+    w.trail.push(p);
+    const back2 = w.trail.findLast((q) => gap(q, p) * px > AHEAD) ?? w.trail[0], u = p.x - back2.x, v = p.y - back2.y;
+    w.ways = nearby(s, p, px).map((c) => {
+      const [x, y] = c.type === "line" ? [c.dx, c.dy] : [c.y - p.y, p.x - c.x], aside = (u * y - v * x) ** 2 / ((x * x + y * y) * (u * u + v * v) || 1);
+      const way = arrive(w.ways, c, last3, p, px) ?? null, next = way && way.cost < best + JUMP ? way : from(c, p, w.ways.length ? best + JUMP : 0);
+      return { ...next, cost: next.cost + gone2 / 10 * ((off(c, p) * px / SPREAD) ** 2 + SWAY * aside) };
+    });
+  }
+  function arrive(ways, c, last3, p, px) {
+    const path = { shape: "segment", a: last3, b: p }, stay = ways.find((o) => o.c === c);
+    let way = stay && walk(stay, p);
+    for (const o of ways) {
+      if (o.c === c || o.cost + TURN >= (way?.cost ?? Infinity)) continue;
+      for (const X of meets(o.c, c)) {
+        const far = gap(X, closest(path, X)) * px / ROUND, cost2 = o.cost + TURN + far ** 2;
+        if (far < 3 && cost2 < (way?.cost ?? Infinity)) way = walk(from(c, X, cost2, walk(o, X)), p);
+      }
+    }
+    return way;
+  }
+  var onto = (w) => w.ways.reduce((a, b) => b.cost < a.cost ? b : a, w.ways[0]);
+  function traced(w, s, px) {
+    const out = [], way = onto(w), end = way && now2(s, way.c);
+    for (let o = way; o; o = o.before) {
+      const c = now2(s, o.c), a = o.t0 + Math.min(0, o.gone), b = o.t0 + Math.max(0, o.gone);
+      if (!c) continue;
+      const k = (c.type === "circle" ? c.r : 1) * px, had = out.find((x) => x.c === c)?.chosen, chosen2 = had ?? /* @__PURE__ */ new Set();
+      pieces(s, c).forEach((q, i) => {
+        const over2 = Math.max(...(c.type === "circle" ? [-TAU2, 0, TAU2] : [0]).map((e) => Math.min(b, q.to + e) - Math.max(a, q.from + e)));
+        if (over2 * k > Math.min(OVER, (q.to - q.from) * k / 2)) chosen2.add(i);
+      });
+      if (!had && chosen2.size) out.unshift({ c, chosen: chosen2 });
+    }
+    return out.length || !end || !pieces(s, end).length ? out : [{ c: end, chosen: /* @__PURE__ */ new Set([pieceAt(pieces(s, end), way.t)]) }];
+  }
+
+  // src/hand/finger.js
+  var FAR = 40;
+  var THIN = 26;
+  var BLUR = 400;
+  var HOLD = 140;
+  var SURE = 500;
+  var SLIP = 10;
+  var held = null;
+  var aim = null;
+  function toPaper(x, y) {
+    const u = x - eye.x, v = y - eye.y, n = eye.s ** 2;
+    return { x: (u * eye.ax + v * eye.ay) / n, y: (u * eye.ay - v * eye.ax) / n };
+  }
+  var place2 = (p) => ({ x: sx(p.x, p.y), y: sy(p.x, p.y) });
+  function nearest(list2, far, blur, last3 = () => false) {
+    const all = list2.filter((t) => t.d < far + 12).map((t) => ({ ...t, cost: t.d ** 2 + (last3(t) ? blur * 0.75 : 0) })).sort((u, v) => u.cost - v.cost);
+    const a = all.find((t) => t.d < far), b = all.find((t) => t !== a);
+    return a && b && b.cost - a.cost < blur ? { ...a, rival: b } : a ?? null;
+  }
+  function find(x, y, finger) {
+    if (!asked2?.tap) return null;
+    const { tap } = asked2, h = facts(), { s } = h, p = toPaper(x, y), [far, thin, blur] = finger ? [FAR, THIN, BLUR] : [FAR * 0.4, THIN * 0.4, BLUR / 20];
+    const touch2 = (it, at3, more) => {
+      const q = place2(at3);
+      return { it, ...q, d: Math.hypot(q.x - x, q.y - y), ...more };
+    };
+    if (tap === "unit") return nearest(h.units.map((u) => nearest((h.chosen.has(u) ? act().spread(h, u) : u.marks).map((m) => touch2(u, closest(m, p))), thin, 0)).filter(Boolean), thin, 0);
+    if (tap === "piece") return nearest(s.curves.flatMap((c) => pieces(s, c).map((q, i) => touch2(c, closest(pieceMark(q), p), { run: [{ c, chosen: /* @__PURE__ */ new Set([i]) }] }))), thin, blur, (t) => act().erases(facts(t.run)));
+    if (tap === "line") return nearest(s.curves.filter((c) => c.type === "line").map((c) => touch2(c, closest(markOf(c), p))), thin, blur);
+    return nearest([...tap === "point" ? s.points : [], ...s.crosses].map((q) => touch2(q, q)), far, blur);
+  }
+  var at2 = (e) => {
+    const r = fig.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  var lens = 0;
+  function press(e) {
+    const { x, y } = at2(e), finger = e.pointerType !== "mouse";
+    aim = find(x, y, finger);
+    if (!aim) return false;
+    held = { x, y, x0: x, y0: y, t0: performance.now(), finger, lens: false, slid: false, path: aim.run && start2(facts().s, toPaper(x, y), eye.s) };
+    clearTimeout(lens);
+    if (finger) lens = setTimeout(() => {
+      if (held) {
+        held.lens = true;
+        again();
+      }
+    }, HOLD);
+    $("fig").parentNode.classList.add("aiming");
+    if (!quiet) {
+      setQuiet(true);
+      draw2();
+    } else again();
+    return true;
+  }
+  function slide(e) {
+    Object.assign(held, at2(e));
+    const { x, y, x0, y0, finger, path } = held;
+    if (!held.slid && Math.hypot(x - x0, y - y0) <= (held.lens ? 3 : finger ? SLIP : SLIP * 0.4)) return;
+    held.slid = true;
+    if (finger) held.lens = true;
+    if (path) step(path, facts().s, toPaper(x, y), eye.s);
+    aim = under(held);
+    again();
+  }
+  function under({ x, y, finger, slid, path }) {
+    if (!slid || !path) return find(x, y, finger);
+    const c = onto(path)?.c, p = toPaper(x, y), run = traced(path, facts().s, eye.s);
+    return run.length && off(c, p) * eye.s < FAR ? { it: c, ...place2(closest(markOf(c), p)), run } : null;
+  }
+  function lookAgain() {
+    aim = held && under(held);
+  }
+  function release() {
+    const got = aim, { slid, t0, path } = held, mine4 = act();
+    letGo();
+    if (!got) return miss("松手的地方没有东西，这一下不算");
+    if (got.rival && !slid && performance.now() - t0 < SURE && canPeek()) return closer(got);
+    if (now) return answer2(got.run ?? got.it);
+    const p = toPaper(got.x, got.y), px = eye.s;
+    later2(() => {
+      if (act() !== mine4) return;
+      const q = place2(p), t = slid && path ? { run: traced(path, facts().s, px) } : find(q.x, q.y, false);
+      if (t && t.run?.length !== 0) answer2(t.run ?? t.it);
+    });
+  }
+  function closer({ x, y, rival, run }) {
+    const apart = run?.[0].c === rival.it ? 1 / 3 : Math.hypot(x - rival.x, y - rival.y) / 50;
+    peek({ x: (x + rival.x) / 2, y: (y + rival.y) / 2 }, Math.max(1 / 8, Math.min(1 / 2.2, apart)));
+    miss("这里挨得太近，放大了，再点一次");
+    draw2();
+  }
+  function letGo() {
+    clearTimeout(lens);
+    held = aim = null;
+    $("fig").parentNode.classList.remove("aiming");
+    again();
+  }
+  function hover(e) {
+    if (held) return;
+    const { x, y } = at2(e), next = find(x, y, false);
+    fig.style.cursor = next ? "pointer" : "";
+    if (next || aim) {
+      aim = next;
+      again();
+    }
+  }
+  function leave() {
+    if (aim && !held) {
+      aim = null;
+      again();
+    }
+  }
+  var WHY = {
+    // 点在空地方：说清楚能点哪里
+    point: "这里没有点。点有名字的点，或线交叉的地方",
+    cross: "这里没有交叉，点两条线交叉的地方",
+    line: "点在直线上",
+    piece: "点在画好的线或圆上",
+    unit: "点在描好的线上"
+  };
+  function tapNothing(e) {
+    if (!asked2) return miss("先点下面一个动作");
+    if (!asked2.tap) return miss("这一步在下面选");
+    const { x, y } = at2(e), old = asked2.tap === "cross" && facts().s.points.find((p) => gap(toPaper(x, y), p) * eye.s < THIN);
+    miss(old ? `这里已经是点 ${old.name} 了` : WHY[asked2.tap]);
+  }
+
+  // src/hand/hand.js
+  var tool = "";
+  var said = [];
+  var trail = [];
+  var width = [];
+  var last = null;
+  var chosen = null;
+  var asked2 = null;
+  var hot = null;
+  var beckon = null;
+  var told = "";
+  var act = () => ACTS[tool];
+  var seen = () => shown.seen ||= survey(shown);
+  function units() {
+    return shown.units ||= read(shown.lines.join("\n")).filter(isInk).map((u) => ({ ...u, marks: shown.strokes.filter((s) => s.line >= u.from && s.line <= u.to).map((s) => shapeOf(shown, s)) }));
+  }
+  var facts = (more = []) => ({ s: seen(), said: said.concat(more), width, last, units: units(), chosen });
+  var sound = () => shown?.status === "pass" && (!now || now === shown);
+  function use(name) {
+    const no = sound() ? ACTS[name].blocked?.(seen()) : " ";
+    if (no) {
+      if (now) say2(no);
+      else later2(() => use(name));
+      return;
+    }
+    letGo();
+    zoomOut();
+    clear(name);
+    last = null;
+    setQuiet(true);
+    say2("");
+    draw2();
+  }
+  function clear(next) {
+    tool = next;
+    said = [];
+    trail = [];
+    chosen = null;
+  }
+  function answer2(it) {
+    const no = asked2.why?.(it);
+    if (no) return say2(no);
+    if (asked2.go) {
+      chosen = new Set(chosen);
+      if (!chosen.delete(it)) chosen.add(it);
+      return say2("");
+    }
+    const was2 = said;
+    said = said.concat(it);
+    const next = act().ask(facts()), old = !next && act().refuse?.(facts());
+    if (old) {
+      said = was2;
+      return say2(old);
+    }
+    zoomOut();
+    if (!next) return write3();
+    trail.push(was2);
+    if (next.go) chosen = new Set(act().choose(facts()));
+    say2("");
+  }
+  function press2(i) {
+    const { label, it } = asked2.keys[i], mine4 = tool;
+    if (now) answer2(it);
+    else later2(() => {
+      const same3 = tool === mine4 && asked2?.keys?.find((k) => k.label === label);
+      if (same3) answer2(same3.it);
+    });
+  }
+  function zoomOut() {
+    if (stepBack()) draw2();
+  }
+  function say2(text) {
+    told = text;
+    hot = null;
+    drawPanel();
+    again();
+  }
+  var miss = (text) => say2(text);
+  var waiting2 = [];
+  function later2(what) {
+    waiting2.push(what);
+    say2("正在验算，算完就接着画");
+  }
+  var past = [];
+  var hope = null;
+  var before = "";
+  var mine3 = false;
+  function write3() {
+    const back2 = src.value, t = pen(back2, shown), [first, more] = said;
+    act().write(t, facts());
+    if (tool === "circle") width = said.slice(1);
+    const next = t.text(), end = read(next).at(-1);
+    past.push({ text: back2 });
+    clear(tool);
+    last = null;
+    told = "";
+    put2(next);
+    hope = {
+      back: back2,
+      inked: !more && first.chosen && first.c.type === "circle" && first.c.name,
+      show: !!end && !back2.includes(next.split("\n").slice(end.from - 1, end.to).join("\n"))
+      // 补在前面的，比如另一个交点，不用从头画
+    };
+    drawPanel();
+  }
+  function put2(text) {
+    mine3 = true;
+    src.value = text;
+    src.dispatchEvent(new Event("input"));
+    mine3 = false;
+    check();
+  }
+  function bounce(r, error) {
+    if (!hope || !error && r.status === "pass") return false;
+    const { back: back2 } = hope;
+    hope = null;
+    waiting2.length = 0;
+    past.pop();
+    told = `这一笔画不出来：${error ? "检查器出错了" : r.problems[0].message}`;
+    put2(back2);
+    return true;
+  }
+  function landed() {
+    const { show: anew2, inked: inked3 } = hope ?? {};
+    hope = null;
+    if (!hand) return;
+    renewAll();
+    if (inked3) last = seen().curves.find((c) => c.name === inked3 && pieces(seen(), c).length > 1 && !shown.strokes.some((k) => k.shape === "circle" && k.on === c.id)) ?? null;
+    if (anew2) {
+      setQuiet(false);
+      go(lastStep());
+    }
+    drawPanel();
+    while (now && waiting2.length) waiting2.shift()();
+    lookAgain();
+  }
+  function renewAll() {
+    width = renew(width) ?? [];
+    last = null;
+    const [now3, ...before2] = [said, ...trail].map(renew);
+    if (!now3 || before2.includes(null)) return clear(tool);
+    said = now3;
+    trail = before2;
+    if (chosen) chosen = new Set(act().choose(facts()));
+  }
+  function renew(list2) {
+    if (list2.length && !sound()) return null;
+    const next = list2.map((x) => typeof x === "number" ? x : /line|circle/.test(x.type) ? seen().curves.find((c) => same(c, x)) : spotAt(seen(), x));
+    return next.includes(void 0) ? null : next;
+  }
+  function undo() {
+    letGo();
+    zoomOut();
+    waiting2.length = 0;
+    last = null;
+    if (trail.length) {
+      said = trail.pop();
+      chosen = null;
+      return say2("");
+    }
+    const text = past.pop()?.text ?? (doc.mine ? dropLast(src.value) : null);
+    if (text !== null) {
+      hope = null;
+      put2(text);
+    }
+    say2("");
+  }
+  function typed() {
+    if (!mine3 && !past.at(-1)?.typed) past.push({ text: before, typed: true });
+    before = src.value;
+  }
+  var rolled = 0;
+  function drawPanel() {
+    if (!hand) return;
+    asked2 = tool && sound() ? act().ask(facts()) : null;
+    const bad = !!now && !sound(), row = asked2?.go ? [{ label: asked2.go, main: true, why: !chosen.size }] : asked2?.keys?.map((k) => ({ ...k, why: whyNot2(k.it) })) ?? [];
+    const tip = nextTap(tool, said), best = tip?.rest && row.findIndex(({ it }) => it?.every?.((p) => tip.rest.some((q) => near(p, q))));
+    beckon = tip?.rest && best < 0 && asked2?.tap ? tip.rest[0] : null;
+    tell2(bad ? `第 ${now.problems[0]?.line} 行有错，改好才能接着画` : told || asked2?.text || (read(src.value).length || doc === LESSON ? "点下面一个动作，接着画" : `点一个动作开始画。有写好的稿子，${narrow.matches ? "到“稿子”里粘贴" : "粘贴到左边"}`));
+    $("knobs").innerHTML = bad ? '<button type="button" data-knob="fix">去看看</button>' : asked2?.side ? `<button type="button" data-knob="side">${asked2.side.label}</button>` : "";
+    $("undo").ariaLabel = $("undo").title = trail.length ? "退一步" : "撤销";
+    $("undo").ariaDisabled = !(trail.length || past.length || doc.mine && read(src.value).length);
+    $("undo").classList.toggle("next", !!tip?.undo);
+    $("watch").ariaDisabled = !frames.some((f) => f.line);
+    drawRow2(row, best);
+    drawActs(bad, tip);
+  }
+  function tell2(text) {
+    if (text !== $("tell").textContent) $("tell").replaceChildren(...text.match(/[^，。？：]+[，。？：]?/g).map((t) => Object.assign(document.createElement("span"), { textContent: t })));
+  }
+  var whyNot2 = (it) => asked2.why?.(it) || !act().ask(facts(it)) && act().refuse?.(facts(it)) || "";
+  function drawRow2(row, best) {
+    const bar = $("picks"), typing = $("hand").contains(document.activeElement) && document.activeElement;
+    if (!$("acts").hidden) rolled = $("acts").scrollLeft;
+    $("acts").hidden = !!row.length;
+    bar.hidden = !row.length;
+    if (!row.length) $("acts").scrollLeft = rolled;
+    bar.innerHTML = row.map(({ label, main, why }, i) => `<button type="button" data-i="${i}" class="${main ? "main" : ""}${i === best ? " next" : ""}"${why ? ' aria-disabled="true"' : ""}>${label}</button>`).join("");
+    if (typing && !typing.checkVisibility()) (row.length ? bar : $("acts")).querySelector("button:not([aria-disabled=true])")?.focus({ preventScroll: true });
+  }
+  function drawActs(bad, tip) {
+    for (const b of $("acts").children) {
+      const name = b.dataset.act;
+      b.ariaPressed = name === tool;
+      b.ariaDisabled = bad || !sound() || !!ACTS[name].blocked?.(seen());
+      b.classList.toggle("next", tip?.act === name);
+    }
+  }
+  function turnHand(on2) {
+    if (on2 === hand) return;
+    setUp(on2);
+    if (on2) {
+      stop();
+      if (frames.length) moveTo(lastStep(), 1);
+    }
+    follow();
+    refit(true);
+    show();
+    drawPanel();
+    redrawLesson();
+  }
+  function setUp(on2) {
+    setHand(on2);
+    letGo();
+    clear("");
+    width = [];
+    last = null;
+    asked2 = null;
+    hot = null;
+    beckon = null;
+    told = "";
+    waiting2.length = 0;
+    $("hand").hidden = !on2;
+    app.classList.toggle("hand", on2);
+  }
+  function enter(on2 = narrow.matches && (doc === LESSON || !doc.ref && !read(src.value).length)) {
+    past.length = 0;
+    hope = null;
+    before = src.value;
+    setUp(on2);
+    drawPanel();
+  }
+  function mountHand() {
+    $("acts").innerHTML = Object.entries(ACTS).map(([name, a]) => `<button type="button" data-act="${name}" aria-pressed="false">${a.icon}<span>${a.name}</span></button>`).join("");
+    $("undo").innerHTML = ICONS.undo;
+    $("watch").innerHTML = ICONS.play;
+    const button = (e) => e.target.closest("button"), off2 = (b) => b.ariaDisabled === "true";
+    $("acts").onclick = (e) => {
+      const b = button(e);
+      if (b) use(b.dataset.act);
+    };
+    $("undo").onclick = (e) => {
+      if (!off2(e.currentTarget)) undo();
+    };
+    $("watch").onclick = (e) => {
+      if (!off2(e.currentTarget)) {
+        turnHand(false);
+        moveTo(0, 1);
+        play();
+      }
+    };
+    $("knobs").onclick = (e) => {
+      const b = button(e);
+      if (b?.dataset.knob === "fix") visit(now?.problems[0]?.line);
+      else if (b) answer2(asked2.side.it);
+    };
+    $("picks").onclick = (e) => {
+      const b = button(e);
+      if (!b) return;
+      if (!asked2.go) press2(b.dataset.i);
+      else if (!off2(b)) {
+        if (now) write3();
+        else later2(() => {
+          if (asked2?.go && chosen.size) write3();
+        });
+      }
+    };
+    const point = (b) => {
+      const next = b && asked2?.keys?.[b.dataset.i] || null;
+      if (next !== hot) {
+        hot = next;
+        again();
+      }
+    };
+    $("picks").addEventListener("pointerdown", (e) => point(button(e)));
+    $("picks").addEventListener("pointerover", (e) => {
+      if (e.pointerType === "mouse") point(button(e));
+    });
+    $("picks").addEventListener("focusin", (e) => {
+      if (e.target.matches(":focus-visible")) point(e.target);
+    });
+    for (const type of ["pointerup", "pointercancel", "pointerleave", "focusout"]) $("picks").addEventListener(type, () => point(null));
+    $("try").onclick = () => turnHand(true);
+    src.addEventListener("input", typed);
+    rove($("acts"));
+  }
+  function rove(bar) {
+    if ("focusGroup" in HTMLElement.prototype) return;
+    const items = [...bar.querySelectorAll("button")], only = (b) => items.forEach((x) => {
+      x.tabIndex = x === b ? 0 : -1;
+    });
+    only(items[0]);
+    bar.addEventListener("focusin", (e) => {
+      if (items.includes(e.target)) only(e.target);
+    });
+    bar.addEventListener("keydown", (e) => {
+      const i = items.indexOf(e.target), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: items.length - 1 }[e.key];
+      if (i < 0 || to === void 0) return;
+      e.preventDefault();
+      items[(to + items.length) % items.length].focus();
+    });
+  }
+  function cancel() {
+    if (trail.length) undo();
+  }
+
+  // src/hand/paint.js
+  var painted = false;
+  function paintHand() {
+    if (!hand && !painted) return;
+    wipe(HAND);
+    painted = hand;
+    if (hand && asked2) {
+      const h = facts();
+      paintTargets(asked2.tap, h);
+      paintDoing(h);
+    }
+    paintLens();
+    paintBeckon();
+  }
+  function trace2(m) {
+    const g = HAND;
+    g.beginPath();
+    if (m.shape === "segment") {
+      g.moveTo(sx(m.a.x, m.a.y), sy(m.a.x, m.a.y));
+      g.lineTo(sx(m.b.x, m.b.y), sy(m.b.x, m.b.y));
+      return;
+    }
+    if (m.shape === "line") {
+      const u = m.dx * eye.ax + m.dy * eye.ay, v = m.dx * eye.ay - m.dy * eye.ax, n = Math.hypot(u, v), x = sx(m.x, m.y), y = sy(m.x, m.y);
+      const mid = ((size.W / 2 - x) * u + (size.H / 2 - y) * v) / n, far = size.W + size.H;
+      for (const t of [mid - far, mid + far]) g.lineTo(x + u / n * t, y + v / n * t);
+      return;
+    }
+    const from2 = eye.turn - (m.from ?? 0), sweep = m.sweep ?? TAU2;
+    g.arc(sx(m.x, m.y), sy(m.x, m.y), m.r * eye.s, from2, from2 - sweep, true);
+    if (sweep >= TAU2) g.closePath();
+  }
+  function stroke(m, c, w, a, dash = []) {
+    trace2(m);
+    HAND.strokeStyle = rgb(c);
+    HAND.lineWidth = w;
+    HAND.globalAlpha = a;
+    HAND.lineCap = dash.length ? "butt" : "round";
+    HAND.setLineDash(dash);
+    HAND.stroke();
+    HAND.setLineDash([]);
+  }
+  function ring(x, y, r, c, w, a, fill) {
+    HAND.beginPath();
+    HAND.arc(x, y, r, 0, TAU2);
+    HAND.globalAlpha = a;
+    if (fill) {
+      HAND.fillStyle = rgb(fill);
+      HAND.fill();
+    }
+    if (w) {
+      HAND.strokeStyle = rgb(c);
+      HAND.lineWidth = w;
+      HAND.stroke();
+    }
+  }
+  var spot = (p) => [sx(p.x, p.y), sy(p.x, p.y)];
+  var ROOM = 17;
+  var DOT = 7;
+  var memo = {};
+  function spots(s) {
+    const key = [eye.x, eye.y, eye.s, size.W, size.H].join();
+    if (memo.s !== s || memo.key !== key) memo = { s, key, list: lay(s) };
+    return memo.list;
+  }
+  function lay({ points, crosses }) {
+    const cells = /* @__PURE__ */ new Map(), key = (i, j) => i * 4096 + j, cell = (v) => Math.floor(v / ROOM) + 9;
+    const list2 = [...points, ...crosses].map((p) => ({ p, x: sx(p.x, p.y), y: sy(p.x, p.y) })).filter((q) => q.x > -9 && q.y > -9 && q.x < size.W + 9 && q.y < size.H + 9);
+    for (const q of list2) {
+      const k = key(cell(q.x), cell(q.y));
+      if (cells.has(k)) cells.get(k).push(q);
+      else cells.set(k, [q]);
+    }
+    const close = (q, far, ok) => {
+      for (let i = cell(q.x) - 1; i <= cell(q.x) + 1; i++) for (let j = cell(q.y) - 1; j <= cell(q.y) + 1; j++) if (cells.get(key(i, j))?.some((o) => o !== q && ok(o) && Math.hypot(o.x - q.x, o.y - q.y) < far)) return true;
+      return false;
+    };
+    for (const q of list2) q.tight = close(q, ROOM, () => true);
+    return list2.filter((q) => {
+      q.kept = q.p.name || !q.tight || !close(q, DOT, (o) => o.kept || o.p.name);
+      return q.kept;
+    });
+  }
+  var coming = (p) => {
+    if (progress >= 1) return false;
+    const now3 = (o) => shown.born[o.id] === at;
+    return p.name ? now3(p) : p.pairs.every(({ a, b }) => now3(a) || now3(b));
+  };
+  function paintTargets(tap, { s }) {
+    const lines = s.curves.filter((c) => c.type === "line");
+    if (tap === "line") for (const l of lines) stroke(markOf(l), theme.pencil, 13, 0.16);
+    if (tap === "piece") {
+      for (const c of s.curves) for (const q of pieces(s, c)) if (q.a && !q.a.name && !coming(q.a)) ring(...spot(q.a), 3.2, theme.pencil, 1.5, 0.9, theme.paper);
+    }
+    if (tap !== "point" && tap !== "cross") return;
+    for (const l of lines) stroke(markOf(l), theme.pencil, 1, 0.3, [2, 5]);
+    for (const { p, x, y, tight } of spots(s)) {
+      if (coming(p)) continue;
+      if (p.name) {
+        if (tap === "point") ring(x, y, tight ? 5.5 : 9.5, theme.pencil, 1.7, 0.75);
+      } else if (tight) ring(x, y, 1.9, null, 0, 1, theme.pencil);
+      else ring(x, y, 4.5, theme.pencil, 1.7, 1, theme.paper);
+    }
+  }
+  function paintDoing(h) {
+    const more = aim ? aim.run ?? (aim.it.marks ? [] : aim.it) : hot?.it ?? [], next = facts(more);
+    if (h.chosen) for (const u of h.chosen) for (const m of u.marks) stroke(m, theme.green, 11, 0.24);
+    for (const m of act().preview(next)) {
+      if (m.shape === "dot") ring(...spot(m), 5, theme.red, 2, 1, theme.paper);
+      else stroke(m, theme.red, h.chosen ? 3 : 2, 0.9, h.chosen ? [] : [7, 5]);
+    }
+    for (const x of next.said) if (x.type === "line") stroke(markOf(x), theme.red, 2.6, 0.9);
+    else if (x.x !== void 0) ring(...spot(x), 5.5, theme.paper, 1.5, 1, theme.red);
+    if (!aim) return;
+    if (aim.run) return paintRun(h.s, aim.run, act().erases(next));
+    if (aim.it.marks) for (const m of h.chosen.has(aim.it) ? act().spread(h, aim.it) : aim.it.marks) stroke(m, theme.red, 12, 0.3);
+    else if (aim.it.type !== "line") ring(aim.x, aim.y, 15, theme.red, 2.6, 1);
+  }
+  function paintRun(s, run, erases) {
+    for (const { c, chosen: chosen2 } of run) for (const i of chosen2) {
+      const m = pieceMark(pieces(s, c)[i]);
+      if (erases) {
+        stroke(m, theme.paper, 6, 1);
+        stroke(m, theme.red, 2, 1, [3, 6]);
+      } else stroke(m, theme.red, 6, 0.9);
+    }
+  }
+  var R = 58;
+  var ZOOM = 2.1;
+  function paintLens() {
+    const c = $("lens"), on2 = !!held?.lens;
+    c.hidden = !on2;
+    if (!on2) return;
+    const d = Math.min(3, devicePixelRatio || 1), n = Math.round(2 * R * d), g = c.getContext("2d"), mid = aim ?? held;
+    if (c.width !== n) c.width = c.height = n;
+    let { x, y } = held;
+    y -= R + 42;
+    if (y < R - 56) {
+      y = held.y;
+      x += (x < size.W / 2 ? 1 : -1) * (R + 46);
+    }
+    x = Math.max(R + 6, Math.min(size.W - R - 6, x));
+    c.style.transform = `translate(${x - R}px,${y - R}px)`;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = rgb(theme.paper);
+    g.fillRect(0, 0, n, n);
+    g.setTransform(ZOOM, 0, 0, ZOOM, n / 2 - mid.x * d * ZOOM, n / 2 - mid.y * d * ZOOM);
+    for (const layer of [CURVE, CURVE_LIVE, TOP, TOP_LIVE, HAND]) g.drawImage(layer.canvas, 0, 0);
+  }
+  function paintBeckon() {
+    const p = hand && !held && progress >= 1 ? beckon : null, el = $("beckon");
+    el.hidden = !p;
+    if (p) el.style.translate = `${sx(p.x, p.y)}px ${sy(p.x, p.y)}px`;
+  }
+
+  // src/canvas/render.js
+  var PULL = 420;
+  var fresh2 = false;
+  var wasStill = true;
+  var wasClose = false;
+  function stale() {
+    fresh2 = false;
+  }
+  function render() {
+    if (!cam) sizeUp();
+    if (!size.W || !size.H) return;
+    if (!frames.length) {
+      if (!fresh2) {
+        resize();
+        wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
+        fresh2 = true;
+      }
+      return;
+    }
+    const f = frames[at], ms = progress * f.dur, still = progress >= 1 || ms >= f.draw;
+    const close = still && f.final && !moved && !aux;
+    if (wasClose !== close) refit();
+    if (!cam) {
+      fit(close, hand ? [] : inked());
+      wasClose = close;
+      fresh2 = false;
+    }
+    if (hand) glide();
+    if (!fresh2 || still !== wasStill) {
+      look();
+      resize();
+      overlay();
+      wipe(FINAL);
+      if (f.final) paintFinal();
+      if (still) paintAll();
+      else paintBack();
+      fresh2 = true;
+      wasStill = still;
+    }
+    if (f.final && !still && !moved && ms > PULL) {
+      fitPart(ease((ms - PULL) / (f.draw - PULL)), inked(), () => {
+        wipe(FINAL);
+        paintFinal();
+        overlay();
+      });
+    }
+    FINAL.canvas.style.opacity = f.final ? 1 : 0;
+    if (!still) paintLive(ms);
+    else if (playing && at < frames.length - 1 && !memo2.has(at + 1)) prepared(at + 1);
+    paintHand();
+  }
+  var memo2 = /* @__PURE__ */ new Map();
+  var memoKey = "";
+  var memoOf = null;
+  function prepared(i) {
+    const key = [cam.x, cam.y, cam.k, size.W, size.H, $("dots").ariaPressed, $("lab").ariaPressed, theme.ink, aux, hand, quiet].join();
+    if (key !== memoKey || memoOf !== frames) {
+      memo2.clear();
+      memoKey = key;
+      memoOf = frames;
+    }
+    if (!memo2.has(i)) {
+      const st = states(i);
+      if (memo2.size > 3) memo2.delete(memo2.keys().next().value);
+      memo2.set(i, { st, names: i < 0 ? /* @__PURE__ */ new Map() : labels(st, i) });
+    }
+    return memo2.get(i);
+  }
+  function preparedPicked() {
+    const st = states(at, picked);
+    return { st, names: labels(st, at) };
+  }
+  function compass(i) {
+    const [s, more] = !quiet && frames[i]?.steps || [];
+    return s?.op === "circle" && !more && (deep || !s.inner) ? shown.objects[s.made[0]] : null;
+  }
+  function paintAll() {
+    const n = shown.objects.length, { st, names } = picked ? preparedPicked() : prepared(at);
+    wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
+    for (const ob of shown.objects) if (st[ob.id] && ob.type !== "point") drawCurve(CURVE, ob, curveStyle(st[ob.id]));
+    shown.strokes.forEach((s, k) => {
+      if (st[n + k]) drawInk(TOP, s, inkStyle(st[n + k]));
+    });
+    if (!picked && compass(at)) drawCompass(TOP, compass(at), 1);
+    for (const ob of shown.objects) if (st[ob.id] && ob.type === "point") drawDot(TOP, ob, dotStyle(st[ob.id], ob));
+    names.forEach((t) => drawText(TOP, t, t.c, t.a));
+    plan = null;
+  }
+  var plan = null;
+  var same2 = (a, b) => a && b && a.x === b.x && a.y === b.y && a.a === b.a && a.c === b.c;
+  function paintBack() {
+    const n = shown.objects.length, { st: a, names: before2 } = prepared(at - 1), { st: b, names: after } = prepared(at);
+    const when = /* @__PURE__ */ new Map();
+    for (const x of frames[at].parts) {
+      x.made.forEach((id) => when.set(id, x));
+      if (x.stroke >= 0) when.set(n + x.stroke, x);
+    }
+    wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
+    const was2 = compass(at - 1), now3 = compass(at);
+    plan = { curves: [], inks: [], dots: [], names: [], was: was2, now: now3, pen: now3 && when.get(now3.id) };
+    const sort = (i, thing, list2, style, g, put3) => {
+      if (!a[i] && !b[i]) return;
+      if (a[i] === b[i]) return put3(g, thing, style(b[i], thing));
+      const x = a[i] ? null : when.get(i);
+      list2.push({ thing, x, from: style(a[i], thing), to: style(b[i], thing) });
+    };
+    for (const id of frames[at].passing) {
+      const thing = shown.objects[id];
+      if (thing.x !== void 0 && thing.type !== "point") plan.curves.push({ thing, x: when.get(id), passing: true, to: passingStyle() });
+    }
+    for (const ob of shown.objects) if (ob.type !== "point") sort(ob.id, ob, plan.curves, curveStyle, CURVE, drawCurve);
+    shown.strokes.forEach((s, k) => sort(n + k, s, plan.inks, inkStyle, TOP, drawInk));
+    for (const ob of shown.objects) if (ob.type === "point") sort(ob.id, ob, plan.dots, dotStyle, TOP, drawDot);
+    for (const id of /* @__PURE__ */ new Set([...before2.keys(), ...after.keys()])) {
+      const s = before2.get(id), t = after.get(id);
+      if (same2(s, t)) drawText(TOP, t, t.c, t.a);
+      else plan.names.push({ s, t, x: a[id] ? null : when.get(id) });
+    }
+  }
+  function paintLive(ms) {
+    const e = ease(ms / FADE), part = (x) => ease((ms - x.from) / (x.to - x.from));
+    const left = 1 - ease((ms - frames[at].leave) / LEAVE);
+    const each = (list2, g, put3) => {
+      for (const { thing, x, passing, from: from2, to } of list2) {
+        if (x) put3(g, thing, passing ? { ...to, a: to.a * left } : to, part(x));
+        else put3(g, thing, between(from2, to, e));
+      }
+    };
+    wipe(CURVE_LIVE, TOP_LIVE);
+    each(plan.curves, CURVE_LIVE, drawCurve);
+    each(plan.inks, TOP_LIVE, drawInk);
+    if (plan.was) drawCompass(TOP_LIVE, plan.was, 1 - e);
+    if (plan.pen) drawCompass(TOP_LIVE, plan.now, ease(ms / 160), part(plan.pen));
+    each(plan.dots, TOP_LIVE, drawDot);
+    for (const { s, t, x } of plan.names) {
+      if (x && t) drawText(TOP_LIVE, t, t.c, t.a * ease((ms - mix(x.from, x.to, 0.6)) / 160));
+      else if (s && t && s.x === t.x && s.y === t.y) drawText(TOP_LIVE, t, blend(s.c, t.c, e), mix(s.a, t.a, e));
+      else {
+        if (s) drawText(TOP_LIVE, s, s.c, s.a * (1 - e));
+        if (t) drawText(TOP_LIVE, t, t.c, t.a * e);
+      }
+    }
+  }
+  function paintFinal() {
+    const g = FINAL, { c, w } = inkStyle(INK);
+    g.save();
+    g.transform(eye.ax, eye.ay, -eye.ay, eye.ax, eye.x, eye.y);
+    g.strokeStyle = rgb(c);
+    g.lineWidth = w / eye.s;
+    g.lineCap = "round";
+    g.stroke(new Path2D(finished().d));
+    g.restore();
+  }
+
   // src/card.js
   function drawCard() {
     $("card").hidden = !picked;
     if (!picked) return;
-    const line2 = lineOf(picked), copied = shown.strokes[picked.k]?.of !== void 0;
+    const line2 = lineOf(picked), copied2 = shown.strokes[picked.k]?.of !== void 0;
     const { title, why, kin } = picked.k !== void 0 ? aboutStroke(shown.strokes[picked.k]) : aboutObject(shown.objects[picked.id]);
     const source = line2 ? `<button class="src" data-go="${line2}">第 ${line2} 行　${esc(codeAt(line2))}</button>` : "";
     const chips = [...new Set(kin)].map((id) => `<button data-id="${id}">${esc(nameOf(id))}</button>`).join("");
-    const first = copied ? `<button data-k="${firstOf(picked.k)}">原来那一笔</button>` : "";
+    const first = copied2 ? `<button data-k="${firstOf(picked.k)}">原来那一笔</button>` : "";
     $("card").innerHTML = `<button class="x" aria-label="关闭">×</button><h2>${esc(title)}</h2>${source}<p>${esc(why)}</p><div class="kin">${chips}${first}</div>`;
   }
   function aboutObject(ob) {
@@ -4286,11 +5614,11 @@ onmessage = (e) => {
     return { title: `${kind2} ${ob.name}`, why: kin.length ? `由 ${kin.map(nameOf).join("、")} 作出` : "白纸上自带的点", kin };
   }
   function aboutStroke(s) {
-    const on = shown.objects[s.on], round = on.type === "circle";
-    const title = s.shape === "segment" ? `线段 ${s.ends.map(nameOf).join("")}` : s.shape === "arc" ? `弧，从 ${nameOf(s.ends[0])} 到 ${nameOf(s.ends[1])}` : `圆 ${on.name}`;
-    const where = round ? `在圆 ${on.name} 上，圆心是 ${nameOf(on.from[0])}` : `在直线 ${on.name} 上`;
+    const on2 = shown.objects[s.on], round = on2.type === "circle";
+    const title = s.shape === "segment" ? `线段 ${s.ends.map(nameOf).join("")}` : s.shape === "arc" ? `弧，从 ${nameOf(s.ends[0])} 到 ${nameOf(s.ends[1])}` : `圆 ${on2.name}`;
+    const where = round ? `在圆 ${on2.name} 上，圆心是 ${nameOf(on2.from[0])}` : `在直线 ${on2.name} 上`;
     const why = s.of !== void 0 ? `从这一笔${COPY[s.inner.fn]}过来的（第 ${s.line} 行的 ${s.inner.fn}），${where}` : where;
-    return { title, why, kin: [s.on, ...round ? [on.from[0]] : [], ...s.ends] };
+    return { title, why, kin: [s.on, ...round ? [on2.from[0]] : [], ...s.ends] };
   }
   function firstOf(k) {
     while (shown.strokes[k].of !== void 0) k = shown.strokes[k].of;
@@ -4311,29 +5639,32 @@ onmessage = (e) => {
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
   var speed = 1;
   var raf = 0;
-  var last = 0;
+  var last2 = 0;
   var spent = 0;
   function draw2() {
     stale();
+    again();
+  }
+  function again() {
     raf ||= requestAnimationFrame(tick);
   }
   function tick(t) {
     raf = 0;
     const f = frames[at];
     if (f && (progress < 1 || playing)) {
-      spent += last ? Math.min(t - last, 34) * speed : 0;
-      last = t;
+      spent += last2 ? Math.min(t - last2, 34) * speed : 0;
+      last2 = t;
       if (progress < 1) setProgress(Math.min(1, spent / f.dur));
       if (spent >= f.dur) {
         if (playing && at < frames.length - 1) return go(at + 1);
         stop();
       }
-    } else last = 0;
+    } else last2 = 0;
     render();
-    $("fit").hidden = !moved;
+    $("fit").hidden = $("whole").hidden = !moved;
     $("ref").classList.toggle("early", playing || progress < 1 || at < lastStep() || !ref && $("state").hidden);
     if (progress < 1 || playing) raf ||= requestAnimationFrame(tick);
-    else last = 0;
+    else last2 = 0;
   }
   function show() {
     const n = frames.length - 1, f = frames[at], code = f?.line ? codeAt(f.line) : "";
@@ -4356,17 +5687,18 @@ onmessage = (e) => {
     drawCard();
     keep2();
   }
-  var place2 = () => ({ id: doc.id, at: goal ?? (frames.length ? at : void 0), playing: playing || onward, speed });
+  var place3 = () => ({ id: doc.id, at: goal ?? (frames.length ? at : void 0), playing: playing || onward, speed, hand });
   function keep2() {
-    if (frames.length) here.set("kanon.place", JSON.stringify(place2()));
+    if (frames.length) here.set("kanon.place", JSON.stringify(place3()));
   }
   function setSpeed(v) {
     $("speed").value = v;
     speed = +$("speed").value || 1;
   }
-  function go(step, animate = true) {
+  function go(step2, animate = true) {
     if (!frames.length) return;
-    moveTo(step, animate && !calm.matches ? 0 : 1);
+    if (hand && step2 !== lastStep()) turnHand(false);
+    moveTo(step2, animate && !calm.matches ? 0 : 1);
     spent = 0;
     show();
     if (shown === now) reveal(frames[at].line);
@@ -4379,6 +5711,7 @@ onmessage = (e) => {
   function play() {
     if (playing) return stop();
     if (!frames.length) return;
+    turnHand(false);
     setPlaying(true);
     drawRun("暂停", ICON.pause);
     go(at === frames.length - 1 ? 0 : at + 1);
@@ -4404,16 +5737,16 @@ onmessage = (e) => {
     show();
   }
   function mountPlayer() {
-    const walk = (step, animate) => {
+    const walk2 = (step2, animate) => {
       stop();
-      go(step, animate);
+      go(step2, animate);
     };
-    $("prev").onclick = () => walk(at - 1);
-    $("next").onclick = () => walk(at + 1);
+    $("prev").onclick = () => walk2(at - 1);
+    $("next").onclick = () => walk2(at + 1);
     $("run").onclick = play;
-    $("bar").oninput = (e) => walk(+e.target.value, false);
+    $("bar").oninput = (e) => walk2(+e.target.value, false);
     $("fin").onclick = () => {
-      if (!frames[at].final) return walk(frames.length - 1);
+      if (!frames[at].final) return walk2(frames.length - 1);
       stop();
       setAux(!aux);
       refit();
@@ -4431,8 +5764,12 @@ onmessage = (e) => {
     };
     addEventListener("keydown", (e) => {
       if (e.target.matches("textarea,select,input") || e.metaKey || e.ctrlKey || document.querySelector("dialog[open],.app:not([data-page=studio])")) return;
-      if (e.key === "ArrowLeft") walk(at - 1);
-      else if (e.key === "ArrowRight") walk(at + 1);
+      if (hand) {
+        if (e.key === "Escape") cancel();
+        return;
+      }
+      if (e.key === "ArrowLeft") walk2(at - 1);
+      else if (e.key === "ArrowRight") walk2(at + 1);
       else if (e.key === "Escape") select(null);
     });
   }
@@ -4440,12 +5777,12 @@ onmessage = (e) => {
   // src/canvas/pick.js
   function pick(e) {
     const box2 = fig.getBoundingClientRect(), x = e.x - box2.left, y = e.y - box2.top;
-    const st = states(at, picked), n = shown.objects.length, seen = shown.objects.filter((ob) => st[ob.id]);
-    const dots = seen.filter((ob) => ob.type === "point"), curves = seen.filter((ob) => ob.type !== "point");
+    const st = states(at, picked), n = shown.objects.length, seen2 = shown.objects.filter((ob) => st[ob.id]);
+    const dots = seen2.filter((ob) => ob.type === "point"), curves = seen2.filter((ob) => ob.type !== "point");
     const inks = shown.strokes.map((s, k) => ({ s, k })).filter(({ k }) => st[n + k] || frames[at].final);
-    return nearest(dots.map((ob) => [{ id: ob.id }, toPoint(ob, x, y)]), 12) || nearest(inks.map(({ s, k }) => [{ k }, toInk(s, x, y)]), 8) || nearest(curves.map((ob) => [{ id: ob.id }, toCurve(ob, x, y)]), 8);
+    return nearest2(dots.map((ob) => [{ id: ob.id }, toPoint(ob, x, y)]), 12) || nearest2(inks.map(({ s, k }) => [{ k }, toInk(s, x, y)]), 8) || nearest2(curves.map((ob) => [{ id: ob.id }, toCurve(ob, x, y)]), 8);
   }
-  var nearest = (list2, reach2) => list2.reduce((best, [hit, d]) => d <= best[1] ? [hit, d] : best, [null, reach2])[0];
+  var nearest2 = (list2, reach2) => list2.reduce((best, [hit, d]) => d <= best[1] ? [hit, d] : best, [null, reach2])[0];
   var toPoint = (ob, x, y) => Math.hypot(x - sx(ob.x, ob.y), y - sy(ob.x, ob.y));
   function toCurve(ob, x, y) {
     if (ob.type === "circle") return Math.abs(toPoint(ob, x, y) - ob.r * eye.s);
@@ -4454,12 +5791,12 @@ onmessage = (e) => {
     return t < t0 || t > t1 ? Infinity : Math.abs(X * dy - Y * dx) / n;
   }
   function toInk(s, x, y) {
-    const on = shown.objects[s.on];
-    if (s.shape === "circle") return toCurve(on, x, y);
+    const on2 = shown.objects[s.on];
+    if (s.shape === "circle") return toCurve(on2, x, y);
     const [A, B] = s.ends.map((id) => shown.objects[id]), tip = Math.min(toPoint(A, x, y), toPoint(B, x, y));
     if (s.shape === "arc") {
-      const [from, sweep] = sweepOf(s), turn2 = eye.turn - Math.atan2(y - sy(on.x, on.y), x - sx(on.x, on.y));
-      return ((turn2 - from) % TAU + TAU) % TAU <= sweep ? toCurve(on, x, y) : tip;
+      const [from2, sweep] = sweepOf(s), turn2 = eye.turn - Math.atan2(y - sy(on2.x, on2.y), x - sx(on2.x, on2.y));
+      return ((turn2 - from2) % TAU + TAU) % TAU <= sweep ? toCurve(on2, x, y) : tip;
     }
     const ax = sx(A.x, A.y), ay = sy(A.x, A.y), dx = sx(B.x, B.y) - ax, dy = sy(B.x, B.y) - ay;
     const t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy);
@@ -4476,16 +5813,27 @@ onmessage = (e) => {
     touch.set(e.pointerId, e);
     gone = touch.size > 1 ? 99 : 0;
     grab = { x: e.clientX, y: e.clientY };
+    if (held) letGo();
+    else if (hand && touch.size === 1) press(e);
   }
   function move(e) {
-    const was = touch.get(e.pointerId);
-    if (!was) {
-      if (e.pointerType === "mouse") hover(e);
+    const was2 = touch.get(e.pointerId);
+    if (!was2) {
+      if (e.pointerType === "mouse") hover2(e);
       return;
     }
-    const dx = e.clientX - was.clientX, dy = e.clientY - was.clientY;
+    const dx = e.clientX - was2.clientX, dy = e.clientY - was2.clientY;
+    if (held) {
+      touch.set(e.pointerId, e);
+      slide(e);
+      return;
+    }
+    if (!cam) {
+      touch.set(e.pointerId, e);
+      return;
+    }
     gone += Math.hypot(dx, dy);
-    if (touch.size === 2) pinch(e, was, dx, dy);
+    if (touch.size === 2) pinch(e, was2, dx, dy);
     else if (gone > TAP) {
       pan(dx, dy);
       hold();
@@ -4493,24 +5841,32 @@ onmessage = (e) => {
     touch.set(e.pointerId, e);
     if (gone > TAP) draw2();
   }
-  function pinch(e, was, dx, dy) {
+  function pinch(e, was2, dx, dy) {
     const other = [...touch.entries()].find(([id]) => id !== e.pointerId)[1];
     const apart = (a) => Math.hypot(a.clientX - other.clientX, a.clientY - other.clientY);
-    if (apart(e) > 10) zoom(fromPointer({ clientX: (e.clientX + other.clientX) / 2, clientY: (e.clientY + other.clientY) / 2 }), apart(was) / apart(e));
+    if (apart(e) > 10) zoom(fromPointer({ clientX: (e.clientX + other.clientX) / 2, clientY: (e.clientY + other.clientY) / 2 }), apart(was2) / apart(e));
     pan(dx / 2, dy / 2);
   }
   function up(e) {
     touch.delete(e.pointerId);
-    if (gone <= TAP && e.type === "pointerup" && grab && frames.length) select(pick(grab));
+    if (held) {
+      if (e.type === "pointerup") release();
+      else letGo();
+    } else if (gone <= TAP && e.type === "pointerup" && grab && frames.length) {
+      if (hand) tapNothing(e);
+      else select(pick(grab));
+    }
     if (!touch.size) grab = null;
   }
   function wheel(e) {
     e.preventDefault();
+    if (!cam) return;
     zoom(fromPointer(e), Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 16e-4)));
     draw2();
   }
   var hovering = 0;
-  function hover(e) {
+  function hover2(e) {
+    if (hand) return hover(e);
     const p = { x: e.clientX, y: e.clientY };
     hovering ||= requestAnimationFrame(() => {
       hovering = 0;
@@ -4518,8 +5874,7 @@ onmessage = (e) => {
     });
   }
   function measure2() {
-    size.W = fig.clientWidth;
-    size.H = fig.clientHeight;
+    sizeUp();
     refit();
     stale();
     render();
@@ -4529,11 +5884,12 @@ onmessage = (e) => {
     fig.onpointermove = move;
     fig.onpointerup = fig.onpointercancel = up;
     fig.addEventListener("wheel", wheel, { passive: false });
-    $("fit").onclick = () => {
+    $("fit").onclick = $("whole").onclick = () => {
       follow();
-      refit();
+      refit(true);
       draw2();
     };
+    fig.onpointerleave = leave;
     new ResizeObserver(measure2).observe(fig);
   }
 
@@ -4573,17 +5929,17 @@ onmessage = (e) => {
       b.ariaPressed = b.dataset.kind === kind;
       b.disabled = !shown.strokes.length && b.dataset.kind !== "aux";
     }
-    const mine3 = ++latest, name = `${doc.title.replace(/[:/\\]/g, ".")}${SUFFIX[kind]}`, { W, H, text } = sheet();
-    tell2("正在生成…");
+    const mine4 = ++latest, name = `${doc.title.replace(/[:/\\]/g, ".")}${SUFFIX[kind]}`, { W, H, text } = sheet();
+    tell3("正在生成…");
     const svg = new Blob([text], { type: "image/svg+xml" }), svgUrl = URL.createObjectURL(svg);
     const png = await toPng(svgUrl, W, H), pngUrl = URL.createObjectURL(png);
-    if (mine3 !== latest) return drop([svgUrl, pngUrl]);
+    if (mine4 !== latest) return drop([svgUrl, pngUrl]);
     $("shot").src = pngUrl;
     $("png").href = pngUrl;
     $("png").download = `${name}.png`;
     $("svg").href = svgUrl;
     $("svg").download = `${name}.svg`;
-    tell2(`${W} × ${H} 像素。按钮没反应时，长按或右键上面的图保存`);
+    tell3(`${W} × ${H} 像素。按钮没反应时，长按或右键上面的图保存`);
     drop(urls);
     urls = [svgUrl, pngUrl];
     files = { svg, png };
@@ -4598,19 +5954,19 @@ onmessage = (e) => {
     return new Promise((ok) => c.toBlob(ok, "image/png"));
   }
   var drop = (list2) => list2.forEach((url) => URL.revokeObjectURL(url));
-  var tell2 = (text) => {
+  var tell3 = (text) => {
     $("told").textContent = text;
   };
-  var refresh = () => preview().catch(() => tell2("这张图没能生成出来，换一种样子试试"));
+  var refresh = () => preview().catch(() => tell3("这张图没能生成出来，换一种样子试试"));
   var saver = null;
   function save(e) {
     const { id } = e.currentTarget, data = files[id];
     if (!saver || !data) return;
     e.preventDefault();
-    saver.save({ filename: $(id).download, data }).then(() => tell2("已保存"), (x) => tell2(x?.code === "declined" ? "没有保存" : "没能保存，长按或右键上面的图保存"));
+    saver.save({ filename: $(id).download, data }).then(() => tell3("已保存"), (x) => tell3(x?.code === "declined" ? "没有保存" : "没能保存，长按或右键上面的图保存"));
   }
   async function copyText() {
-    tell2(await copy(src.value) ? "稿子已复制" : "没能复制，回到稿子里全选再复制");
+    tell3(await copy(src.value) ? "稿子已复制" : "没能复制，回到稿子里全选再复制");
   }
   function mountExport() {
     $("save").onclick = () => {
@@ -4652,13 +6008,13 @@ ${GUIDE}`, done: "已拷贝，和你的图一起发出去" },
     for (const a of $("pages").querySelectorAll("a")) if (a.hash === `#${page}`) a.ariaCurrent = "page";
     else a.removeAttribute("aria-current");
   }
-  var later2 = 0;
+  var later3 = 0;
   async function copyPage(main) {
     const { text, done: done2 } = COPIES[main.id], sent = main.querySelector(".sent"), ok = await copy(text);
-    clearTimeout(later2);
+    clearTimeout(later3);
     sent.classList.toggle("bad", !ok);
     sent.textContent = ok ? done2 : "没能拷贝，选中全文再复制";
-    later2 = setTimeout(() => {
+    later3 = setTimeout(() => {
       sent.textContent = "";
     }, 6e3);
   }
@@ -4705,15 +6061,16 @@ ${GUIDE}`, done: "已拷贝，和你的图一起发出去" },
   mountShelf();
   mountPages();
   mountLesson();
-  function start2(d) {
-    const last2 = d.id ? d : JSON.parse(here.get("kanon.place")) || {};
-    setSpeed(last2.speed || 1);
-    open(last2.id || firstId(), last2.text, last2.at, last2.playing);
+  mountHand();
+  function start3(d) {
+    const last3 = d.id ? d : JSON.parse(here.get("kanon.place")) || {};
+    setSpeed(last3.speed || 1);
+    open(last3.id || firstId(), last3.text, last3.at, last3.playing, last3.hand);
   }
-  var hot = window.claude?.hot;
-  hot?.snapshot?.(() => ({ ...place2(), text: src.value }));
-  if (hot?.ready) hot.ready(start2);
-  else start2(hot?.data ?? {});
+  var hot2 = window.claude?.hot;
+  hot2?.snapshot?.(() => ({ ...place3(), text: src.value }));
+  if (hot2?.ready) hot2.ready(start3);
+  else start3(hot2?.data ?? {});
 })();
 </script>
 </body>

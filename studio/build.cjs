@@ -48,7 +48,7 @@ const app = esbuild.buildSync({
 }).outputFiles[0].text;
 
 const parts = {
-  '/*@style*/': read('studio/src/style.css'),
+  '/*@style*/': read('studio/src/style.css') + read('studio/src/hand/hand.css'),
   '/*@checker*/': inScript(read('kanon/checker.js')),
   '/*@score*/': inScript(read('studio/score.js')),
   '/*@data*/': JSON.stringify({ LIB, EXAMPLES, SKILL, GUIDE }).replace(/</g, '\\u003c'),

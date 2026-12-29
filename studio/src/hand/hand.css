@@ -1,0 +1,63 @@
+/* 动手画。底下换成一句话和一排按钮，和原来的“看图、播放”两排一样高，换来换去画面不跳 */
+.app:not(.hand) :is(#whole,#lens,#beckon) { display:none }
+.hand :is(.tools,.play) { display:none }
+#hand { flex:none; container-type:inline-size; background:var(--raise); border-top:1px solid var(--hair); padding-bottom:10px }
+#strip { display:flex; align-items:center; gap:4px; min-height:54px; padding:4px 8px 4px 16px }
+#tell { flex:1; margin:0; line-height:1.35; text-wrap:balance }
+#tell span { display:inline-block }                    /* 一小句一块，只在标点后面换行 */
+#strip button { flex:none }
+#knobs { display:flex; margin-right:4px }
+:is(#undo,#watch) { display:grid; place-items:center; width:44px; min-height:44px; padding:0; background:none }
+#hand button { touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none }
+#hand svg { width:24px; height:24px; stroke-width:1.7 }
+#hand .d { fill:currentColor; stroke:none }
+#hand [aria-disabled=true] { opacity:.38 }
+#hand .next { outline:2.5px solid var(--red); outline-offset:-2px } /* 教程里接下来该按的 */
+
+/* 一排动作，放不下就横着滑，边上露出半个，看得出还有。要用按钮回答的时候，换成一排答案 */
+#acts,#picks { display:grid; grid-auto-flow:column; gap:4px; height:54px; padding:0 10px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none }
+#acts { grid-auto-columns:calc((100% - 24px)/6.5) }
+#picks { grid-auto-columns:minmax(calc((100% - 24px)/6.5),1fr) }
+@container (min-width:640px) {
+  #acts { grid-auto-columns:minmax(0,1fr) }
+  #picks { grid-auto-columns:minmax(44px,1fr) }
+}
+#acts button { display:grid; place-items:center; align-content:center; gap:1px; min-width:0; padding:3px 0; background:none; font-size:12px; line-height:1.25 }
+#acts [aria-pressed=true] { background:var(--green); color:var(--on); font-weight:650 }
+#picks button { min-width:0; padding:0 6px; font-size:17px; font-weight:650 }
+:is(#acts,#picks) :focus-visible { outline-offset:-2px } /* 往里画，不被这一排的边裁掉 */
+@media(hover:hover) {
+  #acts button:hover:not([aria-disabled=true],[aria-pressed=true]) { background:var(--tint2) }
+}
+
+/* 画面上：手指上方的放大镜，教程里该点的地方，拖动、放大过以后的“看全图” */
+#lens { position:absolute; left:0; top:0; z-index:4; width:116px; height:116px; border-radius:50%; outline:2px solid var(--red); box-shadow:0 0 0 5px var(--raise),0 6px 22px rgb(10 25 20/.35); pointer-events:none }
+.aiming #aside { opacity:.12 }                        /* 手指正在点，参考图先让开 */
+.hand #note { pointer-events:none }                   /* 提示条盖着的地方也能点 */
+#whole { position:absolute; right:14px; bottom:14px; z-index:2; background:var(--raise); box-shadow:var(--shade) }
+#beckon { position:absolute; left:-20px; top:-20px; width:40px; height:40px; border-radius:50%; pointer-events:none }
+#beckon::after { content:""; position:absolute; inset:0; border-radius:50%; border:3px solid var(--red); opacity:.75 }
+@media(prefers-reduced-motion:no-preference) {
+  #beckon::after { animation:beckon 1.3s ease-out infinite }
+}
+@keyframes beckon {
+  from { scale:.35; opacity:1 }
+  to { scale:1.35; opacity:0 }
+}
+
+/* 说明压成一行，像不像缩成角上的小标签，地方让给图 */
+.hand .paper { position:relative }
+.hand #say { height:58px; padding-top:6px }
+.hand #cnt { display:none }
+.hand #word { -webkit-line-clamp:1 }
+.hand #ref { position:absolute; z-index:1; left:12px; top:64px; min-height:0; padding:2px 12px; border:0; border-radius:99px; background:var(--tint); pointer-events:none }
+.hand #ref:not(:has(#rate b)),.hand #ref>:not(#rate) { display:none }
+.hand #rate b { font-size:17px }
+@media(max-width:760px) {
+  #hand { border:0; border-radius:22px 22px 0 0; box-shadow:0 -6px 24px light-dark(rgb(24 61 54/.08),rgb(0 0 0/.35)) }
+  .app.hand[data-view=paper] #todo { display:none }  /* 动手画不用照着写那一行 */
+  .hand[data-view=paper]:has(#lesson:not([hidden])) .top { display:none } /* 教程自己有说明，别再占一块 */
+}
+@media(max-height:480px) and (orientation:landscape) {
+  .hand #aside { top:64px }                            /* 手机横过来：让开换图的按钮 */
+}

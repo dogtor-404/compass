@@ -2,7 +2,7 @@
  * 还没开始画，参考图整张摆在中间；一步步画的时候，缩在角上当目标；画到最后一步，才淡淡垫在作图下面对照。
  * 参考图上的位置以像素为单位。放到画布上时先放大 ref.k 倍，再转 ref.a，最后移到 (ref.x, ref.y)。 */
 import { $ } from '../dom.js';
-import { ref, at } from '../state.js';
+import { ref, at, hand, shown } from '../state.js';
 import { lastStep } from '../timeline.js';
 import { bounds } from './geometry.js';
 import { cam, size, unit, toCanvas, toScreen } from './camera.js';
@@ -44,7 +44,7 @@ export function inked() { // 参考图上的边缘占了多大地方：取一千
 }
 
 export function overlay() { // 跟着镜头摆好
-  const view = $('under').parentNode.classList, first = !!ref && !at, last = !!ref?.k && !first && at >= lastStep();
+  const view = $('fig').parentNode.classList, first = !!ref && !at && !hand, last = !!ref?.k && !first && at >= lastStep() && (!hand || !!shown.strokes.length); // 动手画的时候，描了边才知道该垫在哪
   const from = ref && view.contains('target') && !first && !last && picture();
   view.toggle('target', first); view.toggle('laid', last); view.toggle('beside', !!ref?.beside);
   if (from) shrink(from);

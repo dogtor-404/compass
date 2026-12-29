@@ -204,6 +204,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .view { position:relative; flex:1; min-height:0 }
 #fig { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none }
 #fig:active { cursor:grabbing }
+#sheet { position:absolute; inset:0; overflow:clip }  /* 放大、滑过去的时候，图不盖到外面 */
 #pic,#pic canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 #pic.stale { opacity:.4 }
 #under { position:absolute; inset:0; overflow:hidden; pointer-events:none }

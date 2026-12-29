@@ -1,6 +1,6 @@
 /* 名字放哪里。先放正在用的；要求显示所有点时，再按作出来的先后放其余的，挤不下或者会盖住描边的先不写，放大或点中就会出现。 */
 import { $ } from '../dom.js';
-import { shown, frames, deep } from '../state.js';
+import { shown, frames, deep, hand } from '../state.js';
 import { TAU, mix, sweepOf, bounds, reach } from './geometry.js';
 import { size, eye, sx, sy } from './camera.js';
 import { theme, REST, USE, NOW, KIN } from './appearance.js';
@@ -17,13 +17,14 @@ function halfWidth(name) {
 /* 返回 Map：东西的编号 → { name, x, y, c 颜色, a 明暗 } */
 export function labels(st, i) {
   const out = new Map();
-  if ($('lab').ariaPressed !== 'true') return out;
-  const f = frames[i], room = makeRoom();
-  const put = (ob, must) => { // must：挤不下也要写
+  if ($('lab').ariaPressed !== 'true' && !hand) return out;
+  const f = frames[i], room = makeRoom(hand && shown.objects.filter((ob) => ob.type === 'point' && st[ob.id]));
+  const put = (ob, must, over) => { // must：挤不下也要写；over：可以盖住描边
     const s = st[ob.id], w = halfWidth(ob.name), box = ([x, y]) => [x - w, y - HALF, x + w, y + HALF];
     const near = spotsFor(ob).filter(([x, y]) => x > -40 && y > -20 && x < size.W + 40 && y < size.H + 20);
     if (!near.length) return;
-    const spot = near.find((q) => room.free(box(q)) && room.clear(box(q))) || (must ? near.find((q) => room.free(box(q))) || near[0] : null);
+    const free = near.filter((q) => room.free(box(q)));
+    const spot = free.find((q) => room.open(box(q)) && room.clear(box(q))) || (hand && free.find((q) => room.open(box(q)))) || free.find((q) => room.clear(box(q))) || (must || over ? free[0] : null) || (must ? near[0] : null);
     if (!spot) return;
     room.take(box(spot));
     const c = s === NOW ? theme.red : ob.type === 'point' ? theme.ink : theme.pencil;
@@ -33,7 +34,7 @@ export function labels(st, i) {
   const strong = shown.objects.filter((ob) => st[ob.id] >= USE && inside(ob));
   for (const ob of strong) if (ob.type === 'point') put(ob, !(st[ob.id] === NOW && shown.tick[ob.id] !== undefined)); // 一排刻度的名字挤不下就算了
   for (const ob of strong) if (ob.type !== 'point') put(ob, true);
-  for (const ob of shown.objects) if (ob.type === 'point' && st[ob.id] === REST && shown.own.has(ob.id)) put(ob, false);
+  for (const ob of shown.objects) if (ob.type === 'point' && st[ob.id] === REST && shown.own.has(ob.id)) put(ob, false, hand);
   return out;
 }
 
@@ -53,12 +54,14 @@ function spotsFor(ob) { // 可以放名字的几个位置，越靠前越好
   ];
 }
 
-/* 地方占了没有。free：不压着别的名字；clear：不盖住描边；take：占下来。方框是 [左, 上, 右, 下] */
-function makeRoom() {
+/* 地方占了没有。free：不压着别的名字；clear：不盖住描边；open：不盖住别的点；take：占下来。方框是 [左, 上, 右, 下] */
+function makeRoom(dots) { // dots：动手画时要点的那些点
   const ink = covered(), taken = new Map();        // 按 40 像素的格子记下占用，只和邻近的比
+  const spots = dots && dots.map((p) => [sx(p.x, p.y), sy(p.x, p.y)]);
   const cells = (b) => cellsIn(b, 40), hit = (b, c) => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1];
   return {
     free: (b) => !cells(b).some((key) => taken.get(key)?.some((c) => hit(b, c))),
+    open: ([x0, y0, x1, y1]) => !spots || !spots.some(([x, y]) => x > x0 - 2 && x < x1 + 2 && y > y0 && y < y1),
     clear: ([x0, y0, x1, y1]) => !cellsIn([x0 + 3, y0 + 3, x1 - 3, y1 - 3], 8).some((key) => ink.has(key)), // 字的四周留了空，往里收 3 像素再比
     take: (b) => cells(b).forEach((key) => { if (taken.has(key)) taken.get(key).push(b); else taken.set(key, [b]); }),
   };

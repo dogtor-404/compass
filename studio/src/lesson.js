@@ -4,16 +4,18 @@
  * 名字随用户起，只看作出来的东西对不对。 */
 import { $, src, store, narrow } from './dom.js';
 import { Kanon, LIB, LESSON } from './data.js';
-import { doc, now, shown, moveTo } from './state.js';
+import { doc, now, shown, hand, moveTo } from './state.js';
 import { lastStep } from './timeline.js';
 import { go, play } from './player.js';
 import { turnTo } from './screen.js';
 import { insert } from './keys.js';
 import { open, lastId, showShelf } from './shelf.js';
+import { drawPanel } from './hand/hand.js';
+import { near } from './hand/aim.js';
 
 const ALL = 5;                                     // 一共几步：两个圆、交点、两段弧
 let done = 0;                                      // 写好了几步
-let task = { code: '' };                           // 现在要做的：title、help，code 要写的那一行，line 要换掉的是第几行
+let task = { code: '' };                           // 现在要做的：title、help，code 要写的那一行，line 要换掉的是第几行，tap 动手画时怎么做
 
 /* ── 看稿子写到哪了 ── */
 function result() { // 有写错的行，就只看它前面的
@@ -33,19 +35,26 @@ function survey(r) {
   const free = (letters) => [...letters].find((c) => !(c in r.names)) ?? '_';
   const a = as[0] ? name(as[0]) : free('abcdefgh'), b = bs[0] ? name(bs[0]) : free('bacdefgh');
   const C = tops[0] ? name(tops[0]) : free('CEFGHAB'), D = lows[0] ? name(lows[0]) : free('DEFGHAB');
-  const steps = [
-    [as[0], `${a} = circle(P, Q)`, '针扎在 <b>P</b>，笔尖落在 <b>Q</b>，画一个圆', `照着稿子里的灰字写。${a} 是圆的名字，括号里先写圆心，再写圆经过的点。`],
-    [bs[0], `${b} = circle(Q, P)`, '针扎在 <b>Q</b>，笔尖落在 <b>P</b>，再画一个圆', '另起一行写。两个圆一样大，各自穿过对方的圆心。'],
-    [tops[0] && lows[0], `${tops[0] ? '_' : C}, ${lows[0] ? '_' : D} = meet(${a}, ${b})`, '两个圆相交，给两个交点起名字', `交点一次写全：${C} 是上面那个，${D} 是下面那个。`],
-    [right, `stroke arc(${a}, ${D}, ${C})`, `沿圆 <b>${a}</b> 描右边的弧，从 <b>${D}</b> 到 <b>${C}</b>`, '圆只是辅助线，描过的才留在成品上。弧都按逆时针走。'],
-    [left, `stroke arc(${b}, ${C}, ${D})`, `沿圆 <b>${b}</b> 描左边的弧，从 <b>${C}</b> 到 <b>${D}</b>`, '还是逆时针走，经过 P，和右边那段合上。'],
+  const P = { x: 0, y: 0 }, Q = { x: 1, y: 0 }, up = { x: 0.5, y: Math.sqrt(3) / 2 }, low = { x: 0.5, y: -up.y }, right1 = { x: Math.cos(0.45), y: Math.sin(0.45) }, left1 = { x: 1 - right1.x, y: right1.y };
+  const steps = [ // 做好没有；要写的那一行；标题；打字时的说明；动手画时的：选哪个动作、依次点哪里、说明
+    [as[0], `${a} = circle(P, Q)`, '针扎在 <b>P</b>，笔尖落在 <b>Q</b>，画一个圆', `照着稿子里的灰字写。${a} 是圆的名字，括号里先写圆心，再写圆经过的点。`,
+      { act: 'circle', at: [P, P, Q], help: '点下面的“圆”，圆心点 P，半径点 P 和 Q。' }],
+    [bs[0], `${b} = circle(Q, P)`, '针扎在 <b>Q</b>，笔尖落在 <b>P</b>，再画一个圆', '另起一行写。两个圆一样大，各自穿过对方的圆心。',
+      { act: 'circle', at: [Q, P, Q], help: '再来一个，圆心点 Q，半径还是 P 到 Q。两个圆一样大，各自穿过对方的圆心。' }],
+    [tops[0] && lows[0], `${tops[0] ? '_' : C}, ${lows[0] ? '_' : D} = meet(${a}, ${b})`, '两个圆相交，给两个交点起名字', `交点一次写全：${C} 是上面那个，${D} 是下面那个。`,
+      { act: 'cross', at: [tops[0] ? low : up], help: tops[0] || lows[0] ? '还有另一头那个交点。' : '点“交点”，再点两个圆交叉的地方，上面一个，下面一个。' }],
+    [right, `stroke arc(${a}, ${D}, ${C})`, `沿圆 <b>${a}</b> 描右边的弧，从 <b>${D}</b> 到 <b>${C}</b>`, '圆只是辅助线，描过的才留在成品上。弧都按逆时针走。',
+      { act: 'ink', at: [right1], help: '点“描边”，再点右边这段弧。圆只是辅助线，描过的才留在成品上。' }],
+    [left, `stroke arc(${b}, ${C}, ${D})`, `沿圆 <b>${b}</b> 描左边的弧，从 <b>${C}</b> 到 <b>${D}</b>`, '还是逆时针走，经过 P，和右边那段合上。',
+      { act: 'ink', at: [left1], help: '再点左边这段弧，和右边那段合上。' }],
   ];
   const next = steps.find(([ok]) => !ok), count = steps.filter(([ok]) => ok).length;
   const wrong = r.strokes.find((s) => !isRight(s) && !isLeft(s));
   if (wrong) return { count: Math.min(count, ALL - 1), ...amiss(wrong, next, on(as, wrong.on) ? steps[3] : steps[4], arc(wrong, [...as, ...bs], tips, tips)) };
-  return next ? { count, code: next[1], title: next[2], help: next[3] } : { count, code: '' };
+  return next ? { count, code: next[1], title: next[2], help: next[3], tap: next[4] } : { count, code: '' };
 }
 function amiss({ shape, line }, next, [ok, code], turned) { // 描错了一笔。turned：两头对，方向反了
+  if (hand) return { line, code: '', title: '这一笔不在鱼膘上', tap: { help: '成品只要中间两段弧。再点它一下就擦掉，或者点右下角的撤销。' } };
   if (!next || ok) return { line, code: '', title: '多描了一笔', help: `第 ${line} 行用不着，删掉它就好。` };
   if (turned) return { line, code, title: '描到外面那一大段了', help: `弧都按逆时针走，把第 ${line} 行的两个点换个次序。` };
   return { line, code, title: shape === 'circle' ? '整个圆都描上了' : '这一笔描错了地方', help: `成品只要中间这一段，第 ${line} 行改成这样。` };
@@ -97,7 +106,7 @@ const never = () => !!store.get('kanon.nolesson');  // 点过“下次不展示�
 export const firstId = () => (never() ? lastId() : LESSON.id); // 打开网页先看哪一份
 function toggleNever() { store.set('kanon.nolesson', never() ? null : '1'); draw(); }
 
-const BUTTONS = { never: toggleNever, skip: () => open(lastId()), mine, write, shelf: showShelf, again: () => $('reset').click() };
+const BUTTONS = { never: toggleNever, skip: () => open(lastId()), mine, write, shelf: showShelf, blank: () => open('blank'), again: () => $('reset').click() };
 function draw() {
   const over = done === ALL, row = (html) => `<div class="row">${html}</div>`;
   $('nth').textContent = over ? '教程：画一个鱼膘形' : `教程 ${done + 1} / ${ALL}　画一个鱼膘形`;
@@ -105,8 +114,8 @@ function draw() {
   $('lesson').querySelector('[data-do=never]').ariaPressed = never();
   $('task').innerHTML = over
     ? '<h2>鱼膘形画好了</h2><p>按播放键从头看一遍。点图上任何一笔，能看到它是哪一行画的。</p>'
-    : `<h2>${task.title}</h2><p>${task.help}</p>`;
-  $('todo').innerHTML = over ? '<button data-do="shelf" class="main">挑一张图</button><button data-do="again">再写一遍</button>'
+    : `<h2>${task.title}</h2><p>${hand ? task.tap.help : task.help}</p>`;
+  $('todo').innerHTML = over ? `<button data-do="shelf" class="main">挑一张图</button><button data-do="blank">自己画一张</button><button data-do="again">再来一遍</button>`
     : task.code ? `<code>${task.code}</code><button data-do="mine">我来写</button><button data-do="write">替我写</button>` : '';
 }
 
@@ -114,6 +123,19 @@ export function openLesson() { // 换了稿子：是教程就摆出来
   $('lesson').hidden = doc !== LESSON;
   if (doc === LESSON) { task = survey(result()); done = task.count; draw(); }
   hint();
+}
+export function redrawLesson() { if (doc === LESSON) { task = survey(result()); draw(); drawPanel(); } } // 换成动手画，或者换回来
+export function nextTap(act, said) { // 动手画时接下来该点哪里。act：现在选了哪个动作；said：已经点了哪几个。返回 { act 换成哪个动作, undo 该退一步, rest 图上还差哪几处 }
+  if (doc !== LESSON || done === ALL || !now || !task.tap) return null;
+  if (!task.tap.act) return { undo: true };
+  if (act !== task.tap.act) return { act: task.tap.act };
+  const rest = [...task.tap.at];                   // 第一个要点对，后面的先点哪个都行
+  for (const [i, p] of said.entries()) {
+    const k = rest.findIndex((q, j) => near(p, q) && (i || !j));
+    if (k < 0) return { undo: true };
+    rest.splice(k, 1);
+  }
+  return { rest };
 }
 export function coach() { // 验算完了：多写好一步，就把这一步画出来看
   if (doc !== LESSON) return;
