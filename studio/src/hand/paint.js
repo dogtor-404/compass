@@ -2,7 +2,7 @@
  * 蓝的是能点的，红的是正在点的。 */
 import { $ } from '../dom.js';
 import { shown, hand, at, progress } from '../state.js';
-import { size, eye, sx, sy } from '../canvas/camera.js';
+import { size, eye, sx, sy, across } from '../canvas/camera.js';
 import { theme, rgb } from '../canvas/appearance.js';
 import { CURVE, CURVE_LIVE, TOP, TOP_LIVE, HAND, wipe } from '../canvas/layers.js';
 import { TAU, pieces, markOf, pieceMark } from './aim.js';
@@ -23,12 +23,7 @@ function trace(m) { // 把一个形状描成路径，见 acts.js 的 preview
   const g = HAND;
   g.beginPath();
   if (m.shape === 'segment') { g.moveTo(sx(m.a.x, m.a.y), sy(m.a.x, m.a.y)); g.lineTo(sx(m.b.x, m.b.y), sy(m.b.x, m.b.y)); return; }
-  if (m.shape === 'line') { // 两头一直画到画面外
-    const u = m.dx * eye.ax + m.dy * eye.ay, v = m.dx * eye.ay - m.dy * eye.ax, n = Math.hypot(u, v), x = sx(m.x, m.y), y = sy(m.x, m.y);
-    const mid = ((size.W / 2 - x) * u + (size.H / 2 - y) * v) / n, far = size.W + size.H;
-    for (const t of [mid - far, mid + far]) g.lineTo(x + (u / n) * t, y + (v / n) * t);
-    return;
-  }
+  if (m.shape === 'line') { for (const t of across(m)) { const p = [m.x + t * m.dx, m.y + t * m.dy]; g.lineTo(sx(...p), sy(...p)); } return; }
   const from = eye.turn - (m.from ?? 0), sweep = m.sweep ?? TAU;
   g.arc(sx(m.x, m.y), sy(m.x, m.y), m.r * eye.s, from, from - sweep, true);
   if (sweep >= TAU) g.closePath();
@@ -45,10 +40,10 @@ function ring(x, y, r, c, w, a, fill) {
 }
 const spot = (p) => [sx(p.x, p.y), sy(p.x, p.y)];
 
-/* ── 能点的 ── 单独的交点画成小圈，一点就中。挤在一起的只画小点，点了会先放大，见 finger.js 的 closer */
-const ROOM = 17, DOT = 7;                          // 小圈旁边至少空出这么多像素；小点挤到这么近就省掉几个
+/* ── 能点的 ── 交点都画成小圈，旁边挤就画小一点，点了会先放大，见 finger.js 的 closer。圈都画不下的只画小点 */
+const ROOM = 17, SMALL = 9, DOT = 7;               // 隔开这么多像素的画成大圈、小圈；小点挤到这么近就省掉几个
 let memo = {};
-function spots(s) { // [{ p, x, y, tight }]，镜头不动就不用重新摆
+function spots(s) { // [{ p, x, y, tight 挤不挤, packed 圈都画不下 }]，镜头不动就不用重新摆
   const key = [eye.x, eye.y, eye.s, size.W, size.H].join();
   if (memo.s !== s || memo.key !== key) memo = { s, key, list: lay(s) };
   return memo.list;
@@ -61,7 +56,7 @@ function lay({ points, crosses }) {
     for (let i = cell(q.x) - 1; i <= cell(q.x) + 1; i++) for (let j = cell(q.y) - 1; j <= cell(q.y) + 1; j++) if (cells.get(key(i, j))?.some((o) => o !== q && ok(o) && Math.hypot(o.x - q.x, o.y - q.y) < far)) return true;
     return false;
   };
-  for (const q of list) q.tight = close(q, ROOM, () => true);
+  for (const q of list) { q.tight = close(q, ROOM, () => true); q.packed = q.tight && close(q, SMALL, () => true); }
   return list.filter((q) => { q.kept = q.p.name || !q.tight || !close(q, DOT, (o) => o.kept || o.p.name); return q.kept; });
 }
 const coming = (p) => { // 正在画的这一笔带出来的，画完才露面
@@ -70,16 +65,16 @@ const coming = (p) => { // 正在画的这一笔带出来的，画完才露面
   return p.name ? now(p) : p.pairs.every(({ a, b }) => now(a) || now(b));
 };
 function paintTargets(tap, { s }) { // tap：图上能点什么，见 acts.js 的 ask
-  const lines = s.curves.filter((c) => c.type === 'line');
-  if (tap === 'line') for (const l of lines) stroke(markOf(l), theme.pencil, 13, 0.16);
-  if (tap === 'piece') for (const c of s.curves) for (const q of pieces(s, c)) if (q.a && !q.a.name && !coming(q.a)) ring(...spot(q.a), 3.2, theme.pencil, 1.5, 0.9, theme.paper);
-  if (tap !== 'point' && tap !== 'cross') return;
-  for (const l of lines) stroke(markOf(l), theme.pencil, 1, 0.3, [2, 5]); // 直线没有头，画出去给人看，那边的交点才有着落
-  for (const { p, x, y, tight } of spots(s)) {
+  if (tap === 'line') for (const c of s.curves) if (c.type === 'line') stroke(markOf(c), theme.pencil, 13, 0.16);
+  if (!/^(point|cross|piece)$/.test(tap)) return;
+  const big = tap === 'piece' ? 3 : 4.5;           // 描边点的是线，小圈只说明从哪里断开，都画小的
+  if (asked.look) return asked.look.forEach((p) => ring(...spot(p), 9.5, theme.pencil, 1.7, 1));
+  for (const { p, x, y, tight, packed } of spots(s)) {
     if (coming(p)) continue;
-    if (p.name) { if (tap === 'point') ring(x, y, tight ? 5.5 : 9.5, theme.pencil, 1.7, 0.75); } else if (tight) ring(x, y, 1.9, null, 0, 1, theme.pencil); else ring(x, y, 4.5, theme.pencil, 1.7, 1, theme.paper);
+    if (p.name) { if (tap === 'point') ring(x, y, tight ? 5.5 : 9.5, theme.pencil, 1.7, 0.75); } else if (packed) ring(x, y, 1.9, null, 0, 1, theme.pencil); else ring(x, y, tight ? 3 : big, theme.pencil, 1.6, 1, theme.paper);
   }
 }
+export const rings = () => spots(facts().s).filter(({ p, packed }) => !p.name && !packed); // 名字要让开的小圈，见 labels.js
 
 /* ── 正在点的 ── */
 function paintDoing(h) {

@@ -68,8 +68,8 @@ export function along(c, p) { // 在圆上是角度 [0, 2π)，在直线上是�
   if (c.type === 'circle') return (Math.atan2(p.y - c.y, p.x - c.x) + TAU) % TAU;
   return ((p.x - c.x) * c.dx + (p.y - c.y) * c.dy) / Math.hypot(c.dx, c.dy);
 }
-/* 从哪里断开：直线上有名字的点；圆上要有别的线穿过、或者是描边的头，免得 P、Q 把整段弧切碎。
- * 凑不够两头时，还没取的交点也算上。返回 { on, a, b, from, to }：从 a 描到 b；整个圆没有 a、b */
+/* 交叉的地方都断开，起没起过名字都算；描边的头、直线上有名字的点也断开。直线最靠外的交点以外没有头，不算一段。
+ * 返回 { on, a, b, from, to }：从 a 描到 b；整个圆没有 a、b */
 export function pieces(s, c) {
   if (!s.cut.has(c)) s.cut.set(c, cutUp(s, c));
   return s.cut.get(c);
@@ -77,8 +77,7 @@ export function pieces(s, c) {
 function cutUp({ r, points, curves, crosses }, c) {
   const ends = new Set(r.strokes.filter((k) => same(r.objects[k.on], c)).flatMap((k) => k.ends));
   const mine = points.filter((p) => on(p, c) && (c.type === 'line' || ends.has(p.id) || curves.some((o) => o !== c && on(p, o))));
-  const cuts = mine.length > 1 ? mine : [...mine, ...crosses.filter((p) => p.pairs.some((q) => q.a === c || q.b === c))];
-  const list = cuts.map((p) => ({ p, t: along(c, p) })).sort((u, v) => u.t - v.t);
+  const list = [...mine, ...crosses.filter((p) => p.pairs.some((q) => q.a === c || q.b === c))].map((p) => ({ p, t: along(c, p) })).sort((u, v) => u.t - v.t);
   if (c.type === 'line') return list.slice(1).map((v, i) => ({ on: c, a: list[i].p, b: v.p, from: list[i].t, to: v.t }));
   if (list.length < 2) return [{ on: c, from: 0, to: TAU }];
   return list.map((u, i) => { const v = list[(i + 1) % list.length]; return { on: c, a: u.p, b: v.p, from: u.t, to: v.t > u.t ? v.t : v.t + TAU }; });

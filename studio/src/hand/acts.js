@@ -6,13 +6,14 @@
  *   blocked(s)  还不能用的话，说为什么
  *   ask(h)      下一个问题，问完了返回空的：{ text, tap, keys, side, go, why }
  *               tap   图上能点什么：point 点和交叉的地方，cross 还没起名字的交叉，line 直线，piece 一段，unit 描好的一笔
+ *               look  只能点这几个，凑近了让用户点
  *               keys  下面给几个按钮：{ it 按了就答什么（一组就是一下答几个）, label }；side 是话旁边的小按钮
  *               go    能点好几样，按这个按钮才算完；一开始替用户选好 choose(h)，spread(h, u) 是一笔连同它搬过去的样子
  *               why(it) 这个不能选的话，说为什么
  *   refuse(h)   答完了但不用写，说为什么
  *   preview(h)  画出来会是什么样：{ shape: circle、arc、segment、line、dot … }
  *   write(t, h) 写进稿子，t 是 draft.js 的 pen */
-import { gap, near, on, same, lineOf, pieces, covers, flipBy, turnBy, turns, drawn } from './aim.js';
+import { gap, near, on, same, lineOf, pieces, pieceMark, covers, flipBy, turnBy, turns, drawn } from './aim.js';
 
 const icon = (inside) => `<svg viewBox="0 0 24 24" aria-hidden="true">${inside}</svg>`;
 const dot = (x, y, r = 2.1) => `<circle class="d" cx="${x}" cy="${y}" r="${r}"/>`;
@@ -52,8 +53,9 @@ const spread = (h, u) => [...u.marks, ...copies(moving(h), u.marks, inked(h))];
 const carry = (h, go) => ({ text: '红的会画出来，不想要的点掉', tap: 'unit', go, why: (u) => (pickUnits(h).includes(u) ? '' : '这一笔搬过去还在原处，不用搬') });
 
 /* 描边。said 里一样是一条线上的几段 { c, chosen, all }：chosen 是段号，all 是整个圆都要。顺着滑过好几条线，就有好几样。
+ * 滑的两头分不清停在哪个交点的，said 是 { loose, cut } 和接着点的交点，见 trace.js 的 unsure。
  * 都是描好的，就擦掉；有还没描的，就只描不擦。和前后描好的连成一片时合成一笔 */
-const inkOver = (h) => h.said.map((x) => over(h, x));
+const inkOver = (h) => { const [x, ...ends] = h.said; return (x?.cut ? x.cut(ends) : h.said).map((o) => over(h, o)); };
 function over({ s, units }, { c, chosen, all }) { // 这条线上原来描了哪些：mine 是能改的几笔，kept 是块里的
   const list = pieces(s, c), rows = s.r.strokes.map((k, i) => ({ line: k.line, on: covers(s, i, list) })).filter((x) => x.on.length);
   const single = (x) => units.some((u) => u.kind === 'stroke' && u.from === x.line), mine = rows.filter(single);
@@ -112,9 +114,18 @@ export const ACTS = {
   ink: {
     name: '描边', icon: icon('<circle cx="12" cy="12" r="8.500" opacity=".4"/><path d="M12 3.500A8.500 8.500 0 0 1 20.500 12" stroke-width="3.800"/>'),
     blocked: (s) => (s.curves.length ? '' : '先画出直线或圆，才有得描'),
-    ask: ({ said: [run], last }) => (run ? null : { text: '要留下哪一段？顺着线滑，能连着描', tap: 'piece', side: last && { it: { c: last, all: true }, label: '整个圆' } }),
-    refuse: (h) => { const all = inkOver(h); return all.every((o) => o.stuck || o.erase) && all.some((o) => o.stuck) && '这一段是搬过来的，要改先撤销那一步'; },
-    erases: (h) => inkOver(h).every((o) => o.erase), preview: () => [], write: writeInk,
+    ask({ said: [run, ...ends], last }) {
+      if (!run) return { text: last ? '还要留下哪一段？' : '要留下哪一段？点两个交点之间，或者顺着滑', tap: 'piece', side: last && { it: { c: last, all: true }, label: '整个圆' } }; // 旁边有按钮就少说一句，免得挤成三行
+      const q = run.loose?.[ends.length];
+      return q ? { text: q.first ? '从哪个交点开始描？' : '描到哪个交点为止？', tap: 'point', look: q.at } : null;
+    },
+    refuse(h) {
+      const all = inkOver(h);
+      if (!all.length) return '两头是同一个点，换一个';
+      return all.every((o) => o.stuck || o.erase) && all.some((o) => o.stuck) && '这一段是搬过来的，要改先撤销那一步';
+    },
+    preview: (h) => (h.said[0]?.cut ? inkOver(h).flatMap(({ chosen, list }) => [...chosen].map((i) => pieceMark(list[i]))) : []),
+    erases: (h) => inkOver(h).every((o) => o.erase), write: writeInk,
   },
   perp: {
     name: '垂线', icon: icon('<path d="M3.500 19.500H20.500M12 19.500V4M12 14.500H17V19.500"/>'),

@@ -18,7 +18,7 @@ import { redrawLesson, nextTap } from '../lesson.js';
 import { ACTS, ICONS } from './acts.js';
 import { survey, spotAt, same, near, shapeOf, pieces } from './aim.js';
 import { pen, read, isInk, dropLast } from './draft.js';
-import { letGo, lookAgain } from './finger.js';
+import { letGo, lookAgain, closeUp } from './finger.js';
 
 let tool = '';                                     // 选了哪个动作，画完一笔还选着，接着问下一笔
 let said = [], trail = [];                         // 已经答了什么；每次答之前的 said，退一步用
@@ -57,8 +57,9 @@ export function answer(it) { // it：点中的点、线、一段、描好的一�
   if (!next) return write();
   trail.push(was);
   if (next.go) chosen = new Set(act().choose(facts())); // 先替用户挑好要搬哪几笔
-  say('');
+  goOn();
 }
+function goOn() { say(''); if (asked?.look) closeUp(asked.look); }
 function press(i) { // 按了下面的按钮
   const { label, it } = asked.keys[i], mine = tool;
   if (now) answer(it); else later(() => { const same = tool === mine && asked?.keys?.find((k) => k.label === label); if (same) answer(same.it); });
@@ -125,7 +126,7 @@ function renew(list) { // 找不到返回 null
 
 function undo() { // 问到一半的先退一步；然后一笔一笔退回去
   letGo(); zoomOut(); waiting.length = 0; last = null;
-  if (trail.length) { said = trail.pop(); chosen = null; return say(''); }
+  if (trail.length) { said = trail.pop(); chosen = null; return goOn(); }
   const text = past.pop()?.text ?? (doc.mine ? dropLast(src.value) : null);
   if (text !== null) { hope = null; put(text); }
   say('');

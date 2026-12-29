@@ -1,7 +1,7 @@
 /* 一笔一笔怎么画：直线、圆、描边、点和名字。g 是画在哪一层，st 是样子，q 是画出几成。 */
-import { shown } from '../state.js';
+import { shown, hand } from '../state.js';
 import { TAU, mix, sweepOf, reach } from './geometry.js';
-import { eye, sx, sy } from './camera.js';
+import { eye, sx, sy, across } from './camera.js';
 import { theme, rgb } from './appearance.js';
 
 function setPen(g, st) { g.globalAlpha = st.a; g.strokeStyle = rgb(st.c); g.lineWidth = st.w; }
@@ -24,8 +24,8 @@ export function drawCurve(g, ob, st, q = 1) { // 辅助的直线和圆
   setPen(g, st);
   if (ob.type === 'circle') circle(g, ob, q); else line(g, ob, q);
 }
-function line(g, ob, q) { // 尺子从一头推到另一头
-  const [t0, t1] = reach(ob), to = mix(t0, t1, q), at = (t) => [ob.x + t * ob.dx, ob.y + t * ob.dy];
+function line(g, ob, q) { // 尺子从一头推到另一头。动手画的时候一直画到画面外，和哪些线交叉才看得见
+  const [t0, t1] = hand ? across(ob) : reach(ob), to = mix(t0, t1, q), at = (t) => [ob.x + t * ob.dx, ob.y + t * ob.dy];
   g.beginPath(); g.moveTo(sx(...at(t0)), sy(...at(t0))); g.lineTo(sx(...at(to)), sy(...at(to))); g.stroke();
 }
 

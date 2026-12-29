@@ -5,6 +5,7 @@ import { TAU, mix, sweepOf, bounds, reach } from './geometry.js';
 import { size, eye, sx, sy } from './camera.js';
 import { theme, REST, USE, NOW, KIN } from './appearance.js';
 import { TOP } from './layers.js';
+import { rings } from '../hand/paint.js';
 
 const HALF = 9;                                    // 名字的一半高
 const widths = new Map();                          // 名字的一半宽，量过就记着，换了字体再量
@@ -55,13 +56,13 @@ function spotsFor(ob) { // 可以放名字的几个位置，越靠前越好
 }
 
 /* 地方占了没有。free：不压着别的名字；clear：不盖住描边；open：不盖住别的点；take：占下来。方框是 [左, 上, 右, 下] */
-function makeRoom(dots) { // dots：动手画时要点的那些点
+function makeRoom(dots) { // dots：动手画时要点的那些点，还没起名字的交点也要让开
   const ink = covered(), taken = new Map();        // 按 40 像素的格子记下占用，只和邻近的比
-  const spots = dots && dots.map((p) => [sx(p.x, p.y), sy(p.x, p.y)]);
+  const spots = dots && [...dots.map((p) => [sx(p.x, p.y), sy(p.x, p.y), 2, 0]), ...rings().map(({ x, y }) => [x, y, 5, 1])];
   const cells = (b) => cellsIn(b, 40), hit = (b, c) => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1];
   return {
     free: (b) => !cells(b).some((key) => taken.get(key)?.some((c) => hit(b, c))),
-    open: ([x0, y0, x1, y1]) => !spots || !spots.some(([x, y]) => x > x0 - 2 && x < x1 + 2 && y > y0 && y < y1),
+    open: ([x0, y0, x1, y1]) => !spots || !spots.some(([x, y, w, h]) => x > x0 - w && x < x1 + w && y > y0 - h && y < y1 + h),
     clear: ([x0, y0, x1, y1]) => !cellsIn([x0 + 3, y0 + 3, x1 - 3, y1 - 3], 8).some((key) => ink.has(key)), // 字的四周留了空，往里收 3 像素再比
     take: (b) => cells(b).forEach((key) => { if (taken.has(key)) taken.get(key).push(b); else taken.set(key, [b]); }),
   };

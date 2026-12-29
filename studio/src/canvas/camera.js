@@ -38,6 +38,12 @@ export function look() {
 export const sx = (x, y) => eye.x + x * eye.ax + y * eye.ay;
 export const sy = (x, y) => eye.y + x * eye.ay - y * eye.ax;
 
+export function across(l) { // 直线 l 横穿整个画面，要从哪里画到哪里，两头都在画面外。返回的 [t0, t1] 和 geometry.js 的 reach 一样
+  const u = l.dx * eye.ax + l.dy * eye.ay, v = l.dx * eye.ay - l.dy * eye.ax, n = Math.hypot(u, v);
+  const mid = ((size.W / 2 - sx(l.x, l.y)) * u + (size.H / 2 - sy(l.x, l.y)) * v) / n, far = Math.hypot(size.W, size.H) / 2 + 9;
+  return [(mid - far) / n, (mid + far) / n];
+}
+
 /* 动手画时要点的挤在一起：凑近一点看，点完自己退回原来的样子。p：屏幕上哪里；k：一像素缩成原来的几成 */
 let back = null;                                   // 凑近之前的镜头，和那时候 moved 是什么
 export const canPeek = () => !!cam && eye.s < 2e4; // 已经放得够大了，再放也分不开

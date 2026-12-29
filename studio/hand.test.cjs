@@ -178,7 +178,8 @@ test('描边：挨着的合成一笔，再点擦掉，中间擦掉分成两笔�
   assert.strictEqual(b.ask('ink').side.label, '整个圆'); b.do('ink', '整个圆'); assert.deepStrictEqual(strokes(b), ['stroke a']); b.do('ink', Q); assert.deepStrictEqual(strokes(b), ['stroke arc(a, A, B)']);
 });
 /* 手指沿着 marks 这几笔一路滑过去。一个单位 px 像素；off：整体偏这么多像素，方向随便；sway：慢慢地晃；每隔 every 像素报一次位置 */
-function slide(s, marks, px, { off = 0, sway = 0, every = 6, rnd = Math.random } = {}) {
+const slide = (s, marks, px, how) => trace.traced(glide(s, marks, px, how), s, px);
+function glide(s, marks, px, { off = 0, sway = 0, every = 6, rnd = Math.random } = {}) {
   const at = (m, t) => (m.shape === 'segment' ? { x: m.a.x + (m.b.x - m.a.x) * t, y: m.a.y + (m.b.y - m.a.y) * t } : { x: m.x + m.r * Math.cos(m.from + m.sweep * t), y: m.y + m.r * Math.sin(m.from + m.sweep * t) });
   const long = (m) => (m.shape === 'segment' ? aim.gap(m.a, m.b) : m.r * Math.abs(m.sweep)), turn = rnd() * 6.283, a = rnd() * 6.283, b = rnd() * 6.283;
   let w = null, gone = 0;
@@ -187,7 +188,7 @@ function slide(s, marks, px, { off = 0, sway = 0, every = 6, rnd = Math.random }
     const p = { x: q.x + (off * Math.cos(turn) + sway * Math.sin(gone / 19 + a)) / px, y: q.y + (off * Math.sin(turn) + sway * Math.sin(gone / 23 + b)) / px };
     if (w) trace.step(w, s, p, px); else w = trace.start(s, p, px);
   }
-  return trace.traced(w, s, px);
+  return w;
 }
 const back = (m) => (m.shape === 'segment' ? { ...m, a: m.b, b: m.a } : { ...m, from: m.from + m.sweep, sweep: -m.sweep }); // 倒着走
 test('描边：顺着轮廓滑过去，拐到别的线上也接着算', () => {
@@ -219,9 +220,23 @@ test('描边：一趟滑过几条线算一笔；再滑一遍擦掉；有没描�
   const [one, ...more] = slide(a.s, [seg([-1, 0.1], [-0.05, 0.1]), arc(Q, 174, 200)], 110); assert(!more.length && one.c.name === 'b'); // 先按在圆 a 最左边，再滑到圆 b 上
   const c = sheet(); c.do('line', P, Q); c.do('perp', [0.4, 0], P); assert.deepStrictEqual(slide(c.s, [seg([0, 0.3], [0, 0.9])], 110), []); // 这条垂线上只有一个点，没有哪一段可描
 });
+test('直线不止画它的那两个点之间：延长出去，和外面的圆交叉的地方也能断开、能当点用', () => {
+  const a = sheet(), far = [-0.5, -H]; a.do('circle', P, P, Q); a.do('circle', Q, SAME); a.do('line', UP, P); a.do('ink', [-0.25, -H / 2]);
+  assert.strictEqual(a.r.strokes.length, 1); assert.deepStrictEqual(a.r.strokes[0].ends.map((id) => near(a.r.objects[id], { x: far[0], y: far[1] })).sort(), [false, true]);
+  assert(a.at(...far)); a.do('circle', far, SAME); assert.strictEqual(a.s.curves.length, 4);
+});
+test('描边：停在挨着的两个交点旁边，就问是哪一个；停住看清楚了、旁边没有别的，都不问', () => {
+  const a = sheet('A, B, C = divide(P, Q, 4)\na = circle(P, Q)\nb = circle(Q, P)\nc = circle(P, C)\nD, _ = meet(a, b)\ne = circle(D, P)\nE, _ = meet(c, e)\nf = line(E, P)\n'), px = 155; // 香奈儿画到一半：切口的直线和外圈相交，22 像素外还有一个交点
+  const f = a.s.curves.at(-1), F = aim.meets(f, a.s.curves[0]).sort((u, v) => v.y - u.y)[0], to = (Math.atan2(F.y, F.x) * 180) / Math.PI, w = glide(a.s, [arc(P, 60, to - 3)], px), run = trace.unsure(w, a.s, px);
+  const q = ACTS.ink.ask(a.facts([run])); assert.match(q.text, /描到哪个交点/); assert.strictEqual(q.look.length, 2); assert.strictEqual(ACTS.ink.ask(a.facts([run, q.look[0]])), null);
+  const ends = q.look.map((X) => { const [{ c, chosen }] = run.cut([X]), last = aim.pieces(a.s, c)[Math.max(...chosen)]; assert(near(last.b, X)); return X; });
+  assert(ends.some((X) => near(X, F)) && ends.some((X) => near(X, { x: -0.5, y: H })));
+  assert.strictEqual(trace.unsure(w, a.s, px, undefined, true), null); a.write('ink', [run, ends.find((X) => near(X, F))]); assert(a.at(F.x, F.y)); assert.match(strokes(a)[0], /^stroke arc\(a, D, \w\)$/);
+  const b = sheet(); b.do('circle', P, P, Q); b.do('circle', Q, SAME); assert.strictEqual(trace.unsure(glide(b.s, [arc(P, -55, 55)], px), b.s, px), null);
+});
 test('对称、旋转：不想要的点掉；搬过来的不能单独擦', () => {
-  const a = sheet(); a.do('circle', P, P, Q); a.do('circle', Q, SAME); a.do('line', P, Q); a.do('line', UP, LOW); a.do('ink', deg(30)); a.do('ink', [0.5, 0.4]);
-  assert.match(a.do('mirror', [0.3, 0], [0.5, 0.4]), /还在原处/); a.do('ink', [0.5, 0.4]); a.do('cross', [0.5, 0]); a.do('ink', [0.5, 0.4]);
+  const a = sheet(); a.do('circle', P, P, Q); a.do('circle', Q, SAME); a.do('line', P, Q); a.do('line', UP, LOW); a.do('ink', deg(30)); a.do('ink', [0.5, 0.4]); a.do('ink', [0.5, -0.4]);
+  assert.match(a.do('mirror', [0.3, 0], [0.5, 0.4]), /还在原处/); a.do('ink', [0.5, -0.4]);
   const before = strokes(a); assert.strictEqual(before.length, 2); a.do('mirror', [0.3, 0], [0.5, 0.4]);
   assert.deepStrictEqual(strokes(a), [before[1]]); assert.match(a.text, /mirror\(c\) \{\n {2}stroke arc\(a, \w, \w\)\n\}/); assert.match(a.do('ink', deg(30)), /搬过来的/);
 });
