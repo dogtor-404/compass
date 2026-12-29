@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900"><rect width="1200" height="900" fill="#efeee4"/>
+<g fill="none" stroke="#4b8ca6" stroke-width="4" opacity="0.5"><circle cx="634" cy="450" r="262"/><circle cx="503" cy="223.1" r="262"/><circle cx="241" cy="223.1" r="262"/><circle cx="110" cy="450" r="262"/><circle cx="241" cy="676.9" r="262"/><circle cx="503" cy="676.9" r="262"/><path d="M0 450H896"/></g>
+<g fill="none" stroke="#183d36" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"><circle cx="372" cy="450" r="262"/><path d="M503 223.1A262 262 0 0 0 503 676.9M241 223.1A262 262 0 0 0 634 450M110 450A262 262 0 0 0 503 223.1M241 676.9A262 262 0 0 0 241 223.1M634 450A262 262 0 0 0 241 676.9"/></g>
+<path d="M503 676.9A262 262 0 0 0 263.83 415.9" fill="none" stroke="#c0431a" stroke-width="16" stroke-linecap="round"/>
+<g fill="#c0431a" stroke="#efeee4" stroke-width="8"><circle cx="372" cy="450" r="23"/><circle cx="634" cy="450" r="23"/></g>
+<g font-family="Songti SC" font-weight="900" font-size="156" fill="#183d36" text-anchor="middle"><text x="1040" y="226">尺</text><text x="1040" y="400">规</text><text x="1040" y="574">手</text><text x="1040" y="748">记</text></g></svg>
