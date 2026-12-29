@@ -2522,6 +2522,7 @@ stroke ground</pre>
   var blankFrame = (line2, inner) => ({ line: line2, inner, copy: "", steps: [], made: /* @__PURE__ */ new Set(), uses: /* @__PURE__ */ new Set(), passing: /* @__PURE__ */ new Set(), all: [], strokes: [], parts: [] });
   var given = (r, f) => (r.lines[f.line - 1] || "").replace(/\/\/.*/, "").match(/[A-Za-z]\w*/g).slice(1);
   var MEASURES = /* @__PURE__ */ new Set(["divide", "midpoint", "translate_at"]);
+  var hushed = (r, s, deep2) => !deep2 && s.inner?.fn === "divide" && !s.made.some((id) => r.own.has(id));
   function build(r, deep2) {
     r.own = new Set(Object.values(r.names));
     r.born = [];
@@ -2535,7 +2536,7 @@ stroke ground</pre>
       f.made.forEach((id) => {
         r.born[id] = i;
       });
-      if (!deep2 && !f.copy) f.passing = new Set(f.steps.flatMap((s) => s.inner ? s.made : []).filter((id) => !r.own.has(id)));
+      if (!deep2 && !f.copy) f.passing = new Set(f.steps.flatMap((s) => s.inner && !hushed(r, s, deep2) ? s.made : []).filter((id) => !r.own.has(id)));
       f.strokes.forEach((k) => {
         r.strokeAt[k] = i;
       });
@@ -2561,7 +2562,7 @@ stroke ground</pre>
       s.made.forEach((id) => f.made.add(id));
       const part = { made: s.made, stroke: -1 };
       if (s.op === "stroke") f.strokes.push(part.stroke = stroke++);
-      if (part.stroke >= 0 || s.made.length && !f.copy) f.parts.push(part);
+      if (part.stroke >= 0 || s.made.length && !f.copy && !hushed(r, s, deep2)) f.parts.push(part);
       const named = s.op === "assert" && !s.inner ? (s.text.match(/[A-Za-z]\w*/g) || []).map((n) => r.names[n]).filter((id) => id !== void 0) : s.uses;
       f.all.push(...named);
     }

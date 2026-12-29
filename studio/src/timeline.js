@@ -27,6 +27,8 @@ const given = (r, f) => (r.lines[f.line - 1] || '').replace(/\/\/.*/, '').match(
 
 /* 在一条线上量出来的点，留个小刻度就够了，和纸上一样 */
 const MEASURES = new Set(['divide', 'midpoint', 'translate_at']);
+/* 等分里面要画十几条线，放出来太抢眼：没展开时不放，只让刻度出现 */
+const hushed = (r, s, deep) => !deep && s.inner?.fn === 'divide' && !s.made.some((id) => r.own.has(id));
 
 /* 顺便在 r 上记下：own 稿子里有名字的东西；born、strokeAt 每样东西在第几步作出、描出；tick 哪些点是刻度，刻在哪条线上 */
 export function build(r, deep) {
@@ -37,7 +39,7 @@ export function build(r, deep) {
   list.forEach((f, i) => {
     f.uses = new Set(f.copy ? given(r, f).map((n) => r.names[n]).filter((id) => id !== undefined) : f.all.filter((id) => !f.made.has(id)));
     f.made.forEach((id) => { r.born[id] = i; });
-    if (!deep && !f.copy) f.passing = new Set(f.steps.flatMap((s) => (s.inner ? s.made : [])).filter((id) => !r.own.has(id)));
+    if (!deep && !f.copy) f.passing = new Set(f.steps.flatMap((s) => (s.inner && !hushed(r, s, deep) ? s.made : [])).filter((id) => !r.own.has(id)));
     f.strokes.forEach((k) => { r.strokeAt[k] = i; });
     setTimes(r, f);
   });
@@ -62,7 +64,7 @@ function collect(r, deep) { // 把检查器的步骤归到各自的那一步里
     s.made.forEach((id) => f.made.add(id));
     const part = { made: s.made, stroke: -1 };
     if (s.op === 'stroke') f.strokes.push(part.stroke = stroke++);
-    if (part.stroke >= 0 || (s.made.length && !f.copy)) f.parts.push(part);
+    if (part.stroke >= 0 || (s.made.length && !f.copy && !hushed(r, s, deep))) f.parts.push(part);
     const named = s.op === 'assert' && !s.inner
       ? (s.text.match(/[A-Za-z]\w*/g) || []).map((n) => r.names[n]).filter((id) => id !== undefined)
       : s.uses;
