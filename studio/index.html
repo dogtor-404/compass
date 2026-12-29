@@ -2665,7 +2665,7 @@ stroke ground</pre>
     return [Math.min(...ts) - more, Math.max(...ts) + more];
   }
   var finished = () => shown.finished ||= (0, import_outline.default)(shown);
-  function spread(all, inner) {
+  function spread(all2, inner) {
     const xs = [], ys = [], put3 = (x, y) => {
       xs.push(x);
       ys.push(y);
@@ -2677,7 +2677,7 @@ stroke ground</pre>
     for (const ob of shown.objects) {
       if (ob.x === void 0 || !(inner ? shown.whole : shown.own).has(ob.id)) continue;
       if (ob.type === "point") put3(ob.x, ob.y);
-      if (ob.type === "circle" && all) round(ob);
+      if (ob.type === "circle" && all2) round(ob);
     }
     for (const s of shown.strokes) {
       const c = shown.objects[s.on];
@@ -2694,8 +2694,8 @@ stroke ground</pre>
     }
     return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
   }
-  function bounds(all, inner) {
-    const b = spread(all, inner);
+  function bounds(all2, inner) {
+    const b = spread(all2, inner);
     if (!inner) return b;
     const [x, y, w, h] = finished().box, far = 1.8 * Math.max(w, h), cx = x + w / 2, cy = -y - h / 2;
     return { x0: Math.max(b.x0, cx - far), x1: Math.min(b.x1, cx + far), y0: Math.max(b.y0, cy - far), y1: Math.min(b.y1, cy + far) };
@@ -2854,8 +2854,8 @@ stroke ground</pre>
   }
   function fit(close, more) {
     const box2 = hand ? desk() : bounds(true, aux), [x, y, w, h] = close ? finished().box : [box2.x0, -box2.y1, box2.x1 - box2.x0, box2.y1 - box2.y0];
-    const all = [toCanvas(x, -y), toCanvas(x + w, -y), toCanvas(x, -y - h), toCanvas(x + w, -y - h), ...more];
-    const xs = all.map((a) => a.x), ys = all.map((a) => a.y);
+    const all2 = [toCanvas(x, -y), toCanvas(x + w, -y), toCanvas(x, -y - h), toCanvas(x + w, -y - h), ...more];
+    const xs = all2.map((a) => a.x), ys = all2.map((a) => a.y);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), mid = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
     if (close) {
       cam = { ...mid, k: Math.max((x1 - x0) / size.W, (y1 - y0) / size.H) / 0.84 };
@@ -2944,14 +2944,14 @@ stroke ground</pre>
       } else if (!curves.some((c) => same(c, o))) curves.push(o);
     }
     curves.forEach((c, i) => curves.slice(0, i).forEach((d) => {
-      const [a, b] = c.type === "line" && d.type === "circle" ? [c, d] : [d, c], all = meets(a, b);
-      all.forEach((p, k) => {
+      const [a, b] = c.type === "line" && d.type === "circle" ? [c, d] : [d, c], all2 = meets(a, b);
+      all2.forEach((p, k) => {
         let x = at3.find(p);
         if (!x) {
           crosses.push(x = { ...p, pairs: [] });
           at3.put(x);
         }
-        x.pairs?.push({ a, b, k, n: all.length });
+        x.pairs?.push({ a, b, k, n: all2.length });
       });
     }));
     return { r, points, curves, crosses, cut: /* @__PURE__ */ new Map() };
@@ -3054,10 +3054,10 @@ stroke ground</pre>
     const t = (Math.atan2(p.y - m.y, p.x - m.x) - (m.from ?? 0) + 3 * TAU2) % TAU2;
     return t <= (m.sweep ?? TAU2) + 1e-6 || t > TAU2 - 1e-6;
   }
-  var drawn = (m, all) => sample(m).every((p) => all.some((o) => touches(p, o)));
+  var drawn = (m, all2) => sample(m).every((p) => all2.some((o) => touches(p, o)));
   function turns({ points, crosses }, O) {
-    const best = /* @__PURE__ */ new Map(), all = crosses.length > 400 ? points : [...points, ...crosses];
-    const ring2 = all.filter((p) => !near(p, O)).map((p) => ({ p, r: gap(p, O), t: Math.atan2(p.y - O.y, p.x - O.x) })).sort((a, b) => a.r - b.r);
+    const best = /* @__PURE__ */ new Map(), all2 = crosses.length > 400 ? points : [...points, ...crosses];
+    const ring2 = all2.filter((p) => !near(p, O)).map((p) => ({ p, r: gap(p, O), t: Math.atan2(p.y - O.y, p.x - O.x) })).sort((a, b) => a.r - b.r);
     ring2.forEach((a, i) => {
       for (let j = i + 1; j < ring2.length && ring2[j].r - a.r < 1e-9 * Math.max(1, a.r); j++) {
         const b = ring2[j], d = (b.t - a.t + TAU2) % TAU2, [A, B, turn2] = d <= Math.PI + 1e-9 ? [a.p, b.p, d] : [b.p, a.p, TAU2 - d], n = Math.round(TAU2 / turn2);
@@ -3616,19 +3616,19 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
       kept = JSON.parse(store.get("kanon.mine")) || [];
     } catch {
     }
-    const all = kept.map(({ id, time }) => ({ id, time, text: store.get(`kanon.${id}`), url: store.get(`kanon.${id}.pic`) }));
+    const all2 = kept.map(({ id, time }) => ({ id, time, text: store.get(`kanon.${id}`), url: store.get(`kanon.${id}.pic`) }));
     const old = store.get("kanon.blank");
     if (!untouched(old)) {
       const one = { id: "my-0", time: Date.now(), text: old, url: null };
-      all.unshift(one);
-      if (store.set("kanon.my-0", old) && index(all)) store.set("kanon.blank", null);
+      all2.unshift(one);
+      if (store.set("kanon.my-0", old) && index(all2)) store.set("kanon.blank", null);
     }
-    return all;
+    return all2;
   }
   function keep(one) {
     one.lost = !(index(list) && (!one.url || store.set(`kanon.${one.id}.pic`, one.url)) && (one.text === null || store.set(`kanon.${one.id}`, one.text)));
   }
-  var index = (all) => store.set("kanon.mine", JSON.stringify(all.map(({ id, time }) => ({ id, time }))));
+  var index = (all2) => store.set("kanon.mine", JSON.stringify(all2.map(({ id, time }) => ({ id, time }))));
   var docs = /* @__PURE__ */ new Map();
   function asDoc(one) {
     if (!docs.has(one.id)) {
@@ -3764,8 +3764,8 @@ ${pad}`);
   }
 
   // src/lesson.js
-  var ALL2 = 5;
   var done = 0;
+  var all = 5;
   var task = { code: "" };
   function result() {
     const text = src.value, r = now ?? Kanon.check(whole(text), LIB), bad = r.problems[0];
@@ -3783,9 +3783,9 @@ ${pad}`);
     const free = (letters) => [...letters].find((c) => !(c in r.names)) ?? "_";
     const a = as[0] ? name(as[0]) : free("abcdefgh"), b = bs[0] ? name(bs[0]) : free("bacdefgh");
     const C = tops[0] ? name(tops[0]) : free("CEFGHAB"), D = lows[0] ? name(lows[0]) : free("DEFGHAB");
-    const P = { x: 0, y: 0 }, Q = { x: 1, y: 0 }, up2 = { x: 0.5, y: Math.sqrt(3) / 2 }, low = { x: 0.5, y: -up2.y }, right1 = { x: Math.cos(0.45), y: Math.sin(0.45) }, left1 = { x: 1 - right1.x, y: right1.y };
+    const P = { x: 0, y: 0 }, Q = { x: 1, y: 0 }, right1 = { x: Math.cos(0.45), y: Math.sin(0.45) }, left1 = { x: 1 - right1.x, y: right1.y };
     const steps = [
-      // 做好没有；要写的那一行；标题；打字时的说明；动手画时的：选哪个动作、依次点哪里、说明
+      // 做好没有；要写的那一行；标题；打字时的说明；动手画时的：选哪个动作、依次点哪里、说明。动手画时没有的就不用做
       [
         as[0],
         `${a} = circle(P, Q)`,
@@ -3800,32 +3800,26 @@ ${pad}`);
         "另起一行写。两个圆一样大，各自穿过对方的圆心。",
         { act: "circle", at: [Q, P, Q], help: "再来一个，圆心点 Q，半径还是 P 到 Q。两个圆一样大，各自穿过对方的圆心。" }
       ],
-      [
-        tops[0] && lows[0],
-        `${tops[0] ? "_" : C}, ${lows[0] ? "_" : D} = meet(${a}, ${b})`,
-        "两个圆相交，给两个交点起名字",
-        `交点一次写全：${C} 是上面那个，${D} 是下面那个。`,
-        { act: "cross", at: [tops[0] ? low : up2], help: tops[0] || lows[0] ? "还有另一头那个交点。" : "点“交点”，再点两个圆交叉的地方，上面一个，下面一个。" }
-      ],
+      [tops[0] && lows[0], `${tops[0] ? "_" : C}, ${lows[0] ? "_" : D} = meet(${a}, ${b})`, "两个圆相交，给两个交点起名字", `交点一次写全：${C} 是上面那个，${D} 是下面那个。`],
       [
         right,
         `stroke arc(${a}, ${D}, ${C})`,
         `沿圆 <b>${a}</b> 描右边的弧，从 <b>${D}</b> 到 <b>${C}</b>`,
         "圆只是辅助线，描过的才留在成品上。弧都按逆时针走。",
-        { act: "ink", at: [right1], help: "点“描边”，再点右边这段弧。圆只是辅助线，描过的才留在成品上。" }
+        { act: "ink", at: [right1], title: "描出右边这段弧", help: "点“描边”，再点右边这段弧。小圈是交点，线一交叉就有。圆只是辅助线，描过的才留在成品上。" }
       ],
       [
         left,
         `stroke arc(${b}, ${C}, ${D})`,
         `沿圆 <b>${b}</b> 描左边的弧，从 <b>${C}</b> 到 <b>${D}</b>`,
         "还是逆时针走，经过 P，和右边那段合上。",
-        { act: "ink", at: [left1], help: "再点左边这段弧，和右边那段合上。" }
+        { act: "ink", at: [left1], title: "再描左边这段弧", help: "点左边这段弧，和右边那段合上，就是鱼膘形。" }
       ]
     ];
-    const next = steps.find(([ok]) => !ok), count = steps.filter(([ok]) => ok).length;
+    const todo = steps.filter(([, , , , tap]) => tap || !hand), all2 = todo.length, next = todo.find(([ok]) => !ok), count = todo.filter(([ok]) => ok).length;
     const wrong = r.strokes.find((s) => !isRight(s) && !isLeft(s));
-    if (wrong) return { count: Math.min(count, ALL2 - 1), ...amiss(wrong, next, on2(as, wrong.on) ? steps[3] : steps[4], arc2(wrong, [...as, ...bs], tips, tips)) };
-    return next ? { count, code: next[1], title: next[2], help: next[3], tap: next[4] } : { count, code: "" };
+    if (wrong) return { all: all2, count: Math.min(count, all2 - 1), ...amiss(wrong, next, on2(as, wrong.on) ? steps[3] : steps[4], arc2(wrong, [...as, ...bs], tips, tips)) };
+    return next ? { all: all2, count, code: next[1], title: next[2], help: next[3], tap: next[4] } : { all: all2, count, code: "" };
   }
   function amiss({ shape, line: line2 }, next, [ok, code], turned) {
     if (hand) return { line: line2, code: "", title: "这一笔不在鱼膘上", tap: { help: "成品只要中间两段弧。再点它一下就擦掉，或者点右下角的撤销。" } };
@@ -3882,31 +3876,35 @@ ${task.code}`, end, end);
   }
   var BUTTONS = { never: toggleNever, skip: () => open(lastId()), mine: mine2, write: write2, shelf: showShelf, blank: () => open("blank"), again: () => $("reset").click() };
   function draw() {
-    const over2 = done === ALL2, row = (html) => `<div class="row">${html}</div>`;
-    $("nth").textContent = over2 ? "教程：画一个鱼膘形" : `教程 ${done + 1} / ${ALL2}　画一个鱼膘形`;
+    const over2 = done === all, row = (html) => `<div class="row">${html}</div>`;
+    $("nth").textContent = over2 ? "教程：画一个鱼膘形" : `教程 ${done + 1} / ${all}　画一个鱼膘形`;
     $("lesson").querySelector("[data-do=skip]").hidden = over2;
     $("lesson").querySelector("[data-do=never]").ariaPressed = never();
-    $("task").innerHTML = over2 ? "<h2>鱼膘形画好了</h2><p>按播放键从头看一遍。点图上任何一笔，能看到它是哪一行画的。</p>" : `<h2>${task.title}</h2><p>${hand ? task.tap.help : task.help}</p>`;
+    $("task").innerHTML = over2 ? "<h2>鱼膘形画好了</h2><p>按播放键从头看一遍。点图上任何一笔，能看到它是哪一行画的。</p>" : `<h2>${hand && task.tap.title || task.title}</h2><p>${hand ? task.tap.help : task.help}</p>`;
     $("todo").innerHTML = over2 ? `<button data-do="shelf" class="main">挑一张图</button><button data-do="blank">自己画一张</button><button data-do="again">再来一遍</button>` : task.code ? `<code>${task.code}</code><button data-do="mine">我来写</button><button data-do="write">替我写</button>` : "";
+  }
+  function look2() {
+    task = survey2(result());
+    done = task.count;
+    all = task.all;
   }
   function openLesson() {
     $("lesson").hidden = doc !== LESSON;
     if (doc === LESSON) {
-      task = survey2(result());
-      done = task.count;
+      look2();
       draw();
     }
     hint();
   }
   function redrawLesson() {
     if (doc === LESSON) {
-      task = survey2(result());
+      look2();
       draw();
       drawPanel();
     }
   }
   function nextTap(act2, said2) {
-    if (doc !== LESSON || done === ALL2 || !now || !task.tap) return null;
+    if (doc !== LESSON || done === all || !now || !task.tap) return null;
     if (!task.tap.act) return { undo: true };
     if (act2 !== task.tap.act) return { act: task.tap.act };
     const rest2 = [...task.tap.at];
@@ -3920,14 +3918,13 @@ ${task.code}`, end, end);
   function coach() {
     if (doc !== LESSON) return;
     const before2 = done;
-    task = survey2(result());
-    done = task.count;
+    look2();
     draw();
     hint();
-    if (done === ALL2) store.set(`kanon.${doc.id}`, null);
+    if (done === all) store.set(`kanon.${doc.id}`, null);
     if (done <= before2 || shown !== now) return;
     turnTo("paper");
-    if (done < ALL2) return go(lastStep());
+    if (done < all) return go(lastStep());
     moveTo(lastStep() - 1, 1);
     play();
   }
@@ -3990,8 +3987,8 @@ ${task.code}`, end, end);
   function drawShelf() {
     const item = (d) => `<button data-doc="${d.id}" aria-current="${d === doc}"${grey(d) ? ' title="还没有作法"' : ""}><span class="pic${grey(d) ? " grey" : ""}">${d.pic}</span><span>${esc(d.title)}</span>${saved(d) && d !== LESSON && !d.mine ? '<span class="mine">改过</span>' : ""}</button>`;
     const own = (d) => `<div class="own">${item(d)}<button class="x" data-del="${d.id}" aria-label="删掉${esc(d.title)}" title="删掉">×</button></div>`;
-    const all = [...mine(), ...DOCS];
-    $("shelfs").innerHTML = [...new Set(all.map((d) => d.group))].map((g) => `<h2>${esc(g)}</h2><div class="shelf">${all.filter((d) => d.group === g).map((d) => d.mine ? own(d) : item(d)).join("")}</div>`).join("");
+    const all2 = [...mine(), ...DOCS];
+    $("shelfs").innerHTML = [...new Set(all2.map((d) => d.group))].map((g) => `<h2>${esc(g)}</h2><div class="shelf">${all2.filter((d) => d.group === g).map((d) => d.mine ? own(d) : item(d)).join("")}</div>`).join("");
   }
   function askDelete(b) {
     if (!b.classList.contains("sure")) {
@@ -4404,10 +4401,10 @@ onmessage = (e) => {
 
   // src/editor.js
   function highlight(text) {
-    return text.replace(/(\/\/.*)|([A-Za-z_]\w*)|(\d+)|([^A-Za-z_\d/]+|\/)/g, (all, comment, word, number) => {
+    return text.replace(/(\/\/.*)|([A-Za-z_]\w*)|(\d+)|([^A-Za-z_\d/]+|\/)/g, (all2, comment, word, number) => {
       if (comment) return `<i class="c" style="font-style:normal">${esc(comment)}</i>`;
       if (number) return `<i class="n" style="font-style:normal">${number}</i>`;
-      if (!word) return esc(all);
+      if (!word) return esc(all2);
       if (KEYWORDS.has(word)) return `<b class="k" style="font-weight:inherit">${word}</b>`;
       return /^[A-Z]/.test(word) ? `<b class="p">${word}</b>` : word;
     });
@@ -4749,14 +4746,14 @@ onmessage = (e) => {
   }
   var parts = (A, B, n) => Array.from({ length: n - 1 }, (_, i) => between2(A, B, (i + 1) / n));
   var inked2 = (h) => h.units.flatMap((u) => u.marks);
-  var copies = (moves, marks, all) => marks.flatMap((m) => moves.map((f) => f(m))).filter((m) => !drawn(m, all));
+  var copies = (moves, marks, all2) => marks.flatMap((m) => moves.map((f) => f(m))).filter((m) => !drawn(m, all2));
   function moving({ said: [x, n] }) {
     if (x?.type === "line") return [flipBy(x)];
     return n ? Array.from({ length: n - 1 }, (_, i) => turnBy(x, (i + 1) * 2 * Math.PI / n)) : [];
   }
   var pickUnits = (h) => {
-    const all = inked2(h), moves = moving(h);
-    return h.units.filter((u) => copies(moves, u.marks, all).length);
+    const all2 = inked2(h), moves = moving(h);
+    return h.units.filter((u) => copies(moves, u.marks, all2).length);
   };
   var inOrder = (units2) => [...units2].sort((a, b) => a.from - b.from);
   var copied = (h) => copies(moving(h), [...h.chosen ?? pickUnits(h)].flatMap((u) => u.marks), inked2(h));
@@ -4766,12 +4763,12 @@ onmessage = (e) => {
     const [x, ...ends2] = h.said;
     return (x?.cut ? x.cut(ends2) : h.said).map((o) => over(h, o));
   };
-  function over({ s, units: units2 }, { c, chosen: chosen2, all }) {
+  function over({ s, units: units2 }, { c, chosen: chosen2, all: all2 }) {
     const list2 = pieces(s, c), rows2 = s.r.strokes.map((k, i) => ({ line: k.line, on: covers(s, i, list2) })).filter((x) => x.on.length);
     const single = (x) => units2.some((u) => u.kind === "stroke" && u.from === x.line), mine4 = rows2.filter(single);
     const done2 = new Set(mine4.flatMap((x) => x.on)), kept = new Set(rows2.filter((x) => !single(x)).flatMap((x) => x.on));
-    const erase = !all && [...chosen2].every((i) => done2.has(i));
-    return { c, chosen: chosen2, all, list: list2, mine: mine4, done: done2, erase, stuck: !all && !erase && [...chosen2].every((i) => done2.has(i) || kept.has(i)) };
+    const erase = !all2 && [...chosen2].every((i) => done2.has(i));
+    return { c, chosen: chosen2, all: all2, list: list2, mine: mine4, done: done2, erase, stuck: !all2 && !erase && [...chosen2].every((i) => done2.has(i) || kept.has(i)) };
   }
   function runs(want, n, round) {
     const has = (i) => round ? want.has((i + n) % n) : want.has(i);
@@ -4783,15 +4780,15 @@ onmessage = (e) => {
     });
   }
   function writeInk(t, h) {
-    const all = inkOver(h), erase = all.every((o) => o.erase);
-    t.ink(all.filter((o) => !o.stuck && o.erase === erase).flatMap((o) => redo(t, o)));
+    const all2 = inkOver(h), erase = all2.every((o) => o.erase);
+    t.ink(all2.filter((o) => !o.stuck && o.erase === erase).flatMap((o) => redo(t, o)));
   }
-  function redo(t, { c, chosen: chosen2, all, list: list2, mine: mine4, done: done2, erase }) {
-    const round = c.type === "circle", want = new Set(all ? list2.keys() : done2), rest2 = [];
-    if (!all) chosen2.forEach((i) => erase ? want.delete(i) : want.add(i));
+  function redo(t, { c, chosen: chosen2, all: all2, list: list2, mine: mine4, done: done2, erase }) {
+    const round = c.type === "circle", want = new Set(all2 ? list2.keys() : done2), rest2 = [];
+    if (!all2) chosen2.forEach((i) => erase ? want.delete(i) : want.add(i));
     const cut = erase ? mine4.filter((x) => x.on.some((i) => chosen2.has(i))) : [];
     const left = erase ? new Set(cut.flatMap((x) => x.on).filter((i) => want.has(i))) : want;
-    for (const run of runs(left, list2.length, round)) if (erase || all || run.some((i) => chosen2.has(i))) rest2.push(run);
+    for (const run of runs(left, list2.length, round)) if (erase || all2 || run.some((i) => chosen2.has(i))) rest2.push(run);
     for (const x of /* @__PURE__ */ new Set([...cut, ...mine4.filter((x2) => rest2.some((run) => run.includes(x2.on[0])))])) t.drop({ from: x.line, to: x.line });
     return rest2.map((run) => round && run.length === list2.length ? { on: c } : { on: c, a: list2[run[0]].a, b: list2[run.at(-1)].b });
   }
@@ -4822,16 +4819,6 @@ onmessage = (e) => {
         t.add(`${t.curve()} = line(${A}, ${B})`);
       }
     },
-    cross: {
-      name: "交点",
-      icon: icon(`<path d="M4 6.500L20 17.500M4 17.500L20 6.500"/>${dot(12, 12, 2.8)}`),
-      blocked: (s) => s.crosses.length ? "" : s.curves.length < 2 ? "还没有交叉的地方，先画圆或直线" : "交叉的地方都起过名字了",
-      ask: ({ said: [X] }) => X ? null : { text: "给哪个交叉的地方起名字？", tap: "cross" },
-      preview: ({ said: [X] }) => X ? [{ shape: "dot", x: X.x, y: X.y }] : [],
-      write(t, { said: [X] }) {
-        t.point(X);
-      }
-    },
     ink: {
       name: "描边",
       icon: icon('<circle cx="12" cy="12" r="8.500" opacity=".4"/><path d="M12 3.500A8.500 8.500 0 0 1 20.500 12" stroke-width="3.800"/>'),
@@ -4842,9 +4829,9 @@ onmessage = (e) => {
         return q ? { text: q.first ? "从哪个交点开始描？" : "描到哪个交点为止？", tap: "point", look: q.at } : null;
       },
       refuse(h) {
-        const all = inkOver(h);
-        if (!all.length) return "两头是同一个点，换一个";
-        return all.every((o) => o.stuck || o.erase) && all.some((o) => o.stuck) && "这一段是搬过来的，要改先撤销那一步";
+        const all2 = inkOver(h);
+        if (!all2.length) return "两头是同一个点，换一个";
+        return all2.every((o) => o.stuck || o.erase) && all2.some((o) => o.stuck) && "这一段是搬过来的，要改先撤销那一步";
       },
       preview: (h) => h.said[0]?.cut ? inkOver(h).flatMap(({ chosen: chosen2, list: list2 }) => [...chosen2].map((i) => pieceMark(list2[i]))) : [],
       erases: (h) => inkOver(h).every((o) => o.erase),
@@ -5144,8 +5131,8 @@ onmessage = (e) => {
   }
   var place3 = (p) => ({ x: sx(p.x, p.y), y: sy(p.x, p.y) });
   function nearest(list2, far, blur, last3 = () => false) {
-    const all = list2.filter((t) => t.d < far + 12).map((t) => ({ ...t, cost: t.d ** 2 + (last3(t) ? blur * 0.75 : 0) })).sort((u, v) => u.cost - v.cost);
-    const a = all.find((t) => t.d < far), b = all.find((t) => t !== a);
+    const all2 = list2.filter((t) => t.d < far + 12).map((t) => ({ ...t, cost: t.d ** 2 + (last3(t) ? blur * 0.75 : 0) })).sort((u, v) => u.cost - v.cost);
+    const a = all2.find((t) => t.d < far), b = all2.find((t) => t !== a);
     return a && b && b.cost - a.cost < blur ? { ...a, rival: b } : a ?? null;
   }
   function find(x, y, finger) {
@@ -5158,7 +5145,7 @@ onmessage = (e) => {
     if (tap === "unit") return nearest(h.units.map((u) => nearest((h.chosen.has(u) ? act().spread(h, u) : u.marks).map((m) => touch2(u, closest(m, p))), thin, 0)).filter(Boolean), thin, 0);
     if (tap === "piece") return nearest(s.curves.flatMap((c) => pieces(s, c).map((q, i) => touch2(c, closest(pieceMark(q), p), { run: [{ c, chosen: /* @__PURE__ */ new Set([i]) }] }))), thin, blur, (t) => act().erases(facts(t.run)));
     if (tap === "line") return nearest(s.curves.filter((c) => c.type === "line").map((c) => touch2(c, closest(markOf(c), p))), thin, blur);
-    return nearest((asked2.look ?? [...tap === "point" ? s.points : [], ...s.crosses]).map((q) => touch2(q, q)), far, blur);
+    return nearest((asked2.look ?? [...s.points, ...s.crosses]).map((q) => touch2(q, q)), far, blur);
   }
   var at2 = (e) => {
     const r = fig.getBoundingClientRect();
@@ -5225,8 +5212,8 @@ onmessage = (e) => {
     draw2();
   }
   function closeUp(list2) {
-    const all = list2.map(place3), [[x0, x1], [y0, y1]] = ["x", "y"].map((k) => all.map((q) => q[k])).map((v) => [Math.min(...v), Math.max(...v)]);
-    const apart = Math.min(...all.flatMap((a, i) => all.slice(0, i).map((b) => Math.hypot(a.x - b.x, a.y - b.y)))), wide = Math.max((x1 - x0) / Math.max(60, size.W - 120), (y1 - y0) / Math.max(60, size.H - 120));
+    const all2 = list2.map(place3), [[x0, x1], [y0, y1]] = ["x", "y"].map((k) => all2.map((q) => q[k])).map((v) => [Math.min(...v), Math.max(...v)]);
+    const apart = Math.min(...all2.flatMap((a, i) => all2.slice(0, i).map((b) => Math.hypot(a.x - b.x, a.y - b.y)))), wide = Math.max((x1 - x0) / Math.max(60, size.W - 120), (y1 - y0) / Math.max(60, size.H - 120));
     peek({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, Math.max(1 / 8, wide, Math.min(1 / 2.2, apart / 50)));
     draw2();
   }
@@ -5254,7 +5241,6 @@ onmessage = (e) => {
   var WHY = {
     // 点在空地方：说清楚能点哪里
     point: "这里没有点。点有名字的点，或线交叉的地方",
-    cross: "这里没有交叉，点两条线交叉的地方",
     line: "点在直线上",
     piece: "点在画好的线或圆上",
     unit: "点在描好的线上"
@@ -5262,9 +5248,8 @@ onmessage = (e) => {
   function tapNothing(e) {
     if (!asked2) return miss("先点下面一个动作");
     if (!asked2.tap) return miss("这一步在下面选");
-    const { x, y } = at2(e), p = toPaper(x, y), { s } = facts(), old = asked2.tap === "cross" && s.points.find((q) => gap(p, q) * eye.s < THIN);
-    const bare = asked2.tap === "piece" && s.curves.some((c) => c.type === "line" && off(c, p) * eye.s < THIN);
-    miss(asked2.look ? "点画了圈的那几个" : old ? `这里已经是点 ${old.name} 了` : bare ? "直线这一头没有交点，不知道描到哪里为止" : WHY[asked2.tap]);
+    const { x, y } = at2(e), p = toPaper(x, y), bare = asked2.tap === "piece" && facts().s.curves.some((c) => c.type === "line" && off(c, p) * eye.s < THIN);
+    miss(asked2.look ? "点画了圈的那几个" : bare ? "直线这一头没有交点，不知道描到哪里为止" : WHY[asked2.tap]);
   }
 
   // src/hand/hand.js
@@ -5684,7 +5669,7 @@ onmessage = (e) => {
     if (tap === "line") {
       for (const c of s.curves) if (c.type === "line") stroke(markOf(c), theme.pencil, 13, 0.16);
     }
-    if (!/^(point|cross|piece)$/.test(tap)) return;
+    if (tap !== "point" && tap !== "piece") return;
     const big = tap === "piece" ? 3 : 4.5;
     if (asked2.look) return asked2.look.forEach((p) => ring(...spot(p), 9.5, theme.pencil, 1.7, 1));
     for (const { p, x, y, tight, packed } of spots(s)) {
@@ -5979,8 +5964,8 @@ onmessage = (e) => {
       text: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${area.join(" ")}" width="${W}" height="${H}" color="${INK2}"><rect x="${area[0]}" y="${area[1]}" width="${area[2]}" height="${area[3]}" fill="#fff"/>` + (thin && `<g fill="none" stroke="${PENCIL}" stroke-width="${num(thick / 3)}">${thin}</g>`) + `${body}</svg>`
     };
   }
-  function auxiliary(all) {
-    return shown.objects.filter((ob) => (all ? shown.whole : shown.own).has(ob.id) && ob.type !== "point").map((ob) => {
+  function auxiliary(all2) {
+    return shown.objects.filter((ob) => (all2 ? shown.whole : shown.own).has(ob.id) && ob.type !== "point").map((ob) => {
       if (ob.type === "circle") return `<circle cx="${num(ob.x)}" cy="${num(-ob.y)}" r="${num(ob.r)}"/>`;
       const [A, B] = reach(ob).map((t) => `${num(ob.x + t * ob.dx)} ${num(-ob.y - t * ob.dy)}`);
       return `<path d="M${A}L${B}"/>`;

@@ -6,7 +6,7 @@ import { $, fig } from '../dom.js';
 import { now, setQuiet, quiet } from '../state.js';
 import { draw, again } from '../player.js';
 import { size, eye, sx, sy, peek, canPeek } from '../canvas/camera.js';
-import { pieces, gap, closest, markOf, pieceMark } from './aim.js';
+import { pieces, closest, markOf, pieceMark } from './aim.js';
 import { start, step, off, onto, traced, unsure } from './trace.js';
 import { act, asked, facts, answer, later, miss } from './hand.js';
 
@@ -37,7 +37,7 @@ function find(x, y, finger) {
   if (tap === 'unit') return nearest(h.units.map((u) => nearest((h.chosen.has(u) ? act().spread(h, u) : u.marks).map((m) => touch(u, closest(m, p))), thin, 0)).filter(Boolean), thin, 0); // 点搬过去的那一笔也算
   if (tap === 'piece') return nearest(s.curves.flatMap((c) => pieces(s, c).map((q, i) => touch(c, closest(pieceMark(q), p), { run: [{ c, chosen: new Set([i]) }] }))), thin, blur, (t) => act().erases(facts(t.run))); // 多半是要接着描，不是要擦掉描好的
   if (tap === 'line') return nearest(s.curves.filter((c) => c.type === 'line').map((c) => touch(c, closest(markOf(c), p))), thin, blur);
-  return nearest((asked.look ?? [...(tap === 'point' ? s.points : []), ...s.crosses]).map((q) => touch(q, q)), far, blur);
+  return nearest((asked.look ?? [...s.points, ...s.crosses]).map((q) => touch(q, q)), far, blur);
 }
 
 /* ── 按下、滑、松开 ── */
@@ -109,14 +109,11 @@ export function hover(e) { // 鼠标移过去，先看看点下去会怎样
 export function leave() { if (aim && !held) { aim = null; again(); } }
 
 const WHY = { // 点在空地方：说清楚能点哪里
-  point: '这里没有点。点有名字的点，或线交叉的地方',
-  cross: '这里没有交叉，点两条线交叉的地方',
-  line: '点在直线上', piece: '点在画好的线或圆上', unit: '点在描好的线上',
+  point: '这里没有点。点有名字的点，或线交叉的地方', line: '点在直线上', piece: '点在画好的线或圆上', unit: '点在描好的线上',
 };
 export function tapNothing(e) {
   if (!asked) return miss('先点下面一个动作');
   if (!asked.tap) return miss('这一步在下面选');
-  const { x, y } = at(e), p = toPaper(x, y), { s } = facts(), old = asked.tap === 'cross' && s.points.find((q) => gap(p, q) * eye.s < THIN);
-  const bare = asked.tap === 'piece' && s.curves.some((c) => c.type === 'line' && off(c, p) * eye.s < THIN); // 点在直线上最靠外的交点以外
-  miss(asked.look ? '点画了圈的那几个' : old ? `这里已经是点 ${old.name} 了` : bare ? '直线这一头没有交点，不知道描到哪里为止' : WHY[asked.tap]);
+  const { x, y } = at(e), p = toPaper(x, y), bare = asked.tap === 'piece' && facts().s.curves.some((c) => c.type === 'line' && off(c, p) * eye.s < THIN); // 点在直线上最靠外的交点以外
+  miss(asked.look ? '点画了圈的那几个' : bare ? '直线这一头没有交点，不知道描到哪里为止' : WHY[asked.tap]);
 }

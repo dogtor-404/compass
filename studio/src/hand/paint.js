@@ -66,7 +66,7 @@ const coming = (p) => { // 正在画的这一笔带出来的，画完才露面
 };
 function paintTargets(tap, { s }) { // tap：图上能点什么，见 acts.js 的 ask
   if (tap === 'line') for (const c of s.curves) if (c.type === 'line') stroke(markOf(c), theme.pencil, 13, 0.16);
-  if (!/^(point|cross|piece)$/.test(tap)) return;
+  if (tap !== 'point' && tap !== 'piece') return;
   const big = tap === 'piece' ? 3 : 4.5;           // 描边点的是线，小圈只说明从哪里断开，都画小的
   if (asked.look) return asked.look.forEach((p) => ring(...spot(p), 9.5, theme.pencil, 1.7, 1));
   for (const { p, x, y, tight, packed } of spots(s)) {

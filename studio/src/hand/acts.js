@@ -5,7 +5,7 @@
  *
  *   blocked(s)  还不能用的话，说为什么
  *   ask(h)      下一个问题，问完了返回空的：{ text, tap, keys, side, go, why }
- *               tap   图上能点什么：point 点和交叉的地方，cross 还没起名字的交叉，line 直线，piece 一段，unit 描好的一笔
+ *               tap   图上能点什么：point 点和交叉的地方，line 直线，piece 一段，unit 描好的一笔
  *               look  只能点这几个，凑近了让用户点
  *               keys  下面给几个按钮：{ it 按了就答什么（一组就是一下答几个）, label }；side 是话旁边的小按钮
  *               go    能点好几样，按这个按钮才算完；一开始替用户选好 choose(h)，spread(h, u) 是一笔连同它搬过去的样子
@@ -103,13 +103,6 @@ export const ACTS = {
     refuse: ({ s, said: [A, B] }) => already(s, lineOf(A, B)),
     preview: ({ said: [A, B] }) => (B ? [{ shape: 'line', ...lineOf(A, B) }] : []),
     write(t, { said }) { const [A, B] = said.map((p) => t.point(p)); t.add(`${t.curve()} = line(${A}, ${B})`); },
-  },
-  cross: {
-    name: '交点', icon: icon(`<path d="M4 6.500L20 17.500M4 17.500L20 6.500"/>${dot(12, 12, 2.8)}`),
-    blocked: (s) => (s.crosses.length ? '' : s.curves.length < 2 ? '还没有交叉的地方，先画圆或直线' : '交叉的地方都起过名字了'),
-    ask: ({ said: [X] }) => (X ? null : { text: '给哪个交叉的地方起名字？', tap: 'cross' }),
-    preview: ({ said: [X] }) => (X ? [{ shape: 'dot', x: X.x, y: X.y }] : []),
-    write(t, { said: [X] }) { t.point(X); },
   },
   ink: {
     name: '描边', icon: icon('<circle cx="12" cy="12" r="8.500" opacity=".4"/><path d="M12 3.500A8.500 8.500 0 0 1 20.500 12" stroke-width="3.800"/>'),

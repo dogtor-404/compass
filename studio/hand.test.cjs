@@ -27,7 +27,6 @@ function sheet(text = '// 给图形起个名字\n') {
   function find(q, [x, y], h) { // 图上这个位置点中的是什么
     const p = { x, y }, lines = s.curves.filter((c) => aim.on(p, c));
     if (q.tap === 'point') return aim.spotAt(s, p);
-    if (q.tap === 'cross') return s.crosses.find((c) => aim.near(p, c));
     if (q.tap === 'line') return lines.find((c) => c.type === 'line');
     if (q.tap === 'unit') return h.units.find((u) => u.marks.some((m) => aim.near(aim.closest(m, p), p)));
     assert(lines.length === 1, `(${x}, ${y}) 在 ${lines.length} 条线上，说不清是哪一段`);
@@ -124,10 +123,10 @@ test('鱼膘形：交点不用先取，描边时自己写上', () => {
   return alike(a, 'vesica');
 });
 test('中垂线、三等分的作法，一步步都做得出来', () => {
-  const a = sheet(); a.do('circle', P, P, Q); a.do('circle', Q, SAME); a.do('line', P, Q); a.do('line', UP, LOW); a.do('cross', [0.5, 0]);
+  const a = sheet(); a.do('circle', P, P, Q); a.do('circle', Q, SAME); a.do('line', P, Q); a.do('line', UP, LOW); a.do('mid', P, Q);
   assert(a.at(0.5, 0)); const one = a.taps;
-  a.do('circle', LOW, SAME); a.do('line', Q, LOW); a.do('line', P, LOW); a.do('line', UP, [0, -2 * H]); a.do('line', UP, [1, -2 * H]); a.do('cross', [1 / 3, 0]); a.do('cross', [2 / 3, 0]);
-  assert(a.at(1 / 3, 0) && a.at(2 / 3, 0)); return `点了 ${one} 下和 ${a.taps} 下`;
+  a.do('circle', LOW, SAME); a.do('line', Q, LOW); a.do('line', P, LOW); a.do('line', UP, [0, -2 * H]); a.do('line', UP, [1, -2 * H]); a.do('ink', [0.5 - 1 / 12, 0]); a.do('ink', [0.5 + 1 / 12, 0]);
+  assert(a.at(1 / 3, 0) && a.at(2 / 3, 0)); assert.strictEqual(strokes(a).length, 1); return `点了 ${one} 下和 ${a.taps} 下`;
 });
 test('六瓣花：交叉的地方直接当圆心', () => {
   const a = sheet(); a.do('circle', P, P, Q); a.do('circle', Q, SAME); for (const i of [1, 2, 3, 4, 5]) a.do('circle', deg(60 * i), SAME);
@@ -146,7 +145,7 @@ test('奔驰标志：只画六分之一，对称以后再转三份', () => {
   a.do('line', P, deg(30)); a.do('circle', [0, 1], [0, 1], deg(210)); a.do('mid', P, D); a.do('mid', P, [0, D[1] / 2]); a.do('circle', P, P, [0, D[1] / 4]);
   a.do('circle', Q, P, [2 / 9, 0]); a.do('circle', P, P, [11 / 9, 0]); a.do('line', [0, 11 / 9], deg(30, hub));
   const T = a.s.crosses.filter((p) => p.y > 0.9 && p.x > 1e-6 && Math.abs(Math.hypot(p.x, p.y) - 1) < 1e-9).sort((u, v) => u.x - v.x)[0]; // 星臂的边碰到内圈的地方
-  a.do('cross', [T.x, T.y]); a.ink(seg(deg(30, hub), [T.x, T.y])); a.ink(arc(P, 30, (Math.atan2(T.y, T.x) * 180) / Math.PI)); a.do('mirror', deg(30, 0.4)); a.do('rotate', P, 3);
+  a.ink(seg(deg(30, hub), [T.x, T.y])); a.ink(arc(P, 30, (Math.atan2(T.y, T.x) * 180) / Math.PI)); a.do('mirror', deg(30, 0.4)); a.do('rotate', P, 3);
   return alike(a, 'logo/benz');
 });
 test('已经有的不再画一遍', () => {
@@ -156,7 +155,7 @@ test('已经有的不再画一遍', () => {
   assert.match(a.do('divide', P, Q, 2), /都已经有了/); a.do('divide', P, Q, 4); assert.match(a.text, /^\w+, _, \w+ = divide\(P, Q, 4\)$/m); assert.match(a.do('line', P, P), /刚点过/);
 });
 test('还不能用的动作，说得出缺什么', () => {
-  const a = sheet(); for (const name of Object.keys(ACTS)) assert.strictEqual(!!a.why(name), ['cross', 'ink', 'perp', 'mirror', 'rotate'].includes(name), name);
+  const a = sheet(); for (const name of Object.keys(ACTS)) assert.strictEqual(!!a.why(name), ['ink', 'perp', 'mirror', 'rotate'].includes(name), name);
   a.do('circle', P, P, Q); a.ink(ring(P)); assert(a.why('mirror')); assert.match(a.do('rotate', Q), /还转不了/); a.do('line', P, Q); assert.match(a.do('mirror', [0.3, 0]), /本来就是对称的/);
 });
 test('垂线：线上线外自己分；代表直线的两个点自己找，不够就取交点', () => {
@@ -164,8 +163,8 @@ test('垂线：线上线外自己分；代表直线的两个点自己找，不�
   assert.match(a.text, /^b = perp_at\(P, Q, P\)$/m); assert.match(a.text, /^\w = perp_from\(P, Q, \w\)$/m); a.do('perp', [0, 0.3], UP); assert.match(a.text, /^\w = perp_from\(P, \w, \w\)$/m);
 });
 test('同一对线的两个交点先后取，写在一行里', () => {
-  const a = sheet(); a.do('circle', P, P, Q); a.do('circle', Q, SAME); a.do('cross', LOW); assert.match(a.text, /^_, A = meet\(a, b\)$/m);
-  a.do('line', P, Q); a.do('cross', UP); assert.match(a.text, /^B, A = meet\(a, b\)$/m);
+  const a = sheet(); a.do('circle', P, P, Q); a.do('circle', Q, SAME); a.do('line', P, LOW); assert.match(a.text, /^_, A = meet\(a, b\)$/m);
+  a.do('line', P, Q); a.do('line', P, UP); assert.match(a.text, /^B, A = meet\(a, b\)$/m);
 });
 test('描边：挨着的合成一笔，再点擦掉，中间擦掉分成两笔，全描上就是整个圆', () => {
   const a = sheet(); a.do('line', P, Q); a.do('divide', P, Q, 4);
@@ -249,7 +248,7 @@ test('撤到最后一句：块整个去掉，去完了只剩标题', () => {
 test('随便点：没说不行的，都画得成', () => {
   let seed = 20261229, n = 0, asked = 0, refused = 0;
   const rnd = (k) => (seed = (seed * 48271) % 2147483647) % k, pick = (list) => list[rnd(list.length)];
-  const choices = (q, s) => [...(q.keys ?? []).map((k) => k.it), ...(q.side ? [q.side.it] : []), ...(q.tap === 'point' ? [...s.points, ...s.crosses] : q.tap === 'cross' ? s.crosses : q.tap === 'line' ? s.curves.filter((c) => c.type === 'line')
+  const choices = (q, s) => [...(q.keys ?? []).map((k) => k.it), ...(q.side ? [q.side.it] : []), ...(q.tap === 'point' ? [...s.points, ...s.crosses] : q.tap === 'line' ? s.curves.filter((c) => c.type === 'line')
     : q.tap === 'piece' ? s.curves.filter((c) => aim.pieces(s, c).length).map((c) => { const m = aim.pieces(s, c).length, from = rnd(m), many = 1 + rnd(3); return { c, chosen: new Set(Array.from({ length: Math.min(many, m) }, (_, i) => (c.type === 'circle' ? (from + i) % m : Math.min(m - 1, from + i)))) }; }) : [])];
   for (let round = 0; round < 14; round++) {
     const a = sheet();
