@@ -13,7 +13,9 @@ const saved = (d) => store.get(`kanon.${d.id}`);   // 用户改过的稿子
 
 /* text：不给就用改过的那份，没改过用原稿；step：停在第几步，不给就停在最后 */
 export function open(id, text, step) {
-  openDoc(DOCS.find((d) => d.id === id) || EXAMPLES[0], step);
+  const found = DOCS.find((d) => d.id === id);
+  if (!found) return open(EXAMPLES[0].id);         // 上次看的那份已经不在示例里了
+  openDoc(found, step);
   store.set('kanon.doc', doc.id);
   $('docth').innerHTML = doc.pic; $('doct').textContent = doc.title; $('docs').ariaLabel = `换一张图，现在是${doc.title}`;
   setText(text ?? saved(doc) ?? doc.text); drawReset();

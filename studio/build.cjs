@@ -11,7 +11,7 @@ const inScript = (text) => text.replace(/<\/script/g, '<\\/script');
 // 示例按组放，组里的次序就是页面上的次序
 const GROUPS = [
   ['入门', '', ['flower', 'vesica', 'bisector', 'trisect']],
-  ['盖工《古法画图》', 'gaigong/', ['three-centre-arch', 'cordoba-arch', 'umbrella', 'biohazard', 'nautilus', 'gothic-window', 'sharingan', 'mangekyo', 'eternal', 'batman', 'batman-ellipse']],
+  ['盖工《古法画图》', 'gaigong/', ['three-centre-arch', 'cordoba-arch', 'umbrella', 'biohazard', 'nautilus', 'gothic-window', 'sharingan', 'mangekyo', 'eternal', 'batman']],
   ['自己推的图', '', ['openai']],
 ];
 const LIB = JSON.parse(read('kanon/lib/index.json')).map((name) => ({ name, text: read(`kanon/lib/${name}`) }));
