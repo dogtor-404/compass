@@ -1,8 +1,8 @@
 /* 验算：把稿子交给检查器，再把结论和报错写到页面上。
  * 放在另一个线程里做，算得久也不耽误打字和播放。只有检查器能给出结论。 */
 import { $, esc, src } from './dom.js';
-import { Kanon, LIB, sourceOf } from './data.js';
-import { now, shown, frames, at, deep, ref, goal, onward, opening, forgetResult, setResult } from './state.js';
+import { Kanon, LIB, LESSON, sourceOf } from './data.js';
+import { doc, now, shown, frames, at, deep, ref, goal, onward, opening, forgetResult, setResult } from './state.js';
 import { build, lastStep } from './timeline.js';
 import { refit } from './canvas/camera.js';
 import { place } from './canvas/underlay.js';
@@ -86,7 +86,7 @@ function viewOf(r) { // 拿哪次结果来显示
 function stepFor(list) { // 停在第几步
   const end = list.length - 1;
   if (goal !== undefined) return Math.max(0, Math.min(goal, end));
-  if (opening) return 0;                           // 刚点进来先看参考图，按播放再从头画
+  if (opening && doc !== LESSON) return 0;         // 刚点进来先看参考图，按播放再从头画。教程接着上次写到的地方
   return !at || at >= lastStep(frames) ? lastStep(list) : Math.min(at, lastStep(list)); // 改稿时还在开头或已经到最后的，停在最后一步作图上，不跳到成图，刚写的线才看得见
 }
 

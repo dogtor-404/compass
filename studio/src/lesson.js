@@ -1,15 +1,15 @@
-/* 教程：带着把鱼膘形写一遍。第一次进来自动打开，随时能跳过，以后在“换一张图”里找得到。
+/* 教程：带着把鱼膘形写一遍。每次打开网页都先摆出来，点过“下次不展示”才不再出来；在“换一张图”里一直找得到。
  *
  * 写到哪一步不另外记，每次都看稿子已经作出了什么，所以改稿、撤销、重新载入都对得上。
  * 名字随用户起，只看作出来的东西对不对。 */
-import { $, src, narrow } from './dom.js';
+import { $, src, store, narrow } from './dom.js';
 import { Kanon, LIB, LESSON } from './data.js';
 import { doc, now, shown, moveTo } from './state.js';
 import { lastStep } from './timeline.js';
 import { go, play } from './player.js';
 import { turnTo } from './screen.js';
 import { insert } from './keys.js';
-import { open, showShelf } from './shelf.js';
+import { open, lastId, showShelf } from './shelf.js';
 
 const ALL = 5;                                     // 一共几步：两个圆、交点、两段弧
 let done = 0;                                      // 写好了几步
@@ -93,11 +93,16 @@ function mine() { // 手机上从画面回到稿子，光标放到要写的地�
   turnTo('code'); src.focus(); src.setSelectionRange(src.value.length, src.value.length);
 }
 
-const BUTTONS = { skip: () => open('flower'), mine, write, shelf: showShelf, again: () => $('reset').click() };
+const never = () => !!store.get('kanon.nolesson');  // 点过“下次不展示”
+export const firstId = () => (never() ? lastId() : LESSON.id); // 打开网页先看哪一份
+function toggleNever() { store.set('kanon.nolesson', never() ? null : '1'); draw(); }
+
+const BUTTONS = { never: toggleNever, skip: () => open(lastId()), mine, write, shelf: showShelf, again: () => $('reset').click() };
 function draw() {
   const over = done === ALL, row = (html) => `<div class="row">${html}</div>`;
-  $('nth').textContent = over ? '教程：画一个鱼膘形' : `教程：画一个鱼膘形　${done + 1} / ${ALL}`;
+  $('nth').textContent = over ? '教程：画一个鱼膘形' : `教程 ${done + 1} / ${ALL}　画一个鱼膘形`;
   $('lesson').querySelector('[data-do=skip]').hidden = over;
+  $('lesson').querySelector('[data-do=never]').ariaPressed = never();
   $('task').innerHTML = over
     ? '<h2>鱼膘形画好了</h2><p>按播放键从头看一遍。点图上任何一笔，能看到它是哪一行画的。</p>'
     : `<h2>${task.title}</h2><p>${task.help}</p>`;
@@ -115,6 +120,7 @@ export function coach() { // 验算完了：多写好一步，就把这一步画
   const before = done;
   task = survey(result()); done = task.count;
   draw(); hint();
+  if (done === ALL) store.set(`kanon.${doc.id}`, null); // 写完的不留，下次从头写
   if (done <= before || shown !== now) return;
   turnTo('paper');
   if (done < ALL) return go(lastStep());

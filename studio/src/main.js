@@ -6,13 +6,13 @@
  *   player.js     播放，走到哪一步            card.js       点选图形后追到源码的卡片
  *   reference.js  参考图                      judge.js      边缘相似度的后台计算
  *   shelf.js      打开和更换稿子              export.js     导出图片
- *   lesson.js     教程，第一次进来带着写一遍
+ *   lesson.js     教程，打开网页时带着写一遍
  *   pages.js      Kanon、Studio、Skill 三页，拷贝正文
  *   screen.js     页面布局、提示条            canvas/       镜头、画线、放名字、点选
  *
  * 组件之间可以互相引用。每个文件加载时只定义东西，挂事件都放在各自的 mount 函数里，
  * 由这里依次调用，所以谁先加载都一样。 */
-import { src, store, here } from './dom.js';
+import { src, here } from './dom.js';
 import { readTheme } from './canvas/appearance.js';
 import { forgetWidths } from './canvas/labels.js';
 import { mountGestures } from './canvas/gestures.js';
@@ -25,7 +25,7 @@ import { mountReference } from './reference.js';
 import { mountExport } from './export.js';
 import { mountShelf, open } from './shelf.js';
 import { mountPages } from './pages.js';
-import { mountLesson } from './lesson.js';
+import { mountLesson, firstId } from './lesson.js';
 
 readTheme();
 const recolor = () => { readTheme(); forgetWidths(); draw(); };
@@ -39,7 +39,7 @@ mountGestures(); mountReference(); mountExport(); mountShelf(); mountPages(); mo
 function start(d) {
   const last = d.id ? d : JSON.parse(here.get('kanon.place')) || {};
   setSpeed(last.speed || 1);
-  open(last.id || store.get('kanon.doc') || 'lesson', last.text, last.at, last.playing);
+  open(last.id || firstId(), last.text, last.at, last.playing);
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ ...place(), text: src.value }));

@@ -10,6 +10,10 @@ import { turnTo, note } from './screen.js';
 import { bring } from './reference.js';
 import { openLesson } from './lesson.js';
 
+export function lastId() { // 上次看的那一份，教程不算
+  const id = store.get('kanon.doc');
+  return id && id !== LESSON.id ? id : 'flower';
+}
 const saved = (d) => store.get(`kanon.${d.id}`);   // 用户改过的稿子
 
 /* 还没有作法的图（bare）蒙成灰色。用户自己推出来了，检查通过、和原图也够像，就变回彩色 */
@@ -25,7 +29,7 @@ export function open(id, text, step, run) {
   const found = DOCS.find((d) => d.id === id);
   if (!found) return open(EXAMPLES[0].id);         // 上次看的那份已经不在示例里了
   openDoc(found, step, run);
-  store.set('kanon.doc', doc.id);
+  if (doc !== LESSON) store.set('kanon.doc', doc.id);
   $('docth').innerHTML = doc.pic; $('docth').classList.toggle('grey', grey(doc)); $('doct').textContent = doc.title; $('docs').ariaLabel = `换一张图，现在是${doc.title}`;
   setText(text ?? saved(doc) ?? doc.text); drawReset();
   follow(); stop();

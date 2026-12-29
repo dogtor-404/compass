@@ -89,9 +89,12 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .app[data-page=studio]:has(>#lesson:not([hidden])) { grid-template:"head head" auto "lesson paper" auto "code paper" minmax(0,1fr)/minmax(320px,38%) minmax(0,1fr) }
 .app:not([data-page=studio])>#lesson { display:none }
 #lesson { grid-area:lesson; background:var(--paper); border:1px solid var(--green); border-radius:16px; padding:6px 16px 12px }
-.nth { display:flex; align-items:center; gap:8px; color:var(--red); font-size:13px; font-weight:700; letter-spacing:.04em; min-height:var(--target) }
+.nth { display:flex; align-items:center; gap:8px; color:var(--red); font-size:13px; font-weight:700; letter-spacing:.04em; min-height:var(--target); margin-right:-6px }
 #aim { width:26px; height:26px; margin-left:-6px; color:var(--ink) }
-.nth button { margin-left:auto; border:0; background:none; margin-right:-12px; color:var(--mute); font-weight:400 }
+#nth { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.nth button { flex:none; border:0; background:none; padding:0 6px; color:var(--mute); font-weight:400 }
+.nth [aria-pressed=true] { color:var(--green); font-weight:650 }
+.nth [aria-pressed=true]::before { content:"✓ " }
 #task h2 { font-size:17px; line-height:1.35; margin:0 }
 #task b { color:var(--red) }
 #task p { margin:4px 0 0; color:var(--mute); font-size:14px; min-height:2lh }

@@ -97,9 +97,12 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .app[data-page=studio]:has(>#lesson:not([hidden])) { grid-template:"head head" auto "lesson paper" auto "code paper" minmax(0,1fr)/minmax(320px,38%) minmax(0,1fr) }
 .app:not([data-page=studio])>#lesson { display:none }
 #lesson { grid-area:lesson; background:var(--paper); border:1px solid var(--green); border-radius:16px; padding:6px 16px 12px }
-.nth { display:flex; align-items:center; gap:8px; color:var(--red); font-size:13px; font-weight:700; letter-spacing:.04em; min-height:var(--target) }
+.nth { display:flex; align-items:center; gap:8px; color:var(--red); font-size:13px; font-weight:700; letter-spacing:.04em; min-height:var(--target); margin-right:-6px }
 #aim { width:26px; height:26px; margin-left:-6px; color:var(--ink) }
-.nth button { margin-left:auto; border:0; background:none; margin-right:-12px; color:var(--mute); font-weight:400 }
+#nth { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.nth button { flex:none; border:0; background:none; padding:0 6px; color:var(--mute); font-weight:400 }
+.nth [aria-pressed=true] { color:var(--green); font-weight:650 }
+.nth [aria-pressed=true]::before { content:"✓ " }
 #task h2 { font-size:17px; line-height:1.35; margin:0 }
 #task b { color:var(--red) }
 #task p { margin:4px 0 0; color:var(--mute); font-size:14px; min-height:2lh }
@@ -485,7 +488,7 @@ dialog .x { right:12px; top:12px }
   </header>
 
   <section id="lesson" aria-label="教程" hidden>
-    <div class="nth"><span class="pic" id="aim" aria-hidden="true"></span><span id="nth"></span><button data-do="skip">跳过</button></div>
+    <div class="nth"><span class="pic" id="aim" aria-hidden="true"></span><span id="nth"></span><button data-do="never" aria-pressed="false">下次不展示</button><button data-do="skip">跳过</button></div>
     <div id="task" aria-live="polite"></div>
     <div id="todo"></div>
   </section>
@@ -3215,11 +3218,18 @@ ${task.code}`, end, end);
     src.focus();
     src.setSelectionRange(src.value.length, src.value.length);
   }
-  var BUTTONS = { skip: () => open("flower"), mine, write, shelf: showShelf, again: () => $("reset").click() };
+  var never = () => !!store.get("kanon.nolesson");
+  var firstId = () => never() ? lastId() : LESSON.id;
+  function toggleNever() {
+    store.set("kanon.nolesson", never() ? null : "1");
+    draw();
+  }
+  var BUTTONS = { never: toggleNever, skip: () => open(lastId()), mine, write, shelf: showShelf, again: () => $("reset").click() };
   function draw() {
     const over = done === ALL2, row = (html) => `<div class="row">${html}</div>`;
-    $("nth").textContent = over ? "教程：画一个鱼膘形" : `教程：画一个鱼膘形　${done + 1} / ${ALL2}`;
+    $("nth").textContent = over ? "教程：画一个鱼膘形" : `教程 ${done + 1} / ${ALL2}　画一个鱼膘形`;
     $("lesson").querySelector("[data-do=skip]").hidden = over;
+    $("lesson").querySelector("[data-do=never]").ariaPressed = never();
     $("task").innerHTML = over ? "<h2>鱼膘形画好了</h2><p>按播放键从头看一遍。点图上任何一笔，能看到它是哪一行画的。</p>" : `<h2>${task.title}</h2><p>${task.help}</p>`;
     $("todo").innerHTML = over ? '<button data-do="shelf" class="main">挑一张图</button><button data-do="again">再写一遍</button>' : task.code ? `<code>${task.code}</code><button data-do="mine">我来写</button><button data-do="write">替我写</button>` : "";
   }
@@ -3239,6 +3249,7 @@ ${task.code}`, end, end);
     done = task.count;
     draw();
     hint();
+    if (done === ALL2) store.set(`kanon.${doc.id}`, null);
     if (done <= before || shown !== now) return;
     turnTo("paper");
     if (done < ALL2) return go(lastStep());
@@ -3251,6 +3262,10 @@ ${task.code}`, end, end);
   }
 
   // src/shelf.js
+  function lastId() {
+    const id = store.get("kanon.doc");
+    return id && id !== LESSON.id ? id : "flower";
+  }
   var saved = (d) => store.get(`kanon.${d.id}`);
   var grey = (d) => !!d.bare && !store.get(`kanon.done.${d.id}`);
   function settle(done2) {
@@ -3262,7 +3277,7 @@ ${task.code}`, end, end);
     const found = DOCS.find((d) => d.id === id);
     if (!found) return open(EXAMPLES[0].id);
     openDoc(found, step, run);
-    store.set("kanon.doc", doc.id);
+    if (doc !== LESSON) store.set("kanon.doc", doc.id);
     $("docth").innerHTML = doc.pic;
     $("docth").classList.toggle("grey", grey(doc));
     $("doct").textContent = doc.title;
@@ -3590,7 +3605,7 @@ onmessage = (e) => {
   function stepFor(list) {
     const end = list.length - 1;
     if (goal !== void 0) return Math.max(0, Math.min(goal, end));
-    if (opening) return 0;
+    if (opening && doc !== LESSON) return 0;
     return !at || at >= lastStep(frames) ? lastStep(list) : Math.min(at, lastStep(list));
   }
   var MEANING = { pass: "每一步都作得出来，断言也都成立。像不像原图，看旁边的相似度", reject: "有地方写错或作不出来，看稿子下面的说明", undecided: "算式太大，下不了结论，不算通过" };
@@ -4162,7 +4177,7 @@ ${GUIDE}`, done: "已拷贝，和你的图一起发出去" },
   function start2(d) {
     const last2 = d.id ? d : JSON.parse(here.get("kanon.place")) || {};
     setSpeed(last2.speed || 1);
-    open(last2.id || store.get("kanon.doc") || "lesson", last2.text, last2.at, last2.playing);
+    open(last2.id || firstId(), last2.text, last2.at, last2.playing);
   }
   var hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ ...place2(), text: src.value }));
