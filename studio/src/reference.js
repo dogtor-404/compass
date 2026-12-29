@@ -3,7 +3,7 @@
  *
  * ref（见 state.js）里有：url、img，own 是不是用户自己放的，w × h 比对时用的像素大小，k、a、x、y 摆放位置，
  * edge 图上的边缘（undefined 还在找，null 读不出来），some 边缘的取样，fresh 换了图还没贴合过，
- * sure 描边和图上大半对得上，位置才算准。
+ * sure 面积或者线条有一半对得上，摆的位置才算准。
  * 有些原稿是照片，认不准边缘，在 originals/index.json 里另外写明：P、Q 是这两个点在图上的位置，
  * beside 是叠不上、只放在旁边看，note 是为什么不打分。 */
 import { $, app, narrow } from './dom.js';
@@ -117,7 +117,7 @@ function compare(mine, again, first = ref.fresh) { // again：刚按大小对过
     if (move) { shift(best); ref.fresh = false; }
     if (move && !again && Math.abs(Math.log(best.zoom)) > 0.1) return compare(mine, true, first); // 放大了许多，原来取的点就太稀，量不准：重新取点
     const r = move ? best : here;
-    ref.sure = r.hit >= 0.5 && r.cover >= 0.5;
+    ref.sure = r.area >= 0.5 || (r.hit >= 0.5 && r.cover >= 0.5);
     drawScore(r, first);
     refit(); draw();
   });

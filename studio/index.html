@@ -4171,7 +4171,7 @@ ${task.code}`, end, end);
       }
       if (move2 && !again2 && Math.abs(Math.log(best.zoom)) > 0.1) return compare(mine4, true, first);
       const r = move2 ? best : here3;
-      ref.sure = r.hit >= 0.5 && r.cover >= 0.5;
+      ref.sure = r.area >= 0.5 || r.hit >= 0.5 && r.cover >= 0.5;
       drawScore(r, first);
       refit();
       draw2();
@@ -4607,7 +4607,7 @@ onmessage = (e) => {
     } else last = 0;
     render();
     $("fit").hidden = $("whole").hidden = !moved;
-    $("ref").classList.toggle("early", playing || progress < 1 || at < lastStep() || !ref && $("state").hidden);
+    $("ref").classList.toggle("early", playing || progress < 1 || at < lastStep() || !ref && $("state").hidden || hand && !ref?.sure);
     if (progress < 1 || playing) raf ||= requestAnimationFrame(tick);
     else last = 0;
   }

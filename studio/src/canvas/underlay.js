@@ -44,7 +44,7 @@ export function inked() { // 参考图上的边缘占了多大地方：取一千
 }
 
 export function overlay() { // 跟着镜头摆好
-  const view = $('fig').parentNode.classList, first = !!ref && !at && !hand, last = !!ref?.k && !first && at >= lastStep() && (!hand || (!!shown.strokes.length && !!(ref.P || ref.sure))); // 动手画的时候，刚描一两段放哪里都像，大半对得上了才垫
+  const view = $('fig').parentNode.classList, first = !!ref && !at && !hand, last = !!ref?.k && !first && at >= lastStep() && (!hand || (!!shown.strokes.length && !!(ref.P || ref.sure))); // 动手画的时候，刚描一两段放哪里都像，有一半对得上了才垫
   const from = ref && view.contains('target') && !first && !last && picture();
   view.toggle('target', first); view.toggle('laid', last); view.toggle('beside', !!ref?.beside);
   if (from) shrink(from);
