@@ -29,7 +29,7 @@ function tick(t) {
   } else last = 0;
   render();
   $('fit').hidden = !moved;                        // 拖动、缩放过才用得着
-  $('ref').classList.toggle('early', playing || progress < 1 || at < lastStep() || (!ref && $('state').hidden)); // 画到最后、停下来了，才亮出结论和相似度
+  $('ref').classList.toggle('early', playing || progress < 1 || at < lastStep() || (!ref && $('state').hidden)); // 画到最后、停下来了，才亮出结论和像不像
   if (progress < 1 || playing) raf ||= requestAnimationFrame(tick); else last = 0;
 }
 

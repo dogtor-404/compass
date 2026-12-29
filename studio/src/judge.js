@@ -1,13 +1,14 @@
-/* 边缘相似度的计算，算法和容差见 ../score.js。也放在另一个线程里算，不耽误画面。 */
+/* 像不像的计算，算法见 ../score.js。也放在另一个线程里算，不耽误画面。 */
 import { Score, sourceOf } from './data.js';
 
-// 先送一张图（px）找边缘并记住，再送描边（pts）来比对
+// 先送一张图（px）找边缘并记住，再送描边（pts）来比对；open 是描边有没有悬空的头
 const JUDGE = `
 let ref;
 onmessage = ({ data: d }) => postMessage({ id: d.id, r: judge(d) });
 function judge(d) {
   if (d.px) { ref = Score.reference(d.px, d.w, d.h); return { w: d.w, h: d.h, at: ref.at }; }
-  return { best: upright(Score.fit(ref, d.pts, d.lean, d.keep), d), here: Score.rate(ref, d.pts) };
+  const best = upright(Score.fit(ref, d.pts, d.lean, d.keep), d), whole = (r, pts) => ({ ...r, ...Score.overlap(ref, pts, d.open) });
+  return { best: whole(best, Score.move(best, d.pts)), here: whole(Score.rate(ref, d.pts), d.pts) };
 }
 function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，图边也不歪
   if (Math.abs(d.lean + f.turn) > 0.02) return f;

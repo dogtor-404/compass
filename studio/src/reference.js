@@ -6,6 +6,7 @@
  * 有些原稿是照片，认不准边缘，在 originals/index.json 里另外写明：P、Q 是这两个点在图上的位置，
  * beside 是叠不上、只放在旁边看，note 是为什么不打分。 */
 import { $, app, src, narrow } from './dom.js';
+import { Score } from './data.js';
 import { doc, now, shown, ref, setRef } from './state.js';
 import { TAU, mix, sweepOf } from './canvas/geometry.js';
 import { unit, toCanvas, follow, refit } from './canvas/camera.js';
@@ -97,22 +98,22 @@ export function match(fresh) { // 稿子或参考图变了，就重新对好位�
   later = setTimeout(compare, 120, turn);
 }
 function whyNot() { // 现在为什么比不了；比得了就是空的
-  if (ref.edge === null) return '这张图读不出来，算不了相似度';
+  if (ref.edge === null) return '这张图读不出来，没法比';
   if (!ref.edge) return '正在找参考图的边缘…';
   if (!ref.edge.at.length) return '参考图上找不到边缘';
-  if (now.status !== 'pass' || shown !== now) return '稿子通过后再算相似度';
+  if (now.status !== 'pass' || shown !== now) return '稿子通过后再和原图比';
   if (!shown.steps.length) return '写出作法，就自动和这张图比';
   return shown.strokes.length ? '' : '没有描边，没有轮廓可比';
 }
-function compare(mine) {
+function compare(mine, again, first = ref.fresh) { // again：刚按大小对过一次，再细调
   if (working) return;                             // 上一次还没算完，算完会再来
   working = true;
-  const first = ref.fresh;
-  ask({ pts: trace(), lean: -ref.a, keep: !first }, ({ best, here }) => {
+  ask({ pts: trace(), open: loose(), lean: -ref.a, keep: !ref.fresh }, ({ best, here }) => {
     working = false;
     if (mine !== turn) return match();
-    const move = ref.fresh || best.score * best.hit > here.score * here.hit + 0.005; // 差不多就不动，免得跳来跳去
+    const move = ref.fresh || again || best.score * best.hit > here.score * here.hit + 0.005; // 差不多就不动，免得跳来跳去
     if (move) { shift(best); ref.fresh = false; }
+    if (move && !again && Math.abs(Math.log(best.zoom)) > 0.1) return compare(mine, true, first); // 放大了许多，原来取的点就太稀，量不准：重新取点
     drawScore(move ? best : here, first);
     refit(); draw();
   });
@@ -131,15 +132,33 @@ function trace() { // 沿描边一点挨一点地取，换成参考图上的像�
   }
   return out;
 }
+function loose() { // 描边有没有悬空的头：不在别的描边上，轮廓可能就没闭合
+  const near = 1e-6, ob = (id) => shown.objects[id];
+  const touches = (p, s) => {
+    const on = ob(s.on);
+    if (s.shape === 'segment') {
+      const [A, B] = s.ends.map(ob), dx = B.x - A.x, dy = B.y - A.y, t = Math.max(0, Math.min(1, ((p.x - A.x) * dx + (p.y - A.y) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(p.x - A.x - t * dx, p.y - A.y - t * dy) < near;
+    }
+    if (Math.abs(Math.hypot(p.x - on.x, p.y - on.y) - on.r) > near) return false;
+    if (s.shape === 'circle') return true;
+    const [from, sweep] = sweepOf(s), a = (Math.atan2(p.y - on.y, p.x - on.x) - from + 2 * TAU) % TAU;
+    return a < sweep + near / on.r || a > TAU - near / on.r;
+  };
+  return shown.strokes.some((s) => s.shape !== 'circle' && s.ends.some((id) => !shown.strokes.some((o) => o !== s && touches(ob(id), o))));
+}
 const percent = (v) => `${(Math.floor(v * 1000) / 10).toFixed(1)}%`; // 只舍不入，显示 95.0% 就一定到了 95%
-function drawScore(r, first) { // hit：描边有多少落在原图边缘上；cover：原图边缘有多少被画到
-  const el = $('rate'), good = r.score >= 0.95;
-  el.innerHTML = `<b>${percent(r.score)}</b>边缘相似`; el.className = good ? 'good' : '';
+const fine = (v) => `${(v * 100).toFixed(2)}%`;
+function drawScore(r, first) { // 各项的意思见 ../score.js。大数字是重合多少，算不了就写线条平均偏多少
+  const el = $('rate'), good = Score.good(r), lost = r.hit < 0.5 && r.cover < 0.5, none = r.area === null;
+  el.innerHTML = !none ? `<b>${percent(r.area)}</b>重合` : lost ? '还对不上' : `<b>${fine(r.mean)}</b>平均偏`; el.className = good ? 'good' : '';
   settle(good);
-  el.title = `参考图按 ${ref.w} × ${ref.h} 像素比对，相差 ${r.tol.toFixed(1)} 像素以内算对上（图案对角线的 0.75%）`;
-  const extra = first && ref.own && r.hit > 0.9 && r.cover < 0.9 ? '。没画到的要是文字、边框，裁掉更准' : '';
-  $('tip').textContent = r.hit < 0.5 && r.cover < 0.5 ? '还对不上，接着改稿子，会自动重新比'
-    : `描边 ${percent(r.hit)} 落在原图边缘上，原图边缘 ${percent(r.cover)} 被画到${extra}`;
+  el.title = `参考图按 ${ref.w} × ${ref.h} 像素比对。重合：两个图形叠起来，重合的面积除以合起来的面积。偏多少：线条离原图边缘的距离，占图案对角线的比例`;
+  const parts = [r.extra >= 0.005 && `描边有 ${percent(r.extra)} 在原图上找不到`, r.missed >= 0.005 && `原图的边有 ${percent(r.missed)} 没画到`].filter(Boolean);
+  const words = first && ref.own && r.extra < 0.05 && r.missed > 0.1 ? '。没画到的要是文字、边框，裁掉更准' : '';
+  const off = `${none ? '' : `线条平均偏 ${fine(r.mean)}，`}最多偏 ${fine(r.most)}`;
+  $('tip').textContent = lost ? `${none ? '' : '还对不上，'}接着改稿子，会自动重新比`
+    : `${parts.length ? `${parts.join('，')}；其余` : ''}${off}${none ? `。${r.why}，不算重合` : ''}${words}`;
 }
 
 export function mountReference() {

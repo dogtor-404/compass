@@ -1,23 +1,31 @@
-/* 边缘相似度：作图的描边和参考图的边缘有多吻合。
+/* 像不像：作图和参考图比。先自动对齐（fit），再从两方面看，都照实说。
  *
- * 两边各算一次，误差不超过容差就算对上：
- *   hit    描边有多少落在参考图的边缘上（多画、画歪会拉低）
- *   cover  参考图的边缘有多少被描边画到（漏画会拉低）
- *   score  两者的调和平均，哪一边低都上不去
- * 容差是图案对角线的 0.75%，和 MATLAB 的 bfscore、伯克利边缘评测的默认比例一样。
- * 那两处按整张图的对角线算；这里按图案自己的对角线算，图案四周留白多少不影响分数，也更严。
+ * 一、重合多少（overlap），页面上的大数字。描边把画面隔成一块一块，和参考图上的一块一块叠起来比：
+ *     重合的面积 ÷ 两边合起来的面积，也就是常说的 IoU。底色不算，图案里不同颜色的几块要各自对上。
+ *     这个数最接近人觉得像不像（Csurka 等，BMVC 2013：14 个人给 48 张图排名，和面积的相关度高过和轮廓的）。
+ *     但它看不出局部画歪，也有算不了的时候：轮廓没闭合，原图是细线稿，原图底色不是一种颜色。
+ * 二、线条偏了多少（rate），写在旁边。描边上每一点离参考图最近的边缘有多远，参考图边缘上每一点离最近的描边有多远。
+ *     mean 平均偏多少，most 最多偏多少，都是占图案对角线的比例；
+ *     离得超过 2% 的不算画歪，算多画（extra）或漏画（missed），给出各占多少。
+ *     score、hit、cover 把距离按比例折成分数（重合满分，差到 2% 零分），只用来挑贴合的位置，不给人看。
+ * 达标（good）两方面都要够：重合 95% 以上（参考图算不了重合的，只看线条；轮廓没闭合的不算达标），线条平均偏差不超过 0.5%，多画、漏画都不超过 5%。
  *
- * 参考图的边缘只看颜色变化：先轻微模糊，再找变化最陡的地方，太弱的和零星的小点不算。
- * 图里图案以外的东西（文字、水印、背景花纹）也有边缘，会拉低 cover。
+ * 不设“差一点也算对”的容差。伯克利边缘评测留 0.75%，是因为人手描的标准答案自己有误差，这里的参考图是准的。
+ *
+ * 参考图的边缘只看颜色变化：先轻微模糊，再找变化最陡的地方，位置量到一个像素以内；太弱的和零星的小点不算。
+ * 参考图上的细线条（宽不到长边的 1%），一条线有两条边，描边画在正中也算重合；它没有多少面积，不参加面积重叠。
+ * 图里图案以外的东西（文字、水印、背景花纹）也算进去，会拉低结果。
  * 所有坐标以像素为单位，点用 [x0, y0, x1, y1, …] 表示。 */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.Score = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const TOLERANCE = 0.0075;
+  const FULL = 0.02;       // 差到图案对角线的这么多就是零分
+  const LINE = 0.01;       // 比图的长边的这么多还细，算细线条
+  const ROUGH = 0.0075;    // 自动贴合时找大致位置用的容差，不影响得分
 
-  // 参考图的边缘：rgba 是像素数据，返回每个像素是不是边缘（0 / 1）
+  // 参考图的边缘：rgba 是像素数据。at 是哪些像素，spot 是每一处的准确位置和朝向 [x, y, nx, ny, …]
   function edges(rgba, w, h) {
     const n = w * h, g = new Float32Array(n), dir = new Uint8Array(n), v = new Float32Array(n), row = new Float32Array(n), b = new Float32Array(n), gx = new Float32Array(n), gy = new Float32Array(n);
     const near = (len, by) => Int32Array.from({ length: len }, (_, i) => Math.max(0, Math.min(len - 1, i + by))), [L2, L, R, R2] = [-2, -1, 1, 2].map((d) => near(w, d)), [U2, U, D, D2] = [-2, -1, 1, 2].map((d) => near(h, d));
@@ -37,7 +45,7 @@
       dir[i] = d < 0.4142 * a ? 0 : a < 0.4142 * d ? 2 : gx[i] * gy[i] > 0 ? 1 : 3;
     }
     const high = Math.min(30, peak * 0.4), low = high * 0.4, step = [1, w + 1, w, w - 1], out = new Uint8Array(n);
-    if (peak < 4) return out; // 一片纯色
+    if (peak < 4) return { at: new Int32Array(0), spot: new Float32Array(0) }; // 一片纯色
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { // 只留最陡的一条线
       const i = y * w + x, s = step[dir[i]];
       if (g[i] >= low && g[i] > g[i - s] && g[i] >= g[i + s]) out[i] = g[i] >= high ? 2 : 1;
@@ -53,16 +61,24 @@
       }
       if (group.length < small) for (const j of group) out[j] = 0;
     }
-    for (let i = 0; i < n; i++) out[i] = out[i] === 3 ? 1 : 0;
-    return out;
+    const at = [];
+    for (let i = 0; i < n; i++) if (out[i] === 3) at.push(i);
+    const spot = new Float32Array(4 * at.length);
+    at.forEach((i, k) => { // 最陡的地方常在两个像素之间：往前、往后各看一个像素，用抛物线估出来
+      const x = i % w, y = (i - x) / w, m = g[i], nx = gx[i] / m, ny = gy[i] / m;
+      const look = (X, Y) => { const a = Math.min(w - 2, Math.floor(X)), b = Math.min(h - 2, Math.floor(Y)), u = X - a, v = Y - b, j = b * w + a; return (g[j] * (1 - u) + g[j + 1] * u) * (1 - v) + (g[j + w] * (1 - u) + g[j + w + 1] * u) * v; };
+      const l = look(x - nx, y - ny), r = look(x + nx, y + ny), bend = l - 2 * m + r, o = bend < 0 ? Math.max(-0.7, Math.min(0.7, (l - r) / (2 * bend))) : 0;
+      spot.set([x + o * nx, y + o * ny, nx, ny], 4 * k);
+    });
+    return { at: Int32Array.from(at), spot };
   }
 
-  // 每个像素离最近的边缘有多远（准确的直线距离，Felzenszwalb 和 Huttenlocher 的做法）
-  function distance(mask, w, h) {
-    const d = new Float32Array(w * h), m = Math.max(w, h), f = new Float64Array(m), v = new Int32Array(m), z = new Float64Array(m + 1);
-    for (let i = 0; i < d.length; i++) d[i] = mask[i] ? 0 : 1e12;
+  // 每个像素离最近的边缘有多远（准确的直线距离，Felzenszwalb 和 Huttenlocher 的做法）。给了 who，就记下最近的是哪个像素
+  function distance(mask, w, h, who = new Int32Array(w * h)) {
+    const d = new Float32Array(w * h), m = Math.max(w, h), f = new Float64Array(m), v = new Int32Array(m), z = new Float64Array(m + 1), from1 = new Int32Array(m);
+    for (let i = 0; i < d.length; i++) { d[i] = mask[i] ? 0 : 1e12; who[i] = i; }
     const pass = (from, step, len) => {
-      for (let i = 0; i < len; i++) f[i] = d[from + i * step];
+      for (let i = 0; i < len; i++) { f[i] = d[from + i * step]; from1[i] = who[from + i * step]; }
       let k = 0;
       v[0] = 0; z[0] = -Infinity; z[1] = Infinity;
       for (let q = 1; q < len; q++) {
@@ -71,7 +87,7 @@
         v[++k] = q; z[k] = s; z[k + 1] = Infinity;
       }
       k = 0;
-      for (let q = 0; q < len; q++) { while (z[k + 1] < q) k++; d[from + q * step] = (q - v[k]) ** 2 + f[v[k]]; }
+      for (let q = 0; q < len; q++) { while (z[k + 1] < q) k++; d[from + q * step] = (q - v[k]) ** 2 + f[v[k]]; who[from + q * step] = from1[v[k]]; }
     };
     for (let x = 0; x < w; x++) pass(x, w, h);
     for (let y = 0; y < h; y++) pass(y * w, 1, w);
@@ -81,9 +97,53 @@
 
   // 准备好一张参考图，之后可以反复打分
   function reference(rgba, w, h) {
-    const mask = edges(rgba, w, h), at = [];
-    mask.forEach((v, i) => { if (v) at.push(i); });
-    return { w, h, at: Int32Array.from(at), far: distance(mask, w, h), parts: parts(at, w, h) };
+    const { at, spot } = edges(rgba, w, h), { mid, has } = middles(at, spot, w, h), mask = new Uint8Array(w * h);
+    at.forEach((i, k) => { mask[has[k] ? Math.round(mid[4 * k + 1]) * w + Math.round(mid[4 * k]) : i] = 1; }); // 贴合的时候，细线条只看正中
+    const aim = [];
+    mask.forEach((v, i) => { if (v) aim.push(i); });
+    return { w, h, at, spot, mid, has, near: nearest(spot, w, h), nearMid: has.some(Boolean) && nearest(mid, w, h, has), blocks: blocks(rgba, w, h, at, spot, mid, has), aim: Int32Array.from(aim), far: distance(mask, w, h), parts: parts(aim, w, h) };
+  }
+
+  // 细线条有两条边：挨得近、朝向相反的配成一对，记下正中的位置
+  function middles(at, spot, w, h) {
+    const id = new Int32Array(w * h).fill(-1), widest = LINE * Math.max(w, h), mid = new Float32Array(spot.length), has = new Uint8Array(at.length);
+    at.forEach((i, k) => { id[i] = k; });
+    for (let k = 0; k < at.length; k++) {
+      const x = spot[4 * k], y = spot[4 * k + 1], nx = spot[4 * k + 2], ny = spot[4 * k + 3];
+      for (let t = 1.5; t <= widest + 1 && !has[k]; t += 0.5) for (const s of [t, -t]) {
+        const X = Math.round(x + s * nx), Y = Math.round(y + s * ny);
+        if (X < 1 || Y < 0 || X >= w - 1 || Y >= h) continue;
+        const o = [0, 1, -1].map((e) => id[Y * w + X + e]).find((o) => o >= 0 && nx * spot[4 * o + 2] + ny * spot[4 * o + 3] < -0.95);
+        if (o === undefined) continue;
+        const d = (spot[4 * o] - x) * nx + (spot[4 * o + 1] - y) * ny;
+        if (Math.abs(d) > widest) continue;
+        mid.set([x + (d / 2) * nx, y + (d / 2) * ny, nx, ny], 4 * k); has[k] = 1;
+        break;
+      }
+    }
+    return { mid, has };
+  }
+
+  // 一批位置准确的点（spot，has 说哪些有效），返回：任意一点离它们连成的边缘有多远
+  function nearest(spot, w, h, has) {
+    const id = new Int32Array(w * h).fill(-1), who = new Int32Array(w * h);
+    for (let k = 0; k < spot.length / 4; k++) if (!has || has[k]) id[Math.round(spot[4 * k + 1]) * w + Math.round(spot[4 * k])] = k;
+    distance(id.map((k) => (k < 0 ? 0 : 1)), w, h, who);
+    return around(id, who, w, h, (k, x, y) => { // 边缘在这一处按直线看，顺着边缘错开一点不算远
+      const u = x - spot[4 * k], v = y - spot[4 * k + 1], nx = spot[4 * k + 2], ny = spot[4 * k + 3];
+      return Math.hypot(u * nx + v * ny, Math.max(0, Math.abs(u * ny - v * nx) - 0.8));
+    });
+  }
+  function around(id, who, w, h, gap) { // 先查最近的是哪个像素，再在它周围一圈里比出准确的距离
+    return (x, y) => {
+      const j = who[Math.max(0, Math.min(h - 1, Math.round(y))) * w + Math.max(0, Math.min(w - 1, Math.round(x)))], jx = j % w, jy = (j - jx) / w;
+      let low = Infinity;
+      for (let b = Math.max(0, jy - 1); b <= Math.min(h - 1, jy + 1); b++) for (let a = Math.max(0, jx - 1); a <= Math.min(w - 1, jx + 1); a++) {
+        const k = id[b * w + a];
+        if (k >= 0) low = Math.min(low, gap(k, x, y));
+      }
+      return low;
+    };
   }
 
   /* 图案可能只是图上的一部分，旁边还有标题、水印、边框。把挨得近的边缘归成一块，列出图案可能是哪几块：
@@ -128,10 +188,43 @@
     return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, d: Math.hypot(x1 - x0, y1 - y0) };
   }
 
-  // pts 是描边上均匀取的点，间隔不超过 1 像素
+  // 打分。pts 是描边上均匀取的点，间隔不超过 1 像素
   function rate(ref, pts) {
-    const { w, h, at, far } = ref, tol = size(pts).d * TOLERANCE, mine = new Uint8Array(w * h), n = pts.length / 2;
-    if (!n || !at.length) return { score: 0, hit: 0, cover: 0, tol };
+    const { w, h, at, spot, mid, has, near, nearMid } = ref, n = pts.length / 2, D = size(pts).d, full = FULL * D;
+    if (!n || !at.length) return { score: 0, hit: 0, cover: 0, mean: 0, most: 0, extra: n ? 1 : 0, missed: at.length ? 1 : 0 };
+    const id = new Int32Array(w * h).fill(-1), who = new Int32Array(w * h), one = new Float64Array(n), two = new Float64Array(at.length);
+    let on = false;
+    for (let i = 0; i < n; i++) {
+      const x = pts[2 * i], y = pts[2 * i + 1], X = Math.round(x), Y = Math.round(y);
+      if (X < 0 || Y < 0 || X >= w || Y >= h) { one[i] = Infinity; continue; } // 画到图外面的算多画
+      id[Y * w + X] = i; on = true;
+      one[i] = Math.min(near(x, y), nearMid ? nearMid(x, y) : Infinity);
+    }
+    if (on) distance(id.map((i) => (i < 0 ? 0 : 1)), w, h, who);
+    const mine = around(id, who, w, h, (i, x, y) => { // 离前后两小段描边有多远
+      let low = Math.hypot(x - pts[2 * i], y - pts[2 * i + 1]);
+      for (const o of [i - 1, i + 1]) if (o >= 0 && o < n) {
+        const a = pts[2 * o] - pts[2 * i], b = pts[2 * o + 1] - pts[2 * i + 1], l = a * a + b * b;
+        if (!l || l > 4) continue; // 隔得远的是另一笔
+        const t = Math.max(0, Math.min(1, ((x - pts[2 * i]) * a + (y - pts[2 * i + 1]) * b) / l));
+        low = Math.min(low, Math.hypot(x - pts[2 * i] - t * a, y - pts[2 * i + 1] - t * b));
+      }
+      return low;
+    });
+    for (let k = 0; k < at.length; k++) two[k] = !on ? Infinity : Math.min(mine(spot[4 * k], spot[4 * k + 1]), has[k] ? mine(mid[4 * k], mid[4 * k + 1]) : Infinity);
+    const sum = (list) => {
+      let got = 0, all = 0, count = 0, most = 0;
+      for (const d of list) if (d < full) { got += 1 - d / full; all += d; count++; if (d > most) most = d; }
+      return { share: got / list.length, mean: count ? all / count : 0, most, lost: 1 - count / list.length };
+    };
+    const a = sum(one), b = sum(two), hit = a.share, cover = b.share;
+    return { score: hit + cover ? (2 * hit * cover) / (hit + cover) : 0, hit, cover, mean: (a.mean + b.mean) / 2 / D, most: Math.max(a.most, b.most) / D, extra: a.lost, missed: b.lost };
+  }
+
+  // 贴合时比较哪个位置更好：在容差以内的有多少。算得快，只用来挑位置
+  function rough(ref, pts) {
+    const { w, h, aim: at, far } = ref, tol = size(pts).d * ROUGH, mine = new Uint8Array(w * h), n = pts.length / 2;
+    if (!n || !at.length) return { score: 0, hit: 0, cover: 0 };
     let on = 0, seen = 0;
     for (let i = 0; i < pts.length; i += 2) {
       const x = Math.round(pts[i]), y = Math.round(pts[i + 1]);
@@ -142,8 +235,84 @@
     }
     if (on) { const back = distance(mine, w, h); for (const i of at) if (back[i] <= tol) seen++; }
     const hit = on / n, cover = seen / at.length;
-    return { score: hit + cover ? (2 * hit * cover) / (hit + cover) : 0, hit, cover, tol };
+    return { score: hit + cover ? (2 * hit * cover) / (hit + cover) : 0, hit, cover };
   }
+
+  /* 参考图分成一块一块。先认底色：图边上最多的那种颜色；离底色远的是图案。图案里面再按边缘隔开，颜色不同的是不同的块。
+   * at 是每个像素属于哪一块：0 底色，1、2、3… 图案的各块，-1 是细线条，不参加比较。认不出来就只有 why */
+  function blocks(rgba, w, h, at, spot, mid, has) {
+    const n = w * h, bins = new Map(), rim = [], d = new Float32Array(n);
+    for (let x = 0; x < w; x++) rim.push(x, (h - 1) * w + x);
+    for (let y = 1; y < h - 1; y++) rim.push(y * w, y * w + w - 1);
+    for (const i of rim) { const k = (rgba[4 * i] >> 4) * 256 + (rgba[4 * i + 1] >> 4) * 16 + (rgba[4 * i + 2] >> 4), b = bins.get(k) || [0, 0, 0, 0]; b[0]++; for (let c = 0; c < 3; c++) b[c + 1] += rgba[4 * i + c]; bins.set(k, b); }
+    const top = [...bins.values()].sort((a, b) => b[0] - a[0])[0], paper = [1, 2, 3].map((c) => top[c] / top[0]), count = new Uint32Array(443);
+    for (let i = 0; i < n; i++) { d[i] = Math.hypot(rgba[4 * i] - paper[0], rgba[4 * i + 1] - paper[1], rgba[4 * i + 2] - paper[2]); count[Math.floor(d[i])]++; }
+    let far = 442;
+    for (let left = 0.01 * n; far > 0 && (left -= count[far]) > 0;) far--;
+    const apart = Math.max(12, Math.min(40, far / 3)); // 和底色差这么多才算图案
+    if (rim.filter((i) => d[i] < apart).length < 0.7 * rim.length) return { why: '原图的底色不是一种颜色' };
+    // 边上的像素是半深不浅的：和附近最深的比，过半才算图案，这样分界正好在颜色变化的正中
+    const deep = spread(d, w, h, Math.max), pale = spread(d, w, h, Math.min), left = new Uint8Array(n); // left：图案里还没归到哪一块的
+    for (let i = 0; i < n; i++) left[i] = deep[i] > apart && (pale[i] > apart || d[i] > deep[i] / 2) ? 1 : 0;
+    const label = new Int32Array(n), wall = new Uint8Array(n);
+    let thin = 0, solid = 0;
+    const drawn = left.slice();
+    has.forEach((yes, k) => { // 细线条：从这条边到对面那条边。正中是底色的，是两块之间的细缝，不算线条
+      if (!yes || !drawn[Math.round(mid[4 * k + 1]) * w + Math.round(mid[4 * k])]) return;
+      const dx = 2 * (mid[4 * k] - spot[4 * k]), dy = 2 * (mid[4 * k + 1] - spot[4 * k + 1]), steps = Math.max(1, Math.ceil(2 * Math.hypot(dx, dy)));
+      for (let s = 0; s <= steps; s++) {
+        const j = Math.round(spot[4 * k + 1] + (dy * s) / steps) * w + Math.round(spot[4 * k] + (dx * s) / steps);
+        for (const e of [j, j - 1, j + 1, j - w, j + w]) if (left[e]) { left[e] = 0; label[e] = -1; thin++; }
+      }
+    });
+    for (const i of at) for (const e of [0, 1, -1, w, -w, w + 1, w - 1, 1 - w, -1 - w]) wall[i + e] = 1; // 墙加厚一圈，边缘断了一两个像素也漏不过去
+    let last = 0;
+    const small = (0.012 * Math.max(w, h)) ** 2, ring = [];
+    const flood = (from, ok) => { const list = [from]; label[from] = ++last; for (let q = 0; q < list.length; q++) { const i = list[q], x = i % w; for (const j of [x && i - 1, x < w - 1 && i + 1, i - w, i + w]) if (j > 0 && j < n && !label[j] && ok(j)) { label[j] = last; list.push(j); } } return list; };
+    for (let i = 0; i < n; i++) if (left[i] && !wall[i] && !label[i]) { const list = flood(i, (j) => left[j] && !wall[j]); if (list.length < small) { for (const j of list) label[j] = 0; last--; for (const j of list) wall[j] = 1; } else for (const j of list) ring.push(j); }
+    for (let q = 0; q < ring.length; q++) { const i = ring[q], x = i % w; for (const j of [x && i - 1, x < w - 1 && i + 1, i - w, i + w]) if (j > 0 && j < n && left[j] && !label[j]) { label[j] = label[i]; ring.push(j); } } // 墙和零碎并进旁边的块
+    for (let i = 0; i < n; i++) if (left[i] && !label[i]) flood(i, (j) => left[j]);
+    for (let i = 0; i < n; i++) if (label[i] > 0) solid++;
+    return solid > 2 * thin ? { at: label } : { why: solid + thin ? '原图是细线稿' : '原图上没有色块' };
+  }
+  function spread(d, w, h, pick) { // 每个像素周围 5 × 5 里最大或最小的
+    const row = new Float32Array(d.length), out = new Float32Array(d.length);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = d[y * w + x]; for (let e = Math.max(0, x - 2); e <= Math.min(w - 1, x + 2); e++) v = pick(v, d[y * w + e]); row[y * w + x] = v; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = row[y * w + x]; for (let e = Math.max(0, y - 2); e <= Math.min(h - 1, y + 2); e++) v = pick(v, row[e * w + x]); out[y * w + x] = v; }
+    return out;
+  }
+
+  /* 重合多少。描边隔出来的每一块，算作参考图上占它最多的那一块（或者底色），再数有多少像素对得上。
+   * open：描边有悬空的头，轮廓可能没闭合。返回 { area }，算不了是 { area: null, why } */
+  function overlap(ref, pts, open) {
+    const { w, h, blocks: { at, why } } = ref, n = w * h, wall = new Int32Array(n).fill(-1), mine = new Int32Array(n).fill(-1);
+    if (!at) return { area: null, why };
+    for (let i = 0; i < pts.length; i += 2) { const X = Math.round(pts[i]), Y = Math.round(pts[i + 1]); if (X >= 0 && Y >= 0 && X < w && Y < h) wall[Y * w + X] = i; }
+    let parts = 0;
+    for (let from = 0; from < n; from++) if (wall[from] < 0 && mine[from] < 0) {
+      const list = [from]; mine[from] = parts;
+      while (list.length) { const i = list.pop(), x = i % w; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && wall[j] < 0 && mine[j] < 0) { mine[j] = parts; list.push(j); } }
+      parts++;
+    }
+    for (let j = 0; j < n; j++) if (wall[j] >= 0) mine[j] = side(j); // 描边经过的像素：看它的中心在线的哪一边
+    function side(j) {
+      const i = wall[j], x = j % w, y = (j - x) / w, a = i >= 2 && Math.hypot(pts[i - 2] - pts[i], pts[i - 1] - pts[i + 1]) < 2 ? i - 2 : i, b = i + 3 < pts.length && Math.hypot(pts[i + 2] - pts[i], pts[i + 3] - pts[i + 1]) < 2 ? i + 2 : i;
+      const tx = pts[b] - pts[a], ty = pts[b + 1] - pts[a + 1], l = Math.hypot(tx, ty) || 1, s = (x - pts[i]) * -ty + (y - pts[i + 1]) * tx < 0 ? -1 : 1;
+      for (const far of [1, 1.5, 2, 2.6]) { const X = Math.round(x - (s * far * ty) / l), Y = Math.round(y + (s * far * tx) / l); if (X >= 0 && Y >= 0 && X < w && Y < h && wall[Y * w + X] < 0) return mine[Y * w + X]; }
+      return -1;
+    }
+    const tally = Array.from({ length: parts }, () => new Map());
+    for (let j = 0; j < n; j++) if (mine[j] >= 0 && at[j] >= 0) { const t = tally[mine[j]]; t.set(at[j], (t.get(at[j]) || 0) + 1); }
+    let both = 0, any = 0;
+    for (const t of tally) {
+      let kind = 0, most = 0;
+      for (const [k, v] of t) if (v > most) { most = v; kind = k; }
+      for (const [k, v] of t) if (k || kind) { any += v; if (k === kind) both += v; }
+    }
+    const area = any ? both / any : 0;
+    return open && area < 0.8 ? { area: null, why: '轮廓还没闭合', open } : { area };
+  }
+  const good = (r) => (r.area === null ? !r.open : r.area >= 0.95) && r.mean <= 0.005 && r.extra <= 0.05 && r.missed <= 0.05 && r.hit > 0;
 
   function middle(n, get) { // 重心，和离重心的平均远近；图案怎么转，这两样都不变
     let x = 0, y = 0, r = 0;
@@ -158,12 +327,16 @@
    * keep：原来的位置是可信的，描边还都落在边缘上就不另找。
    * 返回 { x, y, turn, zoom, cx, cy } 和贴合后的得分：绕 (cx, cy) 转、缩放，再移动 (x, y)。 */
   function fit(ref, pts, lean = 0, keep = false) {
-    const { w, h, at, far } = ref, n = pts.length / 2, box = size(pts), D = box.d, m = middle(n, (i) => [pts[2 * i], pts[2 * i + 1]]);
-    if (!n || !at.length || !m.r) return { x: 0, y: 0, turn: 0, zoom: 1, cx: m.x, cy: m.y, ...rate(ref, pts) };
+    const { x, y, turn, zoom, cx, cy } = seek(ref, pts, lean, keep), f = { x, y, turn, zoom, cx, cy };
+    return { ...f, ...rate(ref, move(f, pts)) };
+  }
+  function seek(ref, pts, lean, keep) {
+    const { w, h, aim: at, far } = ref, n = pts.length / 2, box = size(pts), D = box.d, m = middle(n, (i) => [pts[2 * i], pts[2 * i + 1]]);
+    if (!n || !at.length || !m.r) return { x: 0, y: 0, turn: 0, zoom: 1, cx: m.x, cy: m.y };
     // 描边也做一张“离最近的描边有多远”的图，固定在图形自己身上，这样参考图的边缘反过来量也只要查表
     const q = 700 / D, W = Math.ceil(1.4 * D * q) + 2, half = W / 2, own = new Uint8Array(W * W);
     for (let i = 0; i < pts.length; i += 2) own[Math.round((pts[i + 1] - box.y) * q + half) * W + Math.round((pts[i] - box.x) * q + half)] = 1;
-    const back = distance(own, W, W), mine = [], every = Math.max(1, Math.floor(n / 900)), whole = ref.parts[0]?.some || [], tol = D * TOLERANCE;
+    const back = distance(own, W, W), mine = [], every = Math.max(1, Math.floor(n / 900)), whole = ref.parts[0]?.some || [], tol = D * ROUGH;
     for (let i = 0; i < n; i += every) mine.push(pts[2 * i] - m.x, pts[2 * i + 1] - m.y);
     const look = (map, w, h, X, Y, far) => { // 四个像素之间取平均，挪一点点也有变化
       const x = Math.floor(X), y = Math.floor(Y), u = X - x, v = Y - y, j = y * w + x;
@@ -199,7 +372,7 @@
     };
     const done = (b) => {
       const out = { x: b[0], y: b[1], turn: b[2] / unit, zoom: Math.exp(b[3] / unit), cx: m.x, cy: m.y };
-      return { ...out, ...rate(ref, move(out, pts)) };
+      return { ...out, ...rough(ref, move(out, pts)) };
     };
     const here = done(settle([0, 0, 0, 0], whole, [0.18, 0.05], 0.03, 1));
     if ((here.score > 0.9 && tilt(here.turn) < 0.1) || (keep && here.hit > 0.95)) return here; // 已经贴上，也基本正着
@@ -236,5 +409,5 @@
     return out;
   }
 
-  return { reference, rate, fit, move, edges, distance, TOLERANCE };
+  return { reference, rate, overlap, good, fit, move, distance, FULL };
 });
