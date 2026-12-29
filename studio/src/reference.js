@@ -3,7 +3,7 @@
  *
  * ref（见 state.js）里有：url、img，own 是不是用户自己放的，w × h 比对时用的像素大小，k、a、x、y 摆放位置，
  * edge 图上的边缘（undefined 还在找，null 读不出来），some 边缘的取样，fresh 换了图还没贴合过，
- * sure 过了，或者面积、线条有一半对得上，摆的位置才算准。
+ * sure 通过了，或者面积、线条有一半对得上，摆的位置才算准。
  * 有些原稿是照片，认不准边缘，在 originals/index.json 里另外写明：P、Q 是这两个点在图上的位置，
  * beside 是叠不上、只放在旁边看，note 是为什么不打分。 */
 import { $, app, narrow } from './dom.js';
@@ -153,15 +153,15 @@ function loose() { // 描边有没有悬空的头：不在别的描边上，轮�
 }
 const percent = (v) => `${(Math.floor(v * 1000) / 10).toFixed(1)}%`; // 只舍不入，显示 95.0% 就一定到了 95%
 const fine = (v) => `${(v * 100).toFixed(2)}%`, about = (v) => (v < 0.01 ? '不到 1% ' : ` ${Math.round(v * 100)}% `);
-const LACK = { // 还没过的，差在哪
+const LACK = { // 未通过的，差在哪
   missed: (r) => `原图还有${about(r.missed)}没画到`, extra: (r) => `多画了${about(r.extra)}`, off: (r) => `有${about(Math.max(r.extra, r.missed))}对不上原图`,
   open: () => '轮廓还没闭合', area: (r) => `叠起来只有${about(r.area)}重合`,
 };
-function drawScore(r, first) { // 结论只有一个：过了，还是还没过、差在哪。各项数字写在旁边的小字里，意思见 ../score.js
+function drawScore(r, first) { // 结论只有一个：通过，还是未通过、差在哪。各项数字写在旁边的小字里，意思见 ../score.js
   const el = $('rate'), lack = Score.lack(r), lost = !ref.sure && r.hit < 0.5 && r.cover < 0.5;
-  el.innerHTML = lack ? `<b>还没过</b> ${lost ? '还对不上' : LACK[lack](r)}` : '<b>✓ 过了</b>'; el.className = lack ? '' : 'good';
+  el.innerHTML = lack ? `<b>未通过</b> ${lost ? '还对不上' : LACK[lack](r)}` : '<b>✓ 通过</b>'; el.className = lack ? '' : 'good';
   settle(!lack);
-  el.title = `该画的都画到，没有多画，轮廓接上，每条线离原图不超过图案对角线的 2%，就算过。重合：两个图形叠起来，重合的面积除以合起来的面积。参考图按 ${ref.w} × ${ref.h} 像素比对`;
+  el.title = `该画的都画到，没有多画，轮廓接上，每条线离原图不超过图案对角线的 2%，就算通过。重合：两个图形叠起来，重合的面积除以合起来的面积。参考图按 ${ref.w} × ${ref.h} 像素比对`;
   $('tip').textContent = lost ? '接着改稿子，会自动重新比' : [
     `${r.area === null ? '' : `重合 ${percent(r.area)}，`}${/missed|extra|off/.test(lack) ? '其余' : ''}线条平均偏 ${fine(r.mean)}，最多偏 ${fine(r.most)}`,
     lack !== 'extra' && r.extra >= 0.005 && `${lack ? '' : '另外'}描边有 ${percent(r.extra)} 对不上原图`,

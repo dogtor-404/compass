@@ -152,7 +152,7 @@ test('最长的一段：漏画、多画各连着多长，占对角线多少', ()
   const gap = Score.rate(one, arc(300, 200, 150, 0, TAU * 0.9)), D = 300 * Math.SQRT2, spill = Score.rate(one, [...arc(300, 200, 150), ...arc(300, 200, 20), ...line(300, 260, 330, 260)]), none = Score.rate(one, arc(300, 200, 150));
   near(gap.gap, (0.1 * TAU * 150 - 2 * Score.FULL * D) / D, 0.03); near(spill.spill, (TAU * 20) / D, 0.01); assert(!none.gap && !none.spill); return `漏 ${(gap.gap * 100).toFixed(1)}%，多 ${(spill.spill * 100).toFixed(1)}%`;
 });
-test('过了：比例差一点不要紧；少画、多画、没接上的都不算', () => {
+test('通过：比例差一点不要紧；少画、多画、没接上的都不算', () => {
   const judge = (ref, p, open) => { const r = { ...Score.rate(ref, p), ...Score.overlap(ref, p, open) }; return { ...r, lack: Score.lack(r), good: Score.good(r) }; }, is = (r, want, name) => assert.strictEqual(r.lack, want, `${name}：${pct(r)}，${share(r)}`);
   const ring = paint(600, 400, (x, y) => disk(300, 200, 150)(x, y) && !disk(300, 200, 104)(x, y)), out = arc(300, 200, 150), thin = judge(ring, [...out, ...arc(300, 200, 112)]); // 圈细了一截，重合只有八成多
   is(thin, '', '圈细一点'); assert(!thin.good, '圈细一点没有达标'); is(judge(ring, [...out, ...arc(300, 200, 122)]), 'off', '圈细太多'); is(judge(ring, out), 'missed', '少一圈'); is(judge(ring, [...out, ...arc(300, 200, 104), ...arc(300, 200, 60)]), 'extra', '多一圈');
