@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>尺规手记</title>
+<meta name="claude:search" content="尺规作图工作室。一边写 Kanon 作图稿，一边马上看到图，并逐步验算每一步是否合法。可以一步步播放、点选图形追溯到源码，也可以叠一张参考图对照。深绿和米白配色，画纸带点格。Straightedge and compass construction editor with live preview.">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<style>
+:root{color-scheme:light dark;
+  --ground:light-dark(#f4f3ec,#0e1512);--paper:light-dark(#fffefa,#16201c);--ink:light-dark(#183d36,#e4efe8);--mute:light-dark(#566a61,#9ab0a5);--rule:light-dark(#d3dad0,#2f3f38);
+  --green:light-dark(#2c5c4a,#8fcdb0);--on:light-dark(#fffefa,#0e1512);--tint:light-dark(#eef4ed,#1a2822);--tint2:light-dark(#d7e6da,#2a3f35);--dot:light-dark(#dcdfd3,#28352f);
+  --pencil:light-dark(#4b8ca6,#7bb6cc);--red:light-dark(#c0431a,#f2916a);--err:light-dark(#b3261e,#ff9f92);
+  --target:36px;--serif:"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"PingFang SC",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media(pointer:coarse){:root{--target:44px}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--ground);color:var(--ink);font:15px/1.5 -apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
+button,select,.btn{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--rule);border-radius:9px;min-height:var(--target);min-width:var(--target);padding:0 12px;cursor:pointer;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(hover:hover){button:hover:not(:disabled),select:hover,.btn:hover{border-color:var(--green)}}
+button[aria-pressed=true]{background:var(--tint2);border-color:var(--green)}
+.main,button.main[aria-pressed]{background:var(--green);border-color:var(--green);color:var(--on);font-weight:650}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+input[type=range]{accent-color:var(--green);min-height:var(--target);margin:0;width:100%}
+
+.app{height:var(--vh,100%);display:grid;grid-template:"head head" auto "code paper" minmax(0,1fr)/minmax(320px,38%) minmax(0,1fr);gap:12px 14px;padding:12px max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+header{grid-area:head;display:flex;align-items:center;gap:10px}
+h1{font:700 23px/1 var(--serif);letter-spacing:.06em;margin:0 10px 0 2px;display:flex;gap:10px;align-items:center;white-space:nowrap}
+h1 svg{width:32px;height:32px;flex:none}
+header button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+#docs{padding:3px 12px 3px 5px;overflow:hidden}#docs .pic{width:30px;height:30px;flex:none}#doct{overflow:hidden;text-overflow:ellipsis}#docs>svg:last-child{width:12px;height:12px}
+#state{font-weight:650;white-space:nowrap;margin-left:4px;color:var(--green)}#state.reject{color:var(--err)}#state.undecided{color:var(--red)}#state.wait{color:var(--mute);font-weight:400}
+#tabs,#from{display:none}
+.gap{flex:1}
+.pic svg,.pic{display:block}.pic svg{width:100%;height:100%;fill:none;stroke:none}
+
+.code,.paper{border:1px solid var(--rule);border-radius:16px;overflow:hidden;background:var(--paper)}
+.code{grid-area:code;background:var(--tint);display:grid;grid-template-rows:minmax(0,1fr) auto auto}
+.ed{position:relative;font:15px/25px var(--mono);overflow:hidden;contain:strict;margin-top:10px}
+@media(pointer:coarse){.ed{font-size:16px;line-height:27px}}
+.gut{position:absolute;inset:0 auto 0 0;width:46px;overflow:hidden;color:var(--mute);user-select:none;z-index:2;background:var(--tint)}
+.gut button{display:block;width:100%;min-width:0;min-height:0;height:1lh;border:0;border-radius:0;background:none;padding:0 10px 0 0;text-align:right;font:inherit;font-size:13px;color:inherit}
+.gut button:hover{color:var(--ink)}.gut .now{color:var(--red);font-weight:700}.gut .bad{background:var(--err);color:var(--on);font-weight:700}
+.ed pre,.ed textarea{position:absolute;inset:0 0 0 46px;margin:0;padding:0 16px 40px 8px;border:0;font:inherit;white-space:pre;tab-size:2;letter-spacing:0}
+.ed pre{overflow:hidden;pointer-events:none}.ed pre div{min-height:1lh;width:max-content;min-width:100%}
+.ed pre .now{background:var(--tint2)}.ed pre .bad span{text-decoration:underline wavy var(--err);text-underline-offset:4px}
+.ed textarea{background:none;color:transparent;caret-color:var(--red);resize:none;overflow:auto;outline:0;width:calc(100% - 46px);height:100%}
+.ed textarea::selection{background:color-mix(in srgb,var(--pencil) 35%,transparent)}
+.k{color:light-dark(#1b7a5a,#8fcdb0)}.p{font-weight:650}.c{color:var(--mute)}.n{color:var(--red)}
+#msg{border-top:1px solid var(--rule);background:var(--paper);padding:8px 16px;max-height:8.5em;overflow:auto}
+#msg.old{opacity:.5}
+#msg dl{display:flex;justify-content:space-between;gap:12px;margin:0}#msg dl div{display:flex;align-items:baseline;gap:5px;white-space:nowrap}
+#msg dt{order:1;color:var(--mute);font-size:14px}#msg dd{margin:0;font:700 22px/1.3 var(--serif);font-variant-numeric:lining-nums}
+#msg button{display:block;border:0;border-radius:0;background:none;text-align:left;white-space:normal;padding:2px 0;min-height:28px;color:var(--err);width:100%}
+.keys{background:var(--paper);display:flex;gap:6px;overflow-x:auto;padding:0 16px 12px;scrollbar-width:none;scroll-padding:16px}
+.keys button{flex:none}
+.keys .sym{display:none;font-family:var(--mono)}
+@media(pointer:coarse){.keys .sym{display:block}}
+
+.paper{grid-area:paper;display:flex;flex-direction:column}
+#say{padding:10px 18px 0;height:66px;flex:none}
+#cnt{display:block;color:var(--red);font-size:13px;font-weight:700;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+#word{font-size:17px;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}#word b{color:var(--red)}#word b.ok{color:var(--green)}
+#say.old{opacity:.45}
+.view{position:relative;flex:1;min-height:0;background:radial-gradient(circle,var(--dot) 1px,transparent 1.4px) center/20px 20px}
+#fig{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#fig:active{cursor:grabbing}
+#pic,#pic canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#pic.stale{opacity:.4}
+#under{position:absolute;inset:0;overflow:hidden;pointer-events:none}#refimg{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;max-width:none}
+#note{position:absolute;left:18px;top:10px;max-width:calc(100% - 36px);background:var(--red);color:var(--on);padding:5px 12px;border-radius:9px}
+#card{position:absolute;right:16px;bottom:14px;width:min(330px,calc(100% - 32px));background:var(--paper);border:1px solid var(--green);border-radius:12px;padding:12px 14px}
+#card .src{display:block;width:100%;min-height:0;min-width:0;padding:4px 0;border:0;border-radius:0;background:none;text-align:left;white-space:normal;overflow-wrap:anywhere;font:14px/1.5 var(--mono)}
+#card h2{font-size:17px;margin:0 32px 4px 0}#card p{margin:4px 0}
+#card .kin{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#card .kin button{font-family:var(--mono);padding:0 10px}
+.x{position:absolute;right:6px;top:6px;border:0;background:none;font-size:20px;padding:0;width:var(--target)}
+#ref{display:flex;align-items:center;gap:10px;padding:6px 18px;background:var(--tint);border-top:1px solid var(--rule);flex-wrap:wrap}
+#ref label{white-space:nowrap}#op{flex:0 1 140px}#rate{white-space:nowrap;color:var(--mute)}#rate b{font:700 22px/1.2 var(--serif);font-variant-numeric:lining-nums;color:var(--ink);margin-right:5px}#rate.good b{color:var(--green)}#ref p{flex:1 1 200px;margin:0;color:var(--mute);font-size:14px}#rate.old{opacity:.45}#drop{position:static;flex:none;margin-left:auto}
+.tools{display:flex;align-items:center;gap:8px;padding:8px 18px;border-top:1px solid var(--rule);overflow-x:auto;scrollbar-width:none}
+.tools>*{flex:none}.tools .gap{flex:1}.tools label{display:flex;align-items:center;gap:8px}.tools select{padding:0 6px}
+.play{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:0 18px 12px}
+.btns{display:flex;gap:6px}.btns button{padding:0;width:44px;display:grid;place-items:center}.btns svg{width:16px;height:16px;fill:currentColor;stroke:none}.btns #run{width:60px}
+.drop{outline:3px dashed var(--red);outline-offset:-8px}
+
+dialog{color:inherit;background:var(--ground);border:1px solid var(--rule);border-radius:16px;padding:18px 20px 20px;width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgb(10 25 20/.45);overflow:hidden;overscroll-behavior:contain}
+dialog h1{font-size:21px;margin:4px 48px 0 0}dialog h2{font-size:14px;font-weight:600;color:var(--mute);margin:16px 0 8px}
+dialog .x{right:12px;top:12px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.shelf button{display:grid;grid-template-rows:auto 1fr;gap:6px;padding:10px 8px 9px;white-space:normal;line-height:1.3;align-items:center;font-size:14px;position:relative}
+.shelf .pic{width:100%;aspect-ratio:1.25}.shelf [aria-current=true]{border-color:var(--green);background:var(--tint2)}
+.shelf .mine{position:absolute;right:8px;top:6px;font-size:12px;color:var(--red)}
+.foot{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:16px 0 0;color:var(--mute)}
+#out{width:min(560px,calc(100vw - 24px))}#shot{display:block;width:100%;height:min(52dvh,440px);object-fit:contain;background:#fff;border:1px solid var(--rule);border-radius:12px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row+.row{margin-top:10px}#told{color:var(--mute);margin:10px 0 0;font-size:14px}
+
+@media(max-width:760px){ /* 手机：稿子和画面各占一屏，顶上切换。看不见的那一屏只是藏起来，位置和滚动都留着 */
+  .app{grid-template:"head" auto "main" minmax(0,1fr)/minmax(0,1fr);gap:0;padding:0 0 env(safe-area-inset-bottom)}
+  .code,.paper{grid-area:main;border-width:1px 0 0;border-radius:0}
+  .app[data-view=paper] .code,.app[data-view=code] .paper{visibility:hidden}
+  header{padding:6px 10px;gap:6px}h1,header button.ico span,#doct{display:none}header button.ico{padding:0}
+  #docs{padding:3px 7px 3px 5px;gap:4px;flex:none}
+  #tabs{display:flex;flex:1}#tabs button{flex:1;padding:0 6px;gap:5px}#tabs button:first-child{border-radius:9px 0 0 9px}#tabs button:last-child{border-radius:0 9px 9px 0;margin-left:-1px}#tabs [aria-pressed=true]{font-weight:650;position:relative}
+  #mark{color:var(--green)}#mark.reject{color:var(--err)}#mark.undecided{color:var(--red)}#mark.wait{color:var(--mute)}
+  #state{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}header .gap{display:none}#reset{padding:0 8px;order:1}
+  .ed{margin-top:6px}
+  #say{padding:8px 12px 0;height:88px}#cnt{float:right;margin:1px 0 0 10px}#word{font-size:16px;line-height:1.4;-webkit-line-clamp:2}
+  #from:not([hidden]){display:block;width:100%;min-height:0;height:30px;border:0;border-radius:0;background:none;padding:0;text-align:left;font:13px/30px var(--mono);color:var(--mute);overflow:hidden;text-overflow:ellipsis;position:relative}#from::after{content:"";position:absolute;inset:-6px 0 -8px}
+  #note{left:10px;top:auto;bottom:8px;max-width:calc(100% - 20px);font-size:14px}
+  #card{position:fixed;inset:auto 0 0;width:auto;border-width:1px 0 0;border-radius:0;z-index:5;padding-bottom:max(12px,env(safe-area-inset-bottom))}#card .src{min-height:44px;color:var(--green)}
+  .tools{padding:4px 12px;gap:6px}.tools button,.tools select{padding-inline:9px}#fin{order:-1}.play{padding:0 12px 6px;gap:10px}.btns{gap:4px}.btns button{width:44px}.btns #run{width:48px}
+  #ref{padding:2px 4px 8px 12px;gap:0 10px}#ref label{display:none}#op{flex:1 1 60px}#rate{flex:none}#drop{order:1}#ref p{order:2;flex:1 1 100%;font-size:13px;line-height:1.35}#ref p:empty{display:none}
+  #msg,.keys{padding-inline:12px}#msg{padding-block:4px}#msg dd{font-size:19px}#msg button{min-height:44px}.keys{padding-bottom:8px}
+  .app.typing #msg dl{display:none}.app.typing #msg:has(dl){padding:0}.app.typing .keys{padding-top:6px}
+  dialog{padding:14px 14px 18px}.shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.shelf button{font-size:13px;padding:8px 5px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <h1><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="16" cy="16" r="14.5"/><circle cx="11" cy="16" r="9.5"/><circle cx="21" cy="16" r="9.5"/><path d="M1.5 16H30.5M16 1.5V30.5"/><circle cx="16" cy="7.9" r="2.4" fill="var(--red)" stroke="none"/></svg><span>尺规手记</span></h1>
+    <button id="docs" aria-haspopup="dialog" title="换一份稿子"><span class="pic" id="docth"></span><span id="doct"></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button>
+    <div id="tabs" role="group" aria-label="看哪一屏"><button data-view="code" aria-pressed="false">稿子<b id="mark" aria-hidden="true"></b></button><button data-view="paper" aria-pressed="true">画面</button></div>
+    <button id="reset" hidden title="回到这份稿子原来的样子">还原</button>
+    <output id="state"></output>
+    <span class="gap"></span>
+    <button id="save" class="ico" aria-label="导出"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 11.5V2M5.5 5L9 1.8 12.500 5M3 9.500V16H15V9.500"/></svg><span>导出</span></button>
+    <button id="pick" class="ico main" aria-label="参考图"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.500" y="2.500" width="15" height="13" rx="2"/><circle cx="6" cy="7" r="1.400"/><path d="M2 13.500L7 10l3 2.500L13 9l3.500 3.500"/></svg><span id="pickt">参考图</span></button>
+  </header>
+
+  <section class="code" aria-label="作图稿">
+    <div class="ed"><div class="gut" id="gut"></div><pre id="hl" aria-hidden="true"></pre>
+      <textarea id="src" aria-label="作图稿文本" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div>
+    <div id="msg" role="status"></div>
+    <div class="keys" id="keys" role="group" aria-label="加一步"></div>
+  </section>
+
+  <section class="paper" id="paper" aria-label="图">
+    <div id="say"><span id="cnt"></span><span id="word" aria-live="polite"></span><button id="from" hidden></button></div>
+    <div class="view"><div id="under"><img id="refimg" alt="" hidden></div><div id="pic" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div><svg id="fig" role="group" aria-label="作图结果"></svg><div id="note" role="status" hidden></div><div id="card" hidden></div></div>
+    <div id="ref" hidden>
+      <label for="op">参考图</label><input id="op" type="range" min="0" max="100" value="45" aria-label="参考图深浅">
+      <output id="rate"></output>
+      <p id="tip"></p>
+      <button id="drop" class="x" aria-label="移除参考图" title="移除参考图">×</button>
+    </div>
+    <div class="tools" role="group" aria-label="看图">
+      <label>辅助线 <select id="aux"><option value="auto">动态</option><option value="all">全部</option><option value="none">隐藏</option></select></label>
+      <button id="lab" aria-pressed="true">名字</button>
+      <button id="deep" aria-pressed="false" hidden>展开库函数</button>
+      <span class="gap"></span>
+      <button id="fit">看全图</button>
+      <button id="fin" aria-pressed="false">看成图</button>
+    </div>
+    <div class="play" role="group" aria-label="逐步播放">
+      <div class="btns">
+        <button id="prev" aria-label="上一步"><svg viewBox="0 0 16 16"><path d="M12 2v12L4 8z"/></svg></button>
+        <button id="run" class="main" aria-label="播放"><svg viewBox="0 0 16 16"><path d="M3 1.5v13L14 8z"/></svg></button>
+        <button id="next" aria-label="下一步"><svg viewBox="0 0 16 16"><path d="M4 2v12l8-6z"/></svg></button>
+      </div>
+      <input id="bar" type="range" min="0" value="0" aria-label="第几步">
+      <select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+    </div>
+    <input id="file" type="file" accept="image/*" hidden>
+  </section>
+</div>
+
+<dialog id="shelf" closedby="any" aria-labelledby="shelft">
+  <button class="x" data-close aria-label="关闭">×</button>
+  <h1 id="shelft">换一份稿子</h1>
+  <div id="shelfs"></div>
+  <p class="foot"><button id="demo">放一张示例图试试</button> 手上没有参考图时，用它试一试</p>
+</dialog>
+
+<dialog id="out" closedby="any" aria-labelledby="outt">
+  <button class="x" data-close aria-label="关闭">×</button>
+  <h1 id="outt">导出</h1>
+  <img id="shot" alt="要导出的图">
+  <div class="row" id="kinds" role="group" aria-label="导出的样子"><button data-kind="fill" aria-pressed="true" autofocus>成图</button><button data-kind="line" aria-pressed="false">线稿</button><button data-kind="aux" aria-pressed="false">带辅助线</button></div>
+  <div class="row"><a class="btn main" id="png">存 PNG</a><a class="btn" id="svg">存 SVG</a><button id="copy">复制稿子</button></div>
+  <p id="told" role="status"></p>
+</dialog>
+<script id="kanon">/* Kanon · 尺规作图语言的独立检查器
+ *
+ * check(稿子文本, 库) → { status, complete, problems, steps, objects, names, strokes, stats }
+ *   库是按加载顺序排好的 [{ name, text }]，后面的文件可以用前面的函数
+ *   status: 'pass' 通过 | 'reject' 拒绝 | 'undecided' 无法判定
+ *
+ * 语法和规则见 spec.md。这个文件不读文件、不联网、不看时间，浏览器和 Node 通用。
+ * 所有判断都用精确数：有理数加若干层平方根。小数只用来给界面画图，不参与判断。
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Kanon = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  class Reject extends Error {}
+  class Undecided extends Error {}
+
+  // ───────────────────────── 精确数 ─────────────────────────
+  // 有理数 {k:0, n, d}；第 k 层的数 {k, a, b} 表示 a + b·√rad[k]，a、b、rad[k] 都在更低的层。
+  // 可靠性：结构为零必然真为零；“不为零”和正负号必须由区间算出来才算数，算不出就报无法判定。
+
+  function gcd(a, b) {
+    if (a < 0n) a = -a;
+    while (b) [a, b] = [b, a % b];
+    return a;
+  }
+
+  function isqrt(n) {
+    if (n < 2n) return n;
+    let x = 1n << BigInt((n.toString(2).length + 1) >> 1);
+    for (;;) {
+      const y = (x + n / x) >> 1n;
+      if (y >= x) return x;
+      x = y;
+    }
+  }
+
+  function createField(limits) {
+    const ZERO = { k: 0, n: 0n, d: 1n };
+    const ONE = { k: 0, n: 1n, d: 1n };
+    const HALF = { k: 0, n: 1n, d: 2n };
+    const rad = [null];
+    const rootCache = [null];
+    let work = 0, cap = limits.work;
+
+    // 计算上限按运算量算，不看时间，这样快慢不同的机器结论一样。数字越长，一次运算算得越重。
+    function tick(size = 0) {
+      work += 1 + size + size * size / 2000;
+      if (work > cap) throw new Undecided('算式太大，超出了计算上限');
+    }
+    const digits = (n) => (n < 0x100000000n && n > -0x100000000n ? 0 : n.toString(16).length);
+
+    function rat(n, d = 1n) {
+      if (d < 0n) { n = -n; d = -d; }
+      if (d !== 1n) {
+        tick(Math.max(digits(n), digits(d)));
+        const g = gcd(n, d);
+        if (g !== 1n) { n /= g; d /= g; }
+      }
+      return { k: 0, n, d };
+    }
+
+    const isZ = (x) => x.k === 0 && x.n === 0n;
+    const mk = (k, a, b) => (isZ(b) ? a : { k, a, b });
+    const hi = (x, k) => (x.k === k ? x.a : x);
+    const lo = (x, k) => (x.k === k ? x.b : ZERO);
+
+    function add(x, y) {
+      if (isZ(x)) return y;
+      if (isZ(y)) return x;
+      tick();
+      if (x.k === 0 && y.k === 0) { // 先约掉分母的公因子再加，数字短一半
+        if (x.d === 1n && y.d === 1n) return { k: 0, n: x.n + y.n, d: 1n };
+        tick(Math.max(digits(x.n) + digits(y.d), digits(x.d) + digits(y.d)));
+        const g = gcd(x.d, y.d), u = x.d / g, n = x.n * (y.d / g) + y.n * u, h = gcd(n, g);
+        return { k: 0, n: n / h, d: u * (y.d / h) };
+      }
+      const k = Math.max(x.k, y.k);
+      return mk(k, add(hi(x, k), hi(y, k)), add(lo(x, k), lo(y, k)));
+    }
+
+    function neg(x) {
+      return x.k === 0 ? { k: 0, n: -x.n, d: x.d } : { k: x.k, a: neg(x.a), b: neg(x.b) };
+    }
+
+    const sub = (x, y) => add(x, neg(y));
+
+    function mul(x, y) {
+      if (isZ(x) || isZ(y)) return ZERO;
+      tick();
+      if (x.k === 0 && y.k === 0) { // 交叉约分，乘完就是最简
+        tick(Math.max(digits(x.n) + digits(y.n), digits(x.d) + digits(y.d)));
+        const g = gcd(x.n, y.d), h = gcd(y.n, x.d);
+        return { k: 0, n: (x.n / g) * (y.n / h), d: (x.d / h) * (y.d / g) };
+      }
+      const k = Math.max(x.k, y.k);
+      const a1 = hi(x, k), b1 = lo(x, k), a2 = hi(y, k), b2 = lo(y, k);
+      return mk(k,
+        add(mul(a1, a2), mul(mul(b1, b2), rad[k])),
+        add(mul(a1, b2), mul(b1, a2)));
+    }
+
+    const sq = (x) => mul(x, x);
+
+    function inv(x) {
+      if (isZ(x)) throw new Undecided('除数化简后为零，算不下去');
+      if (x.k === 0) return x.n < 0n ? { k: 0, n: -x.d, d: -x.n } : { k: 0, n: x.d, d: x.n };
+      const i = inv(sub(sq(x.a), mul(sq(x.b), rad[x.k])));
+      return mk(x.k, mul(x.a, i), neg(mul(x.b, i)));
+    }
+
+    const div = (x, y) => mul(x, inv(y));
+
+    // 区间：[下界, 上界]，都放大了 2^p 倍，向外取整。
+    function ivRoot(k, p) {
+      const c = rootCache[k];
+      if (c && c.p === p) return c.v;
+      const r = iv(rad[k], p), P = BigInt(p);
+      const v = [isqrt((r[0] > 0n ? r[0] : 0n) << P), isqrt(r[1] << P) + 1n];
+      rootCache[k] = { p, v };
+      return v;
+    }
+
+    function iv(x, p) {
+      if (x.k === 0) {
+        const t = x.n << BigInt(p);
+        let q = t / x.d;
+        if (q * x.d === t) return [q, q];
+        if (t < 0n) q -= 1n;
+        return [q, q + 1n];
+      }
+      if (x.p === p) return x.v;
+      tick(p >> 8);
+      const P = BigInt(p), r = ivRoot(x.k, p), a = iv(x.a, p), b = iv(x.b, p);
+      const m = [b[0] * r[0], b[0] * r[1], b[1] * r[0], b[1] * r[1]];
+      let l = m[0], h = m[0];
+      for (const t of m) { if (t < l) l = t; if (t > h) h = t; }
+      x.p = p;
+      x.v = [a[0] + (l >> P), a[1] - ((-h) >> P)];
+      return x.v;
+    }
+
+    function sign(x) {
+      if (x.k === 0) return x.n > 0n ? 1 : x.n < 0n ? -1 : 0;
+      for (let p = 64; p <= limits.bits; p *= 2) {
+        const v = iv(x, p);
+        if (v[0] > 0n) return 1;
+        if (v[1] < 0n) return -1;
+      }
+      throw new Undecided('两个数太接近，在计算上限内分不清是否相等');
+    }
+
+    const isZero = (x) => isZ(x) || sign(x) === 0;
+
+    // 在现有的数里找 x 的平方根；找不到返回 null。
+    function trySqrt(x, k) {
+      tick();
+      if (isZ(x)) return ZERO;
+      if (k === 0) {
+        if (x.n < 0n) return null;
+        const a = isqrt(x.n), b = isqrt(x.d);
+        return a * a === x.n && b * b === x.d ? { k: 0, n: a, d: b } : null;
+      }
+      if (sign(x) < 0) return null;
+      if (x.k === k) {
+        const s = trySqrt(sub(sq(x.a), mul(sq(x.b), rad[k])), k - 1);
+        if (!s) return null;
+        for (const t of [s, neg(s)]) {
+          const u = trySqrt(mul(HALF, add(x.a, t)), k - 1);
+          if (u && !isZ(u)) return mk(k, u, div(mul(HALF, x.b), u));
+        }
+        return null;
+      }
+      const same = trySqrt(x, k - 1);
+      if (same) return same;
+      const r = trySqrt(div(x, rad[k]), k - 1);
+      return r && mk(k, ZERO, r);
+    }
+
+    function sqrt(x) {
+      if (isZ(x)) return ZERO;
+      const r = trySqrt(x, rad.length - 1);
+      if (r && isZ(sub(sq(r), x))) return sign(r) < 0 ? neg(r) : r;
+      if (rad.length > limits.depth) throw new Undecided('平方根套得太多，超出了计算上限');
+      let coef = ONE;
+      if (x.k === 0) { // √(n/d) = √(n·d)/d，再把小的平方因子提出来
+        let m = x.n * x.d, c = 1n;
+        for (let f = 2n; f < 100n; f++) while (m % (f * f) === 0n) { m /= f * f; c *= f; }
+        coef = rat(c, x.d);
+        x = rat(m);
+      }
+      rad.push(x);
+      rootCache.push(null);
+      return { k: rad.length - 1, a: ZERO, b: coef };
+    }
+
+    function toNumber(x) {
+      const v = iv(x, 128);
+      return Number(v[0] + v[1]) / 2 ** 129;
+    }
+
+    return { ZERO, ONE, rat, add, sub, neg, mul, sq, div, sqrt, sign, isZero, isZ, toNumber,
+      depth: () => rad.length - 1, work: () => Math.round(work), refill: (n) => { work = 0; cap = n; } };
+  }
+
+  // ───────────────────────── 语法 ─────────────────────────
+
+  const FULLWIDTH = { '（': '(', '）': ')', '，': ',', '＝': '=', '｛': '{', '｝': '}',
+    '＿': '_', '＊': '*', '／': '/', '\u3000': ' ' };
+  const PREDICATES = ['perp', 'parallel', 'tangent', 'on'];
+  const RESERVED = new Set(['line', 'circle', 'meet', 'dist', 'divide', 'stroke', 'segment', 'arc',
+    'assert', 'def', 'return', 'mirror', 'rotate', 'P', 'Q', ...PREDICATES]);
+  const MAX_DIVIDE = 20;
+  const MAX_TURN = 60;
+
+  const isPoint = (n) => /^[A-Z]/.test(n);
+  const isName = (t) => t !== undefined && /^[A-Za-z]/.test(t);
+  const isInt = (t) => t !== undefined && /^\d/.test(t);
+
+  function tokenize(text) {
+    const out = [], re = /\s*(==|[=,(){}*]|[A-Za-z][A-Za-z0-9_]*|_|\d+)/y;
+    text = text.trimEnd();
+    while (re.lastIndex < text.length) {
+      const at = re.lastIndex, m = re.exec(text);
+      if (m) { out.push(m[1]); continue; }
+      const ch = text.slice(at).trim()[0];
+      if (ch === '.') throw new Reject('不能写小数。长度要用 dist(两个点) 表示');
+      throw new Reject(`不认识的符号“${ch}”`);
+    }
+    return out;
+  }
+
+  function parseStatement(tokens) {
+    let i = 0;
+    const peek = () => tokens[i];
+    const show = (t) => (t === undefined ? '行尾' : `“${t}”`);
+    const eat = (t) => {
+      if (tokens[i] !== t) throw new Reject(`这里应该是“${t}”，实际是${show(tokens[i])}`);
+      i++;
+    };
+    const name = (what) => {
+      if (!isName(tokens[i])) throw new Reject(`这里应该写${what}，实际是${show(tokens[i])}`);
+      return tokens[i++];
+    };
+    const end = () => { if (i < tokens.length) throw new Reject(`行尾多了${show(tokens[i])}，一行只写一步`); };
+    const list = (item) => { const xs = [item()]; while (peek() === ',') { i++; xs.push(item()); } return xs; };
+    const pair = (what) => { eat('('); const a = name(what); eat(','); const b = name(what); eat(')'); return [a, b]; };
+
+    const first = tokens[0];
+    if (first === 'def') {
+      i++;
+      const fn = name('函数名');
+      eat('(');
+      const params = list(() => name('参数'));
+      eat(')'); eat('{'); end();
+      return { t: 'def', name: fn, params, body: [] };
+    }
+    if ((first === 'mirror' || first === 'rotate') && tokens[1] === '(') {
+      i++;
+      eat('(');
+      const args = [name(first === 'mirror' ? '对称轴' : '旋转中心')];
+      if (first === 'rotate') { eat(','); args.push(name('点')); eat(','); args.push(name('点')); }
+      eat(')'); eat('{'); end();
+      return { t: 'block', kind: first, args, body: [] };
+    }
+    if (first === 'return') {
+      i++;
+      const names = list(() => name('要交出去的名字'));
+      end();
+      return { t: 'return', names };
+    }
+    if (first === 'stroke') {
+      i++;
+      const what = name('segment、arc 或圆的名字');
+      if (what === 'segment' || what === 'arc') {
+        eat('(');
+        const on = name(what === 'arc' ? '圆' : '直线');
+        eat(','); const a = name('端点');
+        eat(','); const b = name('端点');
+        eat(')'); end();
+        return { t: 'stroke', shape: what, on, ends: [a, b] };
+      }
+      end();
+      return { t: 'stroke', shape: 'circle', on: what, ends: [] };
+    }
+    if (first === 'assert') {
+      i++;
+      if (PREDICATES.includes(peek())) {
+        const pred = tokens[i++];
+        const args = pair('名字');
+        end();
+        return { t: 'assert', pred, args };
+      }
+      const term = () => {
+        let n = 1n;
+        if (isInt(peek())) {
+          n = BigInt(tokens[i++]);
+          if (peek() !== '*') return { n, pts: null };
+          i++;
+        }
+        if (peek() !== 'dist') throw new Reject('断言要写成 dist(A, B) == dist(C, D)，或用 perp、parallel、tangent、on');
+        i++;
+        return { n, pts: pair('点') };
+      };
+      const left = term(); eat('=='); const right = term(); end();
+      if (!left.pts && !right.pts) throw new Reject('断言里至少要有一个 dist');
+      return { t: 'assert', pred: '==', left, right };
+    }
+
+    const names = list(() => {
+      if (peek() === '_') return tokens[i++];
+      return name('名字');
+    });
+    eat('=');
+    if (!isName(peek()) || tokens[i + 1] !== '(') {
+      throw new Reject('等号右边要写 line、circle、meet 或一个函数');
+    }
+    const fn = tokens[i++];
+    eat('(');
+    const args = list(() => {
+      const t = peek();
+      if (isInt(t)) { i++; return { int: Number(t) }; }
+      const n = name('名字');
+      if (peek() !== '(') return { name: n };
+      if (n !== 'dist') throw new Reject('一行只做一步，括号里不能再套一步作图');
+      return { dist: pair('点') };
+    });
+    eat(')'); end();
+    return { t: 'let', names, fn, args };
+  }
+
+  function parse(source, src) {
+    const items = [], problems = [];
+    const open = []; // 还没写结尾的 def 和块，从外到里
+    const title = (s) => (s.t === 'def' ? `def ${s.name}` : s.kind);
+    source.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).forEach((raw, idx) => {
+      const line = idx + 1;
+      const text = raw.replace(/[（），＝｛｝＿＊／\u3000]/g, (c) => FULLWIDTH[c]).replace(/\/\/.*$/, '');
+      if (!text.trim()) return;
+      try {
+        const tokens = tokenize(text);
+        if (tokens[0] === '}') {
+          if (tokens.length > 1) throw new Reject('“}”要单独占一行');
+          if (!open.length) throw new Reject('多了一个“}”');
+          open.pop();
+          return;
+        }
+        const s = parseStatement(tokens);
+        s.line = line;
+        const at = open[open.length - 1];
+        if (s.t === 'def') {
+          if (at) open.push(s); // 照样认它的“}”，免得后面连带误报
+          if (at) throw new Reject(`${at.t === 'def' ? 'def' : at.kind} 里面不能再写 def`);
+          s.src = src;
+        }
+        (at ? at.body : items).push(s);
+        if (s.t === 'def' || s.t === 'block') open.push(s);
+      } catch (e) {
+        if (!(e instanceof Reject)) throw e;
+        problems.push({ line, message: e.message });
+      }
+    });
+    for (const s of open) problems.push({ line: s.line, message: `${title(s)} 没有写结尾的“}”` });
+    return { items, problems };
+  }
+
+  // ───────────────────────── 静态检查：名字、个数、大小写、先后 ─────────────────────────
+
+  function validate(items, functions) {
+    const problems = [];
+    const guard = (s, f) => {
+      try { f(); return true; } catch (e) {
+        if (!(e instanceof Reject)) throw e;
+        problems.push({ line: s.line, message: e.message });
+        return false;
+      }
+    };
+    const kind = (n) => (isPoint(n) ? '点' : '线或圆');
+
+    function scope(known) {
+      const failed = new Set(); // 作它的那一行已经报过错，不再连带报错
+      const use = (n, want) => {
+        if (!known.has(n) && !failed.has(n)) {
+          throw new Reject(n === 'P' || n === 'Q'
+            ? `函数里看不到外面的 ${n}，要用就当参数传进来` : `${n} 还没有作出来`);
+        }
+        if (want && isPoint(n) !== (want === '点')) throw new Reject(`这里要${want}，${n} 是${kind(n)}`);
+      };
+      const declare = (names) => {
+        for (const n of names) {
+          if (n === '_') continue;
+          if (n === 'P' || n === 'Q') throw new Reject(`${n} 是自带的点，不能重新赋值`);
+          if (RESERVED.has(n)) throw new Reject(`${n} 是语言里的词，不能当名字`);
+          if (known.has(n)) throw new Reject(`${n} 已经用过了，换一个名字`);
+          known.add(n);
+        }
+      };
+
+      // 检查一次作图或调用，返回每个结果应该是什么
+      function results(s) {
+        const count = (n) => {
+          if (s.args.length !== n) throw new Reject(`${s.fn} 要 ${n} 个参数，这里写了 ${s.args.length} 个`);
+        };
+        const arg = (a, want) => {
+          if (a.int !== undefined) throw new Reject('作图时不能写数字。长度要用 dist(两个点) 表示');
+          if (a.dist) throw new Reject('dist 在作图时只能当圆的半径');
+          use(a.name, want);
+        };
+        const [x, y, z] = s.args;
+        if (s.fn === 'line') { count(2); arg(x, '点'); arg(y, '点'); return ['线']; }
+        if (s.fn === 'circle') {
+          count(2); arg(x, '点');
+          if (y.dist) y.dist.forEach((n) => use(n, '点')); else arg(y, '点');
+          return ['圆'];
+        }
+        if (s.fn === 'meet') {
+          count(2); arg(x, '线或圆'); arg(y, '线或圆');
+          if (s.names.length > 2) throw new Reject('交点最多 2 个');
+          return s.names.map(() => '点');
+        }
+        if (s.fn === 'divide') {
+          count(3); arg(x, '点'); arg(y, '点');
+          if (!(z.int >= 2 && z.int <= MAX_DIVIDE)) throw new Reject(`divide 的份数要写 2 到 ${MAX_DIVIDE} 的整数`);
+          return Array(z.int - 1).fill('点');
+        }
+        if (s.fn === 'mirror' || s.fn === 'rotate') {
+          throw new Reject(`${s.fn} 是块，要写成 ${s.fn === 'mirror' ? 'mirror(l)' : 'rotate(O, A, B)'} { … }，里面描边。只要一个点时用 reflect 或 rotate60`);
+        }
+        const f = functions.get(s.fn);
+        if (!f) throw new Reject(`没有叫 ${s.fn} 的函数（函数要先定义再使用，也不能调用自己）`);
+        count(f.params.length);
+        s.args.forEach((a, i) => arg(a, kind(f.params[i])));
+        s.target = f;
+        return f.returns.map(kind);
+      }
+
+      function statement(s) {
+        if (s.t === 'stroke') {
+          use(s.on, '线或圆');
+          s.ends.forEach((n) => use(n, '点'));
+        } else if (s.t === 'assert' && s.pred === '==') {
+          for (const t of [s.left, s.right]) if (t.pts) t.pts.forEach((n) => use(n, '点'));
+        } else if (s.t === 'assert') {
+          use(s.args[0], s.pred === 'on' ? '点' : '线或圆');
+          use(s.args[1], '线或圆');
+        } else if (s.t === 'block') {
+          s.args.forEach((n) => use(n, s.kind === 'mirror' ? '线或圆' : '点'));
+        } else {
+          const want = results(s);
+          if (s.names.length !== want.length) {
+            throw new Reject(`${s.fn} 会给出 ${want.length} 个结果，这里写了 ${s.names.length} 个名字`);
+          }
+          if (s.names.every((n) => n === '_')) throw new Reject('至少要给一个结果起名字');
+          s.names.forEach((n, i) => {
+            if (n !== '_' && isPoint(n) !== (want[i] === '点')) {
+              throw new Reject(`${n} 是${want[i]}，要用${want[i] === '点' ? '大' : '小'}写字母开头`);
+            }
+          });
+          declare(s.names);
+        }
+      }
+      const check1 = (s) => { if (!guard(s, () => statement(s))) (s.names || []).forEach((n) => failed.add(n)); };
+      return { check1, use, declare };
+    }
+
+    const top = scope(new Set(['P', 'Q']));
+    const own = new Set();
+    function outside(s) { // 稿子里的一句。块不隔开名字，里面起的名字外面接着用
+      if (s.t === 'return') problems.push({ line: s.line, message: 'return 只能写在 def 里' });
+      else top.check1(s);
+      if (s.t === 'block') s.body.forEach(outside);
+    }
+    for (const s of items) {
+      if (s.t !== 'def') {
+        outside(s);
+      } else {
+        const before = problems.length;
+        guard(s, () => {
+          if (RESERVED.has(s.name)) throw new Reject(`${s.name} 是语言里的词，不能当函数名`);
+          if (isPoint(s.name)) throw new Reject('函数名要用小写字母开头');
+          if (own.has(s.name)) throw new Reject(`函数 ${s.name} 已经定义过了`);
+        });
+        const inner = scope(new Set());
+        guard(s, () => inner.declare(s.params));
+        s.body.forEach((b, i) => {
+          if (b.t === 'stroke') {
+            problems.push({ line: b.line, message: 'def 里不能描边，把线和点 return 出去再描' });
+          } else if (b.t === 'block') {
+            problems.push({ line: b.line, message: `def 里不能写 ${b.kind} 块，写在稿子里` });
+          } else if (b.t === 'return') {
+            guard(b, () => {
+              if (i !== s.body.length - 1) throw new Reject('return 要写在 def 的最后一行');
+              b.names.forEach((x) => inner.use(x));
+              s.returns = b.names;
+            });
+          } else inner.check1(b);
+        });
+        if (!s.body.length || s.body[s.body.length - 1].t !== 'return') {
+          problems.push({ line: s.line, message: `函数 ${s.name} 最后要写 return` });
+        }
+        own.add(s.name);
+        if (problems.length === before) functions.set(s.name, s);
+      }
+    }
+    return problems;
+  }
+
+  // divide(A, B, n)：生成一段普通的 def 文本，再走同一套检查。
+  // 从 A、B 朝相反方向各走等长的步子，交叉连线把 AB 分成 n 份。
+  function divideSource(n) {
+    const out = ['def divided(A, B) {', '  a = circle(A, B)', '  b = circle(B, A)', '  X1, Y1 = meet(a, b)',
+      '  l = line(A, X1)', '  m = line(B, Y1)'];
+    for (let i = 2; i < n; i++) {
+      out.push(`  c${i} = circle(X${i - 1}, ${i === 2 ? 'A' : `X${i - 2}`})`, `  _, X${i} = meet(l, c${i})`,
+        `  d${i} = circle(Y${i - 1}, ${i === 2 ? 'B' : `Y${i - 2}`})`, `  _, Y${i} = meet(m, d${i})`);
+    }
+    out.push('  s = line(A, B)');
+    const T = [];
+    for (let i = 1; i < n; i++) {
+      out.push(`  e${i} = line(X${i}, Y${n - i})`, `  T${i} = meet(s, e${i})`);
+      T.push(`T${i}`);
+    }
+    [...T, 'B'].forEach((t, i) => out.push(`  assert ${n} * dist(${i ? T[i - 1] : 'A'}, ${t}) == dist(A, B)`));
+    out.push(`  return ${T.join(', ')}`, '}');
+    return out.join('\n');
+  }
+
+  // ───────────────────────── 执行与验算 ─────────────────────────
+
+  // 按顺序装入库文件。库是我们自己写的，有错就直接抛出，不当成稿子的错
+  function loadLibrary(library, functions) {
+    for (const { name, text } of library) {
+      const { items, problems } = parse(text, name);
+      for (const s of items) {
+        if (s.t !== 'def') problems.push({ line: s.line, message: '库文件里只能写 def' });
+        else if (functions.has(s.name)) problems.push({ line: s.line, message: `函数 ${s.name} 在前面的库文件里已经有了` });
+      }
+      problems.push(...validate(items, functions));
+      if (problems.length) {
+        throw new Error(`作图库有错：${problems.map((p) => `${name} 第 ${p.line} 行 ${p.message}`).join('；')}`);
+      }
+    }
+  }
+
+  function check(source, library = [], options = {}) {
+    const limits = Object.assign({ work: 25000000, depth: 24, bits: 4096 }, options.limits);
+    const result = { status: 'pass', complete: false, problems: [], steps: [], objects: [],
+      names: { P: 0, Q: 1 }, strokes: [], stats: null };
+    const functions = new Map();
+
+    loadLibrary(library, functions);
+
+    const draft = parse(source, '稿子');
+    const early = [...draft.problems, ...validate(draft.items, functions)].sort((a, b) => a.line - b.line);
+    if (early.length) {
+      result.status = 'reject';
+      // 同一行只留最先发现的一条
+      result.problems = early.filter((p, i) => i === 0 || early[i - 1].line !== p.line)
+        .map((p) => ({ verdict: 'reject', line: p.line, inner: null, message: p.message }));
+      return result;
+    }
+
+    const F = createField(limits);
+    const { add, sub, neg, mul, sq, div } = F;
+    const zero = F.isZero;
+    const dot = (u, v) => add(mul(u.x, v.x), mul(u.y, v.y));
+    const cross = (u, v) => sub(mul(u.x, v.y), mul(u.y, v.x));
+    const vec = (a, b) => ({ x: sub(b.x, a.x), y: sub(b.y, a.y) });
+    const along = (a, t, d) => ({ x: add(a.x, mul(t, d.x)), y: add(a.y, mul(t, d.y)) });
+    const dist2 = (a, b) => { const v = vec(a, b); return dot(v, v); };
+    const samePoint = (a, b) => zero(sub(a.x, b.x)) && zero(sub(a.y, b.y));
+
+    const onLine = (p, l) => zero(cross(l.d, vec(l.a, p)));
+    const onCircle = (p, c) => zero(sub(dist2(c.o, p), c.r2));
+    const onCurve = (p, x) => (x.type === 'line' ? onLine(p, x) : onCircle(p, x));
+    const typeName = { line: '直线', circle: '圆' };
+
+    const frames = [];
+    const where = () => {
+      const f = frames[frames.length - 1];
+      return { line: frames[0].line, inner: frames.length > 1 ? { fn: f.fn, src: f.src, line: f.line } : null };
+    };
+    function object(type, data, from) {
+      const o = Object.assign({ id: result.objects.length, type, from: from.map((x) => x.id) }, data);
+      result.objects.push(o);
+      return o;
+    }
+    function step(op, made, uses) {
+      result.steps.push(Object.assign({ op, made: made.map((o) => o.id), uses: uses.map((o) => o.id) }, where()));
+    }
+    function problem(verdict, message) {
+      result.problems.push(Object.assign({ verdict, message }, where()));
+    }
+
+    // 基本操作 1：过两个不同的点作直线
+    function makeLine(A, B, name) {
+      if (samePoint(A, B)) throw new Reject(`${A.name} 和 ${B.name} 是同一个点，定不出直线`);
+      return object('line', { name, a: A, d: vec(A, B) }, [A, B]);
+    }
+    // 基本操作 2：以已知点为圆心，两个不同已知点的距离为半径作圆
+    function makeCircle(O, A, B, name) {
+      const r2 = dist2(A, B);
+      if (zero(r2)) throw new Reject(`${A.name} 和 ${B.name} 是同一个点，半径为 0`);
+      return object('circle', { name, o: O, r2 }, A === O ? [O, B] : [O, A, B]);
+    }
+    // 基本操作 3、4、5：交点，顺序见语言规范
+    function intersections(x, y) {
+      if (x.type === 'line' && y.type === 'line') {
+        const c = cross(x.d, y.d);
+        if (zero(c)) {
+          throw new Reject(onLine(y.a, x) ? `${x.name} 和 ${y.name} 是同一条直线` : `${x.name} 和 ${y.name} 平行，没有交点`);
+        }
+        return [along(x.a, div(cross(vec(x.a, y.a), y.d), c), x.d)];
+      }
+      if (x.type === 'circle' && y.type === 'circle') {
+        const D = vec(x.o, y.o), L = dot(D, D);
+        if (zero(L)) {
+          throw new Reject(zero(sub(x.r2, y.r2)) ? `${x.name} 和 ${y.name} 是同一个圆` : `${x.name} 和 ${y.name} 是同心圆，没有交点`);
+        }
+        const s = div(add(L, sub(x.r2, y.r2)), mul(F.rat(2n), L));
+        const h = sub(div(x.r2, L), sq(s)), sg = F.sign(h), m = along(x.o, s, D);
+        if (sg < 0) return [];
+        if (sg === 0) return [m];
+        const r = F.sqrt(h), left = { x: neg(D.y), y: D.x };
+        return [along(m, r, left), along(m, neg(r), left)];
+      }
+      const l = x.type === 'line' ? x : y, c = x.type === 'line' ? y : x;
+      const w = vec(c.o, l.a), L = dot(l.d, l.d), b = dot(l.d, w);
+      const disc = sub(sq(b), mul(L, sub(dot(w, w), c.r2))), sg = F.sign(disc);
+      if (sg < 0) return [];
+      if (sg === 0) return [along(l.a, div(neg(b), L), l.d)];
+      const r = F.sqrt(disc);
+      return [along(l.a, div(sub(neg(b), r), L), l.d), along(l.a, div(add(neg(b), r), L), l.d)];
+    }
+
+    function holds(s, get) {
+      if (s.pred === '==') {
+        const side = (t) => mul(F.rat(t.n * t.n), t.pts ? dist2(get(t.pts[0]), get(t.pts[1])) : F.ONE);
+        return zero(sub(side(s.left), side(s.right)));
+      }
+      const [x, y] = s.args.map(get);
+      if (s.pred === 'on') return onCurve(x, y);
+      if (s.pred === 'tangent') {
+        if (x.type === 'line' && y.type === 'line') throw new Reject('两条直线之间没有相切');
+        if (x.type === 'circle' && y.type === 'circle') {
+          const L = dist2(x.o, y.o);
+          return !zero(L) && zero(sub(sq(sub(sub(L, x.r2), y.r2)), mul(F.rat(4n), mul(x.r2, y.r2))));
+        }
+        const l = x.type === 'line' ? x : y, c = x.type === 'line' ? y : x;
+        return zero(sub(sq(cross(l.d, vec(l.a, c.o))), mul(c.r2, dot(l.d, l.d))));
+      }
+      if (x.type !== 'line' || y.type !== 'line') throw new Reject(`${s.pred} 只能用在两条直线之间`);
+      return s.pred === 'perp' ? zero(dot(x.d, y.d)) : zero(cross(x.d, y.d)) && !onLine(y.a, x);
+    }
+
+    const term = (t) => (t.pts ? `${t.n === 1n ? '' : `${t.n} * `}dist(${t.pts.join(', ')})` : String(t.n));
+    const describe = (s) => (s.pred === '==' ? `${term(s.left)} == ${term(s.right)}` : `${s.pred}(${s.args.join(', ')})`);
+
+    function stroke(s, get) {
+      const c = get(s.on), ends = s.ends.map(get), want = s.shape === 'segment' ? 'line' : 'circle';
+      if (c.type !== want) throw new Reject(`这里要用${typeName[want]}，${s.on} 是${typeName[c.type]}`);
+      ends.forEach((p, i) => {
+        if (onCurve(p, c)) return;
+        const center = c.type === 'circle' && samePoint(p, c.o) ? `（${s.ends[i]} 是它的圆心）` : '';
+        throw new Reject(`${s.ends[i]} 不在${typeName[want]} ${s.on} 上${center}`);
+      });
+      if (ends.length && samePoint(ends[0], ends[1])) throw new Reject(`${s.ends[0]} 和 ${s.ends[1]} 是同一个点`);
+      result.strokes.push(Object.assign({ shape: s.shape, on: c.id, ends: ends.map((p) => p.id) }, where()));
+      step('stroke', [], [c, ...ends]);
+    }
+
+    // ── 块：mirror 和 rotate ──
+    // 块里的作图照常做一遍，然后把描出来的每一笔搬到别的位置。搬的办法仍然是基本操作：
+    // 先用圆规作出圆心、端点的像，再作圆或直线，最后描边，每一步都进 steps，和手写的一样。
+    // 已经有同一个点、直线或圆时直接用，不重复作。
+
+    const cached = new WeakMap();
+    const small = (o) => { // 小数坐标，只用来挑出值得精确比的对象
+      if (!cached.has(o)) {
+        const n = F.toNumber, c = o.type === 'line' ? o.a : o.type === 'circle' ? o.o : o;
+        cached.set(o, [n(c.x), n(c.y), o.type === 'circle' ? n(o.r2) : 0]);
+      }
+      return cached.get(o);
+    };
+    const close = (a, b) => a.every((x, i) => Math.abs(x - b[i]) <= 1e-9 * Math.max(1, Math.abs(x)));
+    const sameLine = (a, d, l) => zero(cross(d, l.d)) && onLine(a, l);
+    const findPoint = (p) => {
+      const at = small(p);
+      return result.objects.find((o) => o.type === 'point' && close(small(o), at) && samePoint(o, p));
+    };
+    const findCircle = (o, r2) => {
+      const at = small({ type: 'circle', o, r2 });
+      return result.objects.find((c) => c.type === 'circle' && close(small(c), at) && samePoint(c.o, o) && zero(sub(c.r2, r2)));
+    };
+    const findLine = (a, d) => result.objects.find((l) => l.type === 'line' && sameLine(a, d, l));
+
+    function circleAt(O, A, B, name) {
+      const old = findCircle(O, dist2(A, B));
+      if (old) return old;
+      const c = makeCircle(O, A, B, name);
+      step('circle', [c], A === O ? [O, B] : [O, A, B]);
+      return c;
+    }
+    // 从几个圆里取两个圆心不同的，作出它们在位置 p 的交点。圆写成函数，轮到它才真的去作。
+    // 位置 p 由对称或旋转算出，但它只有真的同时在两个圆上，才算作交点
+    function crossing(p, circles, name) {
+      let c = null, d = null;
+      for (const f of circles) {
+        const x = f();
+        if (!c) c = x; else if (!samePoint(c.o, x.o)) { d = x; break; }
+      }
+      if (!d || !onCircle(p, c) || !onCircle(p, d)) throw new Undecided(`${name} 的位置没有对上`);
+      const X = object('point', { name, x: p.x, y: p.y }, [c, d]);
+      step('meet', [X], [c, d]);
+      return X;
+    }
+
+    const memo = new Map(); // 同一条轴、同一个旋转写了好几块时，作过的像接着用
+    function moves(s, get) {
+      const key = [s.kind, ...s.args.map((n) => get(n).id)].join();
+      if (!memo.has(key)) memo.set(key, s.kind === 'mirror' ? mirrorMove(s, get) : rotateMoves(s, get));
+      return memo.get(key);
+    }
+    // image 算出 X 的像在哪里；circles 给出两个一定经过它的圆；known 是搬过来的圆里已经经过它的
+    function mover(image, circles, flip, mark) {
+      const done = new Map();
+      const point = (X, known = []) => {
+        if (!done.has(X)) {
+          const p = image(X);
+          done.set(X, samePoint(p, X) ? X : findPoint(p) || crossing(p, [...known.map((c) => () => c), ...circles(X)], X.name + mark));
+        }
+        return done.get(X);
+      };
+      return { flip, point, mark };
+    }
+
+    function mirrorMove(s, get) {
+      const l = get(s.args[0]);
+      if (l.type !== 'line') throw new Reject(`mirror 要沿直线对称，${s.args[0]} 是圆`);
+      const [U, V] = l.from.map((i) => result.objects[i]), k = div(F.rat(2n), dot(l.d, l.d));
+      const image = (X) => { const w = vec(l.a, X); return along(l.a, F.ONE, sub2(scale(mul(k, dot(w, l.d)), l.d), w)); };
+      // 以轴上两个点为圆心，各作一个过 X 的圆，另一个交点就是 X 的像
+      return [mover(image, (X) => [() => circleAt(U, U, X, 'c'), () => circleAt(V, V, X, 'd')], true, '′')];
+    }
+    const scale = (t, v) => ({ x: mul(t, v.x), y: mul(t, v.y) });
+    const sub2 = (u, v) => ({ x: sub(u.x, v.x), y: sub(u.y, v.y) });
+
+    function rotateMoves(s, get) {
+      const [O, A, B] = s.args.map(get), [no, na, nb] = s.args;
+      if (samePoint(A, B)) throw new Reject(`${na} 和 ${nb} 是同一个点，没有转动`);
+      const u = vec(O, A), v = vec(O, B), r2 = dot(u, u);
+      if (!zero(sub(r2, dot(v, v)))) throw new Reject(`${na} 和 ${nb} 到 ${no} 的距离不一样，绕 ${no} 转不过去`);
+      // 转 k 次的方向 (cos, sin)。转过了一整圈还没回到起点，就是分不匀
+      const one = { x: div(dot(u, v), r2), y: div(cross(u, v), r2) }, way = F.sign(one.y), turn = [{ x: F.ONE, y: F.ZERO }];
+      for (let z = one; ; z = { x: sub(mul(z.x, one.x), mul(z.y, one.y)), y: add(mul(z.x, one.y), mul(z.y, one.x)) }) {
+        const side = way * F.sign(z.y), last = turn.length > 1 ? way * F.sign(turn[turn.length - 1].y) : 1;
+        if (side === 0 && F.sign(z.x) > 0) break;
+        if (last < 0 && side > 0) throw new Reject(`从 ${na} 到 ${nb} 的角分不匀一圈，转不回 ${na}`);
+        if (turn.length >= MAX_TURN) throw new Reject(`从 ${na} 到 ${nb} 的角太小，一圈超过 ${MAX_TURN} 份`);
+        turn.push(z);
+      }
+      // 起点 A 每次转到的位置：圆规张成 AB，沿着圆一步步量过去
+      const around = [A, B], n = turn.length;
+      const place = (X, z) => { const w = vec(O, X); return { x: add(O.x, sub(mul(z.x, w.x), mul(z.y, w.y))), y: add(O.y, add(mul(z.y, w.x), mul(z.x, w.y))) }; };
+      const corner = (k) => {
+        if (!around[k]) {
+          const p = place(A, turn[k]), C = corner(k - 1);
+          around[k] = findPoint(p) || crossing(p, [() => circleAt(O, O, A, 'c'), () => circleAt(C, A, B, 'd')], `${A.name}′${k}`);
+        }
+        return around[k];
+      };
+      // X 离 O 多远、离 A 多远，它的像就离 O 多远、离转过去的 A 多远
+      return turn.slice(1).map((z, i) => mover((X) => place(X, z),
+        (X) => [() => circleAt(O, O, X, 'c'), () => (samePoint(X, A) ? circleAt(corner(i), A, B, 'd') : circleAt(corner(i + 1), A, X, 'd'))], false, n > 2 ? `′${i + 1}` : '′'));
+    }
+
+    // 把第 from 笔到第 till 笔照 move 搬一份。先搬母圆，端点多半就是它们的交点，不用另外作圆
+    function copy(move, from, till, drawn) {
+      const list = [], through = new Map();
+      const at = (k) => { frames[frames.length - 1].line = k.inner ? k.inner.line : k.line; };
+      for (let i = from; i < till; i++) {
+        const k = result.strokes[i], on = result.objects[k.on], ends = k.ends.map((e) => result.objects[e]);
+        const item = { i, k, on, ends, c: null };
+        list.push(item);
+        if (on.type === 'line') continue;
+        at(k);
+        const [Z, ...rest] = on.from.map((e) => result.objects[e]), [A, B] = rest.length === 2 ? rest : [Z, rest[0]];
+        item.c = circleAt(move.point(Z), A, B, on.name + move.mark);
+        for (const p of ends) through.set(p, [...(through.get(p) || []), item.c]);
+      }
+      for (const { i, k, on, ends, c: circle } of list) {
+        at(k);
+        const to = ends.map((p) => move.point(p, through.get(p)));
+        let c = circle || findLine(to[0], vec(to[0], to[1]));
+        if (!c) step('line', [c = makeLine(to[0], to[1], on.name + move.mark)], to);
+        if (move.flip && circle) to.reverse(); // 镜子里的逆时针是顺时针
+        const mark = trace(k.shape, c, to);
+        if (drawn.has(mark)) continue; // 正好和已有的一笔重合，比如圆心在轴上的整圆
+        drawn.add(mark);
+        for (const p of to) if (!onCurve(p, c)) throw new Undecided(`${p.name} 的位置没有对上`);
+        result.strokes.push(Object.assign({ shape: k.shape, on: c.id, ends: to.map((p) => p.id), of: i }, where()));
+        step('stroke', [], [c, ...to]);
+      }
+    }
+    // 一笔的记号：同样的图形、同样的两端就是同一笔。线段不分方向
+    const trace = (shape, on, ends) => {
+      const c = on.type === 'line' ? findLine(on.a, on.d) : findCircle(on.o, on.r2), e = ends.map((p) => findPoint(p).id);
+      return [shape, c.id, ...(shape === 'segment' ? e.sort((a, b) => a - b) : e)].join();
+    };
+
+    function construct(s, get) {
+      const [x, y] = s.args;
+      if (s.fn === 'line') {
+        const A = get(x.name), B = get(y.name), l = makeLine(A, B, s.names[0]);
+        step('line', [l], [A, B]);
+        return [l];
+      }
+      if (s.fn === 'circle') {
+        const O = get(x.name), [A, B] = y.dist ? y.dist.map(get) : [O, get(y.name)];
+        const c = makeCircle(O, A, B, s.names[0]);
+        step('circle', [c], A === O ? [O, B] : [O, A, B]);
+        return [c];
+      }
+      if (s.fn === 'meet') {
+        const u = get(x.name), v = get(y.name), pts = intersections(u, v);
+        if (!pts.length) throw new Reject(`${u.name} 和 ${v.name} 没有交点`);
+        if (pts.length !== s.names.length) {
+          throw new Reject(`${u.name} 和 ${v.name} 有 ${pts.length} 个交点，这里写了 ${s.names.length} 个名字`);
+        }
+        const made = pts.map((p, i) => (s.names[i] === '_' ? null : object('point', { name: s.names[i], x: p.x, y: p.y }, [u, v])));
+        step('meet', made.filter(Boolean), [u, v]);
+        return made;
+      }
+      let f = s.target;
+      if (s.fn === 'divide') {
+        const text = parse(divideSource(s.args[2].int), '展开稿'), fns = new Map();
+        validate(text.items, fns);
+        f = fns.get('divided');
+      }
+      const args = s.args.filter((a) => a.name).map((a) => get(a.name));
+      return run(f.body, new Map(f.params.map((p, i) => [p, args[i]])), s.fn, f.src);
+    }
+
+    function run(items, env, fn, src) {
+      const frame = { fn, src, line: 0 };
+      frames.push(frame);
+      const get = (n) => env.get(n);
+      // 描边和断言不产生新对象，错了也能接着查后面的
+      const soft = (f) => {
+        try { f(); } catch (e) {
+          if (e instanceof Reject) problem('reject', e.message);
+          else if (e instanceof Undecided) problem('undecided', e.message);
+          else throw e;
+        }
+      };
+      const each = (items) => { for (const s of items) { const out = one(s); if (out) return out; } return null; };
+      function one(s) {
+        if (s.t === 'def') return null;
+        frame.line = s.line;
+        if (s.t === 'return') return s.names.map(get);
+        if (s.t === 'block') {
+          const from = result.strokes.length, wrong = result.problems.length;
+          each(s.body);
+          frame.line = s.line;
+          const till = result.strokes.length, depth = frames.length;
+          if (from === till && wrong === result.problems.length) problem('reject', `${s.kind} 块里没有描边，没有东西可以${s.kind === 'mirror' ? '对称' : '转'}`);
+          soft(() => {
+            const all = moves(s, get), drawn = new Set(result.strokes.slice(from).map((k) => trace(k.shape, result.objects[k.on], k.ends.map((e) => result.objects[e]))));
+            frames.push({ fn: s.kind, src: '稿子', line: s.line });
+            for (const m of all) copy(m, from, till, drawn);
+          });
+          frames.length = depth;
+          return null;
+        }
+        if (s.t === 'let') {
+          const before = result.objects.length, made = construct(s, get);
+          s.names.forEach((n, i) => {
+            if (n === '_') return;
+            env.set(n, made[i]);
+            if (frames.length > 1) return;
+            result.names[n] = made[i].id; // 稿子里的名字 → 对象；函数内部的名字不在这张表里
+            if (made[i].id >= before) made[i].name = n; // 函数原样交回来的旧对象不改名
+          });
+          return null;
+        }
+        soft(() => {
+          if (s.t === 'stroke') { stroke(s, get); return; }
+          const ok = holds(s, get);
+          result.steps.push(Object.assign({ op: 'assert', ok, text: describe(s), made: [], uses: [] }, where()));
+          if (!ok) problem('reject', `断言不成立：${describe(s)}`);
+        });
+        return null;
+      }
+      const out = each(items) || [];
+      frames.pop();
+      return out;
+    }
+
+    const P = object('point', { name: 'P', x: F.ZERO, y: F.ZERO }, []);
+    const Q = object('point', { name: 'Q', x: F.ONE, y: F.ZERO }, []);
+    try {
+      run(draft.items, new Map([['P', P], ['Q', Q]]), null, '稿子');
+      result.complete = true;
+    } catch (e) { // 出错那一行之后的内容没有检查，complete 保持 false
+      if (!(e instanceof Reject || e instanceof Undecided)) throw e;
+      problem(e instanceof Reject ? 'reject' : 'undecided', e.message);
+    }
+    if (result.problems.some((p) => p.verdict === 'reject')) result.status = 'reject';
+    else if (result.problems.length) result.status = 'undecided';
+
+    // 验算到此为止。下面的坐标和条数只给界面看，不占验算的份额，也改不了结论
+    const used = { roots: F.depth(), work: F.work() };
+
+    // 画图用的小数坐标。每个数都已经在验算里算出来了，换成小数不用设上限
+    F.refill(Infinity);
+    const num = F.toNumber;
+    const shown = result.objects.map((o) => {
+      const base = { id: o.id, type: o.type, name: o.name, from: o.from };
+      if (o.type === 'point') return Object.assign(base, { x: num(o.x), y: num(o.y) });
+      if (o.type === 'line') return Object.assign(base, { x: num(o.a.x), y: num(o.a.y), dx: num(o.d.x), dy: num(o.d.y) });
+      return Object.assign(base, { x: num(o.o.x), y: num(o.o.y), r: Math.sqrt(num(o.r2)) });
+    });
+
+    // 不同的直线、圆各有多少（同一条线作两次只算一条）。先比小数，差得明显的不用再精确比
+    F.refill(limits.work);
+    const far = (a, b) => Math.abs(a - b) > 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+    const apart = { // 参数是小数坐标
+      line: (u, v) => {
+        const n = Math.hypot(u.dx, u.dy), m = Math.hypot(v.dx, v.dy), x = v.x - u.x, y = v.y - u.y;
+        return Math.abs(u.dx * v.dy - u.dy * v.dx) > 1e-9 * n * m || Math.abs(u.dx * y - u.dy * x) > 1e-9 * n * Math.max(1, Math.hypot(x, y));
+      },
+      circle: (u, v) => far(u.x, v.x) || far(u.y, v.y) || far(u.r, v.r),
+    };
+    const distinct = (type, same) => {
+      const kept = [];
+      for (const o of result.objects) {
+        if (o.type === type && !kept.some((q) => !apart[type](shown[q.id], shown[o.id]) && same(q, o))) kept.push(o);
+      }
+      return kept.length;
+    };
+    try {
+      result.stats = {
+        lines: distinct('line', (u, v) => F.isZ(cross(u.d, v.d)) && F.isZ(cross(u.d, vec(u.a, v.a)))),
+        circles: distinct('circle', (u, v) => F.isZ(sub(u.o.x, v.o.x)) && F.isZ(sub(u.o.y, v.o.y)) && F.isZ(sub(u.r2, v.r2))),
+        strokes: result.strokes.length,
+        steps: result.steps.filter((s) => s.op !== 'assert').length,
+        roots: used.roots,
+        work: used.work,
+      };
+    } catch (e) {
+      if (!(e instanceof Undecided)) throw e; // 数不清就不报数，不影响验算结论
+    }
+
+    result.objects = shown;
+    return result;
+  }
+
+  const VERDICT = { pass: '通过', reject: '拒绝', undecided: '无法判定' };
+  function report(r) {
+    const out = [VERDICT[r.status]];
+    for (const p of r.problems) {
+      const inner = p.inner ? `（在 ${p.inner.fn} 里，${p.inner.src} 第 ${p.inner.line} 行）` : '';
+      out.push(`第 ${p.line} 行  ${VERDICT[p.verdict]}：${p.message}${inner}`);
+    }
+    if (r.stats && r.status === 'pass') {
+      out.push(`直线 ${r.stats.lines}，圆 ${r.stats.circles}，描边 ${r.stats.strokes}，展开后 ${r.stats.steps} 步`);
+    }
+    return out.join('\n');
+  }
+
+  return { check, report, divideSource, createField, Reject, Undecided };
+});
+</script>
+<script>/* 把描边首尾相接，连成可以填色的轮廓。页面的“成图”、导出和示例缩略图共用这一份。
+ *
+ * outline(r) → { fill, open, box }
+ *   fill  能闭合的描边连成的 SVG 路径，按奇偶规则填色：一层实、一层空，孔洞自然留白
+ *   open  闭不上的描边，只能描线
+ *   box   [左, 上, 宽, 高]，没有描边时是 null
+ * outline.svg(q, id, w) → 成图的 SVG 片段，颜色跟随 currentColor，w 是线宽，id 在同一页里不能重复
+ * 坐标以 PQ 为 1，y 轴已经翻成屏幕的方向（向下为正）。
+ *
+ * 一组相连的描边里，只要有一个端点接了奇数笔，就闭不上，这一组只描线、不填色。 */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.outline = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const TAU = 2 * Math.PI, num = (v) => String(+v.toFixed(5));
+
+  function outline(r) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const put = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+    const at = (p) => `${num(p.x)} ${num(-p.y)}`, key = (p) => `${p.x.toFixed(7)},${p.y.toFixed(7)}`.replace(/-(0\.0+)(?=,|$)/g, '$1');
+    const rings = [], edges = [], nodes = new Map();
+
+    for (const s of r.strokes) {
+      const on = r.objects[s.on];
+      if (s.shape === 'circle') {
+        const w = { x: on.x - on.r, y: on.y }, e = { x: on.x + on.r, y: on.y }, a = `A${num(on.r)} ${num(on.r)} 0 1 0 `;
+        rings.push(`M${at(w)}${a}${at(e)}${a}${at(w)}Z`);
+        put(on.x - on.r, on.y - on.r); put(on.x + on.r, on.y + on.r);
+        continue;
+      }
+      const [A, B] = s.ends.map((i) => r.objects[i]), edge = { A, B, a: key(A), b: key(B), used: false, big: 0, r: 0 };
+      put(A.x, A.y); put(B.x, B.y);
+      if (s.shape === 'arc') {
+        const from = Math.atan2(A.y - on.y, A.x - on.x), sweep = (Math.atan2(B.y - on.y, B.x - on.x) - from + 2 * TAU) % TAU;
+        edge.r = on.r; edge.big = sweep > Math.PI ? 1 : 0;
+        for (let q = 0; q < 4; q++) if (((q * TAU) / 4 - from + 2 * TAU) % TAU < sweep) put(on.x + on.r * [1, 0, -1, 0][q], on.y + on.r * [0, 1, 0, -1][q]);
+      }
+      edges.push(edge);
+      for (const k of [edge.a, edge.b]) { if (!nodes.has(k)) nodes.set(k, []); nodes.get(k).push(edge); }
+    }
+
+    // 逆时针的弧在屏幕上是 sweep=0，倒着走就是 1
+    const step = (e, back) => (e.r ? `A${num(e.r)} ${num(e.r)} 0 ${e.big} ${back ? 1 : 0} ` : 'L') + at(back ? e.A : e.B);
+    const fill = [...rings], open = [];
+    for (const first of edges) {
+      if (first.group) continue;
+      const group = [first], ends = new Set();
+      first.group = group;
+      for (const e of group) for (const k of [e.a, e.b]) { ends.add(k); for (const n of nodes.get(k)) if (!n.group) { n.group = group; group.push(n); } }
+      const closed = [...ends].every((k) => nodes.get(k).length % 2 === 0);
+      for (const start of group) {
+        if (start.used) continue;
+        start.used = true;
+        let d = `M${at(start.A)}${step(start)}`, here = start.b, next;
+        while ((closed || here !== start.a) && (next = nodes.get(here).find((e) => !e.used))) { next.used = true; const back = next.a !== here; d += step(next, back); here = back ? next.a : next.b; }
+        if (here === start.a) d += 'Z';
+        (closed ? fill : open).push(d);
+      }
+    }
+    return { fill: fill.join(''), open: open.join(''), box: r.strokes.length ? [x0, -y1, x1 - x0, y1 - y0] : null };
+  }
+
+  outline.svg = (q, id, w) => {
+    const path = (d, more) => `<path d="${d}" ${more}/>`, solid = 'fill-rule="evenodd" fill=', line = `fill="none" stroke-width="${num(w)}" stroke-linejoin="round" stroke=`;
+    if (!q.fill) return path(q.open, `${line}"currentColor"`);
+    if (!q.open) return path(q.fill, `${solid}"currentColor"`);
+    // 线落在填色里就反白，落在外面就照常画，两边都看得见
+    const [x, y, W, H] = q.box, area = `x="${num(x - w)}" y="${num(y - w)}" width="${num(W + 2 * w)}" height="${num(H + 2 * w)}"`;
+    const mask = (n, hole) => `<mask id="${id}${n}" maskUnits="userSpaceOnUse" ${area}><rect ${area} fill="#fff"/>${hole}</mask>`;
+    return mask('a', path(q.open, `${line}"#000"`)) + mask('b', path(q.fill, `${solid}"#000"`))
+      + path(q.fill, `${solid}"currentColor" mask="url(#${id}a)"`) + path(q.open, `${line}"currentColor" mask="url(#${id}b)"`);
+  };
+  return outline;
+});
+</script>
+<script id="score">/* 边缘相似度：作图的描边和参考图的边缘有多吻合。
+ *
+ * 两边各算一次，误差不超过容差就算对上：
+ *   hit    描边有多少落在参考图的边缘上（多画、画歪会拉低）
+ *   cover  参考图的边缘有多少被描边画到（漏画会拉低）
+ *   score  两者的调和平均，哪一边低都上不去
+ * 容差是图案对角线的 0.75%，和 MATLAB 的 bfscore、伯克利边缘评测的默认比例一样。
+ * 那两处按整张图的对角线算；这里按图案自己的对角线算，图案四周留白多少不影响分数，也更严。
+ *
+ * 参考图的边缘只看颜色变化：先轻微模糊，再找变化最陡的地方，太弱的和零星的小点不算。
+ * 图里图案以外的东西（文字、水印、背景花纹）也有边缘，会拉低 cover。
+ * 所有坐标以像素为单位，点用 [x0, y0, x1, y1, …] 表示。 */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Score = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const TOLERANCE = 0.0075;
+
+  // 参考图的边缘：rgba 是像素数据，返回每个像素是不是边缘（0 / 1）
+  function edges(rgba, w, h) {
+    const n = w * h, g = new Float32Array(n), dir = new Uint8Array(n), v = new Float32Array(n), row = new Float32Array(n), b = new Float32Array(n), gx = new Float32Array(n), gy = new Float32Array(n);
+    const near = (len, by) => Int32Array.from({ length: len }, (_, i) => Math.max(0, Math.min(len - 1, i + by))), [L2, L, R, R2] = [-2, -1, 1, 2].map((d) => near(w, d)), [U2, U, D, D2] = [-2, -1, 1, 2].map((d) => near(h, d));
+    for (let c = 0; c < 3; c++) { // 三个颜色分开看，取变化最大的那个，亮度一样、颜色不同的边也找得到
+      for (let i = 0; i < n; i++) v[i] = rgba[i * 4 + c];
+      for (let y = 0; y < h; y++) for (let m = y * w, x = 0; x < w; x++) row[m + x] = (v[m + L2[x]] + v[m + R2[x]] + 4 * (v[m + L[x]] + v[m + R[x]]) + 6 * v[m + x]) / 16;
+      for (let y = 0; y < h; y++) for (let m = y * w, p = U2[y] * w, q = U[y] * w, s = D[y] * w, t = D2[y] * w, x = 0; x < w; x++) b[m + x] = (row[p + x] + row[t + x] + 4 * (row[q + x] + row[s + x]) + 6 * row[m + x]) / 16;
+      for (let y = 0; y < h; y++) for (let m = y * w, p = U[y] * w, s = D[y] * w, x = 0; x < w; x++) {
+        const l = L[x], r = R[x], ul = b[p + l], ur = b[p + r], dl = b[s + l], dr = b[s + r], dx = (ur + 2 * b[m + r] + dr - ul - 2 * b[m + l] - dl) / 4, dy = (dl + 2 * b[s + x] + dr - ul - 2 * b[p + x] - ur) / 4, e = dx * dx + dy * dy;
+        if (e > g[m + x]) { g[m + x] = e; gx[m + x] = dx; gy[m + x] = dy; }
+      }
+    }
+    let peak = 0;
+    for (let i = 0; i < n; i++) {
+      const e = g[i] = Math.sqrt(g[i]), a = Math.abs(gx[i]), d = Math.abs(gy[i]);
+      if (e > peak) peak = e;
+      dir[i] = d < 0.4142 * a ? 0 : a < 0.4142 * d ? 2 : gx[i] * gy[i] > 0 ? 1 : 3;
+    }
+    const high = Math.min(30, peak * 0.4), low = high * 0.4, step = [1, w + 1, w, w - 1], out = new Uint8Array(n);
+    if (peak < 4) return out; // 一片纯色
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { // 只留最陡的一条线
+      const i = y * w + x, s = step[dir[i]];
+      if (g[i] >= low && g[i] > g[i - s] && g[i] >= g[i + s]) out[i] = g[i] >= high ? 2 : 1;
+    }
+    const small = 0.012 * Math.max(w, h), stack = [], group = [];
+    for (let i = 0; i < n; i++) { // 弱的要连着强的才算，连起来太短的不算
+      if (out[i] !== 2) continue;
+      stack.push(i); out[i] = 3; group.length = 0;
+      while (stack.length) {
+        const j = stack.pop();
+        group.push(j);
+        for (const s of [1, -1, w, -w, w + 1, w - 1, 1 - w, -1 - w]) if (out[j + s] === 1 || out[j + s] === 2) { out[j + s] = 3; stack.push(j + s); }
+      }
+      if (group.length < small) for (const j of group) out[j] = 0;
+    }
+    for (let i = 0; i < n; i++) out[i] = out[i] === 3 ? 1 : 0;
+    return out;
+  }
+
+  // 每个像素离最近的边缘有多远（准确的直线距离，Felzenszwalb 和 Huttenlocher 的做法）
+  function distance(mask, w, h) {
+    const d = new Float32Array(w * h), m = Math.max(w, h), f = new Float64Array(m), v = new Int32Array(m), z = new Float64Array(m + 1);
+    for (let i = 0; i < d.length; i++) d[i] = mask[i] ? 0 : 1e12;
+    const pass = (from, step, len) => {
+      for (let i = 0; i < len; i++) f[i] = d[from + i * step];
+      let k = 0;
+      v[0] = 0; z[0] = -Infinity; z[1] = Infinity;
+      for (let q = 1; q < len; q++) {
+        let s;
+        while ((s = (f[q] + q * q - f[v[k]] - v[k] * v[k]) / (2 * (q - v[k]))) <= z[k]) k--;
+        v[++k] = q; z[k] = s; z[k + 1] = Infinity;
+      }
+      k = 0;
+      for (let q = 0; q < len; q++) { while (z[k + 1] < q) k++; d[from + q * step] = (q - v[k]) ** 2 + f[v[k]]; }
+    };
+    for (let x = 0; x < w; x++) pass(x, w, h);
+    for (let y = 0; y < h; y++) pass(y * w, 1, w);
+    for (let i = 0; i < d.length; i++) d[i] = Math.sqrt(d[i]);
+    return d;
+  }
+
+  // 准备好一张参考图，之后可以反复打分
+  function reference(rgba, w, h) {
+    const mask = edges(rgba, w, h), at = [];
+    mask.forEach((v, i) => { if (v) at.push(i); });
+    return { w, h, at: Int32Array.from(at), far: distance(mask, w, h), parts: parts(at, w, h) };
+  }
+
+  /* 图案可能只是图上的一部分，旁边还有标题、水印、边框。把挨得近的边缘归成一块，列出图案可能是哪几块：
+   * 全部；某一大块连同它框住的；去掉某一大块剩下的；只要大块。每种记下重心和平均远近 */
+  function parts(at, w, h) {
+    const cell = Math.max(4, Math.round(Math.max(w, h) / 40)), cols = Math.ceil(w / cell), id = new Map(), all = [];
+    const where = (i) => Math.floor(Math.floor(i / w) / cell) * cols + Math.floor((i % w) / cell);
+    for (const i of at) id.set(where(i), -1);
+    for (const k of id.keys()) {
+      if (id.get(k) >= 0) continue;
+      const stack = [k], n = all.length;
+      id.set(k, n);
+      while (stack.length) {
+        const c = stack.pop(), x = c % cols;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = c + dy * cols + dx; if (x + dx >= 0 && x + dx < cols && id.get(j) === -1) { id.set(j, n); stack.push(j); } }
+      }
+      all.push({ n: 0, x: 0, y: 0, q: 0, x0: w, y0: h, x1: 0, y1: 0 });
+    }
+    for (const i of at) { const a = all[id.get(where(i))], x = i % w, y = Math.floor(i / w); a.n++; a.x += x; a.y += y; a.q += x * x + y * y; a.x0 = Math.min(a.x0, x); a.x1 = Math.max(a.x1, x); a.y0 = Math.min(a.y0, y); a.y1 = Math.max(a.y1, y); }
+    const big = [...all].sort((a, b) => b.n - a.n).slice(0, 6).filter((a) => a.n > 0.03 * at.length), out = [];
+    const add = (list) => {
+      const n = list.reduce((t, a) => t + a.n, 0);
+      if (!n) return;
+      const x = list.reduce((t, a) => t + a.x, 0) / n, y = list.reduce((t, a) => t + a.y, 0) / n, r = Math.sqrt(Math.max(0, list.reduce((t, a) => t + a.q, 0) / n - x * x - y * y));
+      if (r > 2 && !out.some((o) => Math.hypot(o.x - x, o.y - y) < 0.02 * r && Math.abs(o.r / r - 1) < 0.02)) out.push({ x, y, r, list: new Set(list), some: [] });
+    };
+    add(all);
+    for (const a of big) add(all.filter((b) => b.x0 >= a.x0 && b.x1 <= a.x1 && b.y0 >= a.y0 && b.y1 <= a.y1));
+    for (const a of big) { add(all.filter((b) => b !== a)); add(all.filter((b) => b !== a && b.x0 >= a.x0 && b.x1 <= a.x1 && b.y0 >= a.y0 && b.y1 <= a.y1)); }
+    add(big);
+    for (const o of out) { // 取九百来个点
+      const mine = at.filter((i) => o.list.has(all[id.get(where(i))])), each = Math.max(1, Math.floor(mine.length / 900));
+      for (let i = 0; i < mine.length; i += each) o.some.push(mine[i] % w, Math.floor(mine[i] / w));
+      delete o.list;
+    }
+    return out;
+  }
+
+  function size(pts) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < pts.length; i += 2) { x0 = Math.min(x0, pts[i]); x1 = Math.max(x1, pts[i]); y0 = Math.min(y0, pts[i + 1]); y1 = Math.max(y1, pts[i + 1]); }
+    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, d: Math.hypot(x1 - x0, y1 - y0) };
+  }
+
+  // pts 是描边上均匀取的点，间隔不超过 1 像素
+  function rate(ref, pts) {
+    const { w, h, at, far } = ref, tol = size(pts).d * TOLERANCE, mine = new Uint8Array(w * h), n = pts.length / 2;
+    if (!n || !at.length) return { score: 0, hit: 0, cover: 0, tol };
+    let on = 0, seen = 0;
+    for (let i = 0; i < pts.length; i += 2) {
+      const x = Math.round(pts[i]), y = Math.round(pts[i + 1]);
+      if (x < 0 || y < 0 || x >= w || y >= h) continue; // 画到图外面的算没对上
+      const j = y * w + x;
+      mine[j] = 1;
+      if (far[j] <= tol) on++;
+    }
+    if (on) { const back = distance(mine, w, h); for (const i of at) if (back[i] <= tol) seen++; }
+    const hit = on / n, cover = seen / at.length;
+    return { score: hit + cover ? (2 * hit * cover) / (hit + cover) : 0, hit, cover, tol };
+  }
+
+  function middle(n, get) { // 重心，和离重心的平均远近；图案怎么转，这两样都不变
+    let x = 0, y = 0, r = 0;
+    for (let i = 0; i < n; i++) { const p = get(i); x += p[0] / n; y += p[1] / n; }
+    for (let i = 0; i < n; i++) { const p = get(i); r += ((p[0] - x) ** 2 + (p[1] - y) ** 2) / n; }
+    return { x, y, r: Math.sqrt(r) };
+  }
+
+  /* 自动贴合：只移动、转动、等比缩放，让描边和参考图的边缘互相尽量贴近，图形本身不变形。
+   * 先从现在的位置出发细调。贴不上就把描边和边缘（整张图，或者其中几块）的重心、大小对齐，每 5 度试一个方向，挑最像的几个再细调。
+   * lean 是图形现在歪了多少（弧度）。差不多一样像的几个方向，选离正放最近的；不够像的时候就正着放，不硬凑角度。
+   * keep：原来的位置是可信的，描边还都落在边缘上就不另找。
+   * 返回 { x, y, turn, zoom, cx, cy } 和贴合后的得分：绕 (cx, cy) 转、缩放，再移动 (x, y)。 */
+  function fit(ref, pts, lean = 0, keep = false) {
+    const { w, h, at, far } = ref, n = pts.length / 2, box = size(pts), D = box.d, m = middle(n, (i) => [pts[2 * i], pts[2 * i + 1]]);
+    if (!n || !at.length || !m.r) return { x: 0, y: 0, turn: 0, zoom: 1, cx: m.x, cy: m.y, ...rate(ref, pts) };
+    // 描边也做一张“离最近的描边有多远”的图，固定在图形自己身上，这样参考图的边缘反过来量也只要查表
+    const q = 700 / D, W = Math.ceil(1.4 * D * q) + 2, half = W / 2, own = new Uint8Array(W * W);
+    for (let i = 0; i < pts.length; i += 2) own[Math.round((pts[i + 1] - box.y) * q + half) * W + Math.round((pts[i] - box.x) * q + half)] = 1;
+    const back = distance(own, W, W), mine = [], every = Math.max(1, Math.floor(n / 900)), whole = ref.parts[0]?.some || [], tol = D * TOLERANCE;
+    for (let i = 0; i < n; i += every) mine.push(pts[2 * i] - m.x, pts[2 * i + 1] - m.y);
+    const look = (map, w, h, X, Y, far) => { // 四个像素之间取平均，挪一点点也有变化
+      const x = Math.floor(X), y = Math.floor(Y), u = X - x, v = Y - y, j = y * w + x;
+      return x < 0 || y < 0 || x >= w - 1 || y >= h - 1 ? far : (map[j] * (1 - u) + map[j + 1] * u) * (1 - v) + (map[j + w] * (1 - u) + map[j + w + 1] * u) * v;
+    };
+    const unit = D / 2; // 角度和缩放也换算成像素，四个量的步子一样大
+    // 两个方向各量一遍：描边离边缘多远，边缘离描边多远。theirs 是拿来比的那几块边缘
+    const each = ([x, y, a, s], theirs, cap, skip, one, two) => {
+      const k = Math.exp(s / unit), cos = Math.cos(a / unit), sin = Math.sin(a / unit);
+      for (let i = 0; i < mine.length; i += 2 * skip) one(Math.min(cap, look(far, w, h, m.x + x + (mine[i] * cos - mine[i + 1] * sin) * k, m.y + y + (mine[i] * sin + mine[i + 1] * cos) * k, cap)));
+      for (let i = 0; i < theirs.length; i += 2 * skip) {
+        const X = (theirs[i] - m.x - x) / k, Y = (theirs[i + 1] - m.y - y) / k;
+        two(Math.min(cap, (look(back, W, W, (X * cos + Y * sin + m.x - box.x) * q + half, (Y * cos - X * sin + m.y - box.y) * q + half, (cap * q) / k) * k) / q));
+      }
+    };
+    const cost = (at, theirs, cap, skip) => { let a = 0, b = 0; each(at, theirs, cap, skip, (d) => { a += d * d; }, (d) => { b += d * d; }); return a / mine.length + b / theirs.length; };
+    const guess = (at) => { let a = 0, b = 0; each(at, whole, 9 * tol, 2, (d) => { if (d < 2 * tol) a += 4; }, (d) => { if (d < 2 * tol) b += 4; }); a /= mine.length; b /= whole.length; return a + b ? (2 * a * a * b) / (a + b) : 0; }; // 粗略的得分乘以 hit，不用重做距离图
+    const tilt = (a) => Math.abs(((((lean + a) / Math.PI + 1) % 2) + 2) % 2 - 1); // 0 是正放，1 是倒过来
+    const settle = (best, theirs, reaches, end, skip, flat) => { // flat：只移动、缩放，不转
+      for (const reach of reaches) { // 先放眼远处找大致位置，再只看近处细调，免得被图案以外的边缘带偏
+        const cap = D * reach;
+        let low = cost(best, theirs, cap, skip);
+        for (let step = cap / 2; step > end; step /= 2) for (let again = true, t = 0; again && t < 40; t++) {
+          again = false;
+          for (let i = 0; i < 4; i++) if (i !== 2 || !flat) for (const s of [step, -step]) {
+            const next = best.slice(); next[i] += s;
+            const v = cost(next, theirs, cap, skip);
+            if (v < low) { low = v; best = next; again = true; break; }
+          }
+        }
+      }
+      return best;
+    };
+    const done = (b) => {
+      const out = { x: b[0], y: b[1], turn: b[2] / unit, zoom: Math.exp(b[3] / unit), cx: m.x, cy: m.y };
+      return { ...out, ...rate(ref, move(out, pts)) };
+    };
+    const here = done(settle([0, 0, 0, 0], whole, [0.18, 0.05], 0.03, 1));
+    if ((here.score > 0.9 && tilt(here.turn) < 0.1) || (keep && here.hit > 0.95)) return here; // 已经贴上，也基本正着
+    const up = -lean * unit, ends = [];
+    const close = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.1 * D && Math.abs(a[3] - b[3]) < 0.1 * unit && Math.abs(Math.sin((a[2] - b[2]) / unit / 2)) < 0.1;
+    for (const e of ref.parts) { // 每种猜法挑最有希望的 4 个方向粗调
+      const starts = [], tried = [];
+      for (let deg = 0; deg < 360; deg += 5) for (const wide of [-0.08, 0, 0.08]) {
+        const from = [e.x - m.x, e.y - m.y, up + (deg * Math.PI / 180) * unit, (Math.log(e.r / m.r) + wide) * unit];
+        starts.push([cost(from, e.some, D * Math.exp(from[3] / unit) * 0.05, 6) * (1 + tilt(from[2] / unit)), from]);
+      }
+      starts.sort((a, b) => a[0] - b[0]);
+      for (const [, from] of starts) {
+        if (tried.length === 4) break;
+        if (tried.some((t) => close(t, from))) continue; // 相邻的细调后是同一个位置
+        tried.push(from);
+        const b = settle(from, e.some, [0.05], 1, 5);
+        ends.push([guess(b) - 0.05 * tilt(b[2] / unit), b, e.some]);
+      }
+    }
+    ends.sort((a, b) => b[0] - a[0]);
+    const worth = (f) => f.score * f.hit - 0.05 * tilt(f.turn); // 描边几乎全落在边缘上的更可信，哪怕图上还有许多别的东西
+    const pick = (list) => list.sort((a, b) => worth(b) - worth(a))[0];
+    const best = pick(ends.slice(0, 3).map(([, b, some]) => done(settle(b, some, [0.02], 0.03, 1))).concat(here));
+    if (best.score >= 0.5 || best.hit >= 0.9) return best;
+    return pick([[0, 0, up, 0], ...ref.parts.slice(0, 2).map((e) => [e.x - m.x, e.y - m.y, up, Math.log(e.r / m.r) * unit])].map((b) => done(settle(b, whole, [0.18, 0.05], 0.03, 1, true))));
+  }
+  function move(f, pts) {
+    const cos = Math.cos(f.turn) * f.zoom, sin = Math.sin(f.turn) * f.zoom, out = new Float64Array(pts.length);
+    for (let i = 0; i < pts.length; i += 2) {
+      const x = pts[i] - f.cx, y = pts[i + 1] - f.cy;
+      out[i] = f.cx + f.x + x * cos - y * sin; out[i + 1] = f.cy + f.y + x * sin + y * cos;
+    }
+    return out;
+  }
+
+  return { reference, rate, fit, move, edges, distance, TOLERANCE };
+});
+</script>
+<script>
+{
+const LIB = [{"name":"basic.kn","text":"// Kanon 作图库 · 基础：中垂线、中点、垂线、平行线\n// 和稿子用同一种语言写。每次调用都会展开成基本步骤，重新验算。\n// 发布后只加不改，免得旧稿子哪天画出来不一样。\n\n// 中垂线：到 A、B 一样远的那条直线\ndef bisector(A, B) {\n  a = circle(A, B)\n  b = circle(B, A)\n  C, D = meet(a, b)\n  m = line(C, D)\n  assert dist(C, A) == dist(C, B)\n  assert dist(D, A) == dist(D, B)\n  return m\n}\n\n// 中点\ndef midpoint(A, B) {\n  l = line(A, B)\n  m = bisector(A, B)\n  M = meet(l, m)\n  assert dist(A, M) == dist(M, B)\n  return M\n}\n\n// 过 X 作直线 AB 的垂线，X 在直线 AB 上\ndef perp_at(A, B, X) {\n  l = line(A, B)\n  c = circle(X, dist(A, B))\n  U, V = meet(l, c)\n  m = bisector(U, V)\n  assert on(X, m)\n  assert perp(l, m)\n  return m\n}\n\n// 过 X 作直线 AB 的垂线，X 在直线 AB 外\ndef perp_from(A, B, X) {\n  c = circle(A, X)\n  d = circle(B, X)\n  U, V = meet(c, d)\n  m = line(U, V)\n  assert on(X, m)\n  assert dist(A, U) == dist(A, V)\n  assert dist(B, U) == dist(B, V)\n  return m\n}\n\n// 过 X 作直线 AB 的平行线，X 在直线 AB 外\n// 找 XB 的中点 M，把 A 绕 M 转半圈到 Y，A、B、Y、X 就围成平行四边形\ndef parallel_line(A, B, X) {\n  s = line(A, B)\n  M = midpoint(X, B)\n  l = line(A, M)\n  c = circle(M, A)\n  _, Y = meet(l, c)\n  m = line(X, Y)\n  assert parallel(s, m)\n  return m\n}\n\n// 等分线段用自带的 divide(A, B, n)，n 是 2 到 20\n"},{"name":"transform.kn","text":"// Kanon 作图库 · 变换：转 60°、镜像、平移\n// 可以用 basic.kn 里的函数。\n\n// 把 A 绕 O 逆时针转 60°，O、A、B 围成等边三角形\n// 要顺时针转，就在稿子里照着作两个圆，取另一个交点\ndef rotate60(O, A) {\n  a = circle(O, A)\n  b = circle(A, O)\n  B, _ = meet(a, b)\n  assert dist(O, B) == dist(A, B)\n  return B\n}\n\n// 以直线 AB 为镜子，作 X 的镜像，X 在直线 AB 外\ndef reflect(A, B, X) {\n  a = circle(A, X)\n  b = circle(B, X)\n  U, V = meet(a, b)      // 其中一个就是 X，但不知道是哪个\n  m = line(U, V)\n  l = line(A, B)\n  M = meet(l, m)\n  n = line(X, M)         // 从 X 出发穿过镜子，先碰到 X，后碰到镜像\n  _, Y = meet(n, a)\n  assert perp(l, n)\n  assert dist(X, M) == dist(M, Y)\n  return Y\n}\n\n// 把 X 沿 A 到 B 的方向平移 AB 那么远，X 在直线 AB 上\ndef translate_at(A, B, X) {\n  l = line(A, B)\n  assert on(X, l)\n  c = circle(X, dist(A, B))\n  _, Y = meet(l, c)\n  return Y\n}\n\n// 把 X 沿 A 到 B 的方向平移 AB 那么远，X 在直线 AB 外\n// 找 XB 的中点 M，把 A 绕 M 转半圈到 Y，A、B、Y、X 就围成平行四边形\ndef translate_from(A, B, X) {\n  M = midpoint(X, B)\n  l = line(A, M)\n  c = circle(M, A)\n  _, Y = meet(l, c)\n  assert dist(X, Y) == dist(A, B)\n  assert dist(A, X) == dist(B, Y)\n  return Y\n}\n"}];
+const EXAMPLES = [{"id":"flower","group":"入门","title":"六瓣花","pic":"\u003csvg viewBox=\"-1.1 -1.1 2.2 2.2\" aria-hidden=\"true\">\u003cpath d=\"M-1 0A1 1 0 1 0 1 0A1 1 0 1 0 -1 0ZM0.5 -0.86603A1 1 0 0 0 0.5 0.86603A1 1 0 0 0 -1 0A1 1 0 0 0 0.5 -0.86603ZM-0.5 -0.86603A1 1 0 0 0 1 0A1 1 0 0 0 -0.5 0.86603A1 1 0 0 0 -0.5 -0.86603Z\" fill-rule=\"evenodd\" fill=\"currentColor\"/>\u003c/svg>","text":"// 六瓣花：圆规不变，绕着一个圆走六步\na = circle(P, Q)\nb = circle(Q, P)\nV1, V5 = meet(a, b)\nc1 = circle(V1, P)\nV2, _ = meet(a, c1)\nc2 = circle(V2, P)\nV3, _ = meet(a, c2)\nc3 = circle(V3, P)\nV4, _ = meet(a, c3)\nc4 = circle(V4, P)\nc5 = circle(V5, P)\n\nstroke a\nstroke arc(b, V1, V5)\nstroke arc(c1, V2, Q)\nstroke arc(c2, V3, V1)\nstroke arc(c3, V4, V2)\nstroke arc(c4, V5, V3)\nstroke arc(c5, Q, V4)\n\nassert dist(V4, V5) == 1\n"},{"id":"vesica","group":"入门","title":"鱼膘形","pic":"\u003csvg viewBox=\"-0.0866 -0.9526 1.1732 1.9053\" aria-hidden=\"true\">\u003cpath d=\"M0.5 0.86603A1 1 0 0 0 0.5 -0.86603A1 1 0 0 0 0.5 0.86603Z\" fill-rule=\"evenodd\" fill=\"currentColor\"/>\u003c/svg>","text":"// 鱼膘形：两个一样大的圆，各自穿过对方的圆心\na = circle(P, Q)\nb = circle(Q, P)\nC, D = meet(a, b)      // C 上尖，D 下尖\n\nstroke arc(a, D, C)    // 右边：从下尖经过 Q 到上尖\nstroke arc(b, C, D)    // 左边：从上尖经过 P 回到下尖\n"},{"id":"bisector","group":"入门","title":"中垂线","pic":"\u003csvg viewBox=\"-1.12 -1.12 3.24 2.24\" aria-hidden=\"true\">\u003cpath d=\"M-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0ZM0 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0ZM-0.25 0L1.25 0M0.5 -1.299L0.5 1.299\" fill=\"none\" stroke-width=\"0.042\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>\u003c/svg>","text":"// 中垂线：把 PQ 从正中间垂直切开\na = circle(P, Q)\nb = circle(Q, P)\nC, D = meet(a, b)\n\nl = line(P, Q)\nm = line(C, D)\nM = meet(l, m)         // PQ 的中点\n\nassert dist(P, M) == dist(M, Q)\nassert perp(l, m)\n"},{"id":"trisect","group":"入门","title":"三等分 PQ","pic":"\u003csvg viewBox=\"-1.1433 -1.1433 3.2866 3.1526\" aria-hidden=\"true\">\u003cpath d=\"M-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0ZM0 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0ZM-0.5 0.866a1 1 0 1 0 2 0a1 1 0 1 0 -2 0ZM1.125 -0.2165L0.375 1.0825M-0.125 -0.2165L0.625 1.0825M-0.25 0L1.25 0M0.625 -1.5155L-0.125 2.3816M0.375 -1.5155L1.125 2.3816\" fill=\"none\" stroke-width=\"0.05016\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>\u003c/svg>","text":"// 三等分 PQ，接着鱼膘形往下画\na = circle(P, Q)\nb = circle(Q, P)\nC, D = meet(a, b)       // 鱼膘的上尖、下尖\n\nc = circle(D, P)        // 在下尖再画一个同样大的圆\nl = line(Q, D)\n_, F = meet(l, c)       // 左下的点\nm = line(P, D)\n_, G = meet(m, c)       // 右下的点\n\nn = line(P, Q)\nu = line(C, F)\nv = line(C, G)\nS = meet(n, u)          // 1/3 处\nT = meet(n, v)          // 2/3 处\n\nassert dist(P, S) == dist(S, T)\nassert dist(S, T) == dist(T, Q)\n"},{"id":"three-centre-arch","group":"盖工《古法画图》","title":"三心拱","pic":"\u003csvg viewBox=\"-0.07 -1.47 1.14 1.54\" aria-hidden=\"true\">\u003cpath d=\"M0.88673 -1.28487A0.70711 0.70711 0 0 0 0.11327 -1.28487A0.25 0.25 0 0 0 0 -1.07558L0 0L1 0L1 -1.07558A0.25 0.25 0 0 0 0.88673 -1.28487Z\" fill-rule=\"evenodd\" fill=\"currentColor\"/>\u003c/svg>","text":"// 三心拱：只定一个宽度，用三段圆弧拼出“圆不圆、扁不扁”的拱，左右只画一半\n// 作法来自盖工《古法画图》第 1 集，从 0 分 8 秒开始画\n// https://www.bilibili.com/video/BV1ZW8A6EEbk/?t=8\n\n// 宽度 L 就是 PQ。先画底边，两端各立一条竖线\nbase = line(P, Q)\nleft = perp_at(P, Q, P)\nright = perp_at(P, Q, Q)\n\n// 定拱顶高度：视频里没细讲，量图约为 1.4 L，这里取 L 再加五分之二个 L\n_, G, _, _ = divide(P, Q, 5)          // G 在底边五分之二处\ngq = circle(Q, dist(P, G))\n_, E = meet(base, gq)                 // PE 长 1.4 L\nhl = circle(P, E)\nhr = circle(Q, dist(P, E))\nHl, _ = meet(left, hl)\nHr, _ = meet(right, hr)\nassert 5 * dist(P, E) == 7 * dist(P, Q)\ntop = line(Hl, Hr)\n\n// 以右下角为圆心、宽度为半径画弧，在右竖线上量出一个 L，围成正方形\nq = circle(Q, P)\nC, _ = meet(right, q)\ncc = circle(C, dist(P, Q))\nD = meet(left, cc)                    // 相切，只有一个点\nsq = line(D, C)\n\n// 正方形两条对角线，交点是正中心\nd1 = line(D, Q)\nd2 = line(P, C)\nX = meet(d1, d2)\n\n// 过中心画中轴线和横向的半高线\naxis = perp_from(P, Q, X)\nM = meet(axis, base)\nhalf = perp_at(M, X, X)\nEl = meet(half, left)\n\n// 下半部分再连一条小对角线，和大对角线交出四分之一的位置\n// 他左右各连一条；从这里起只画左边，右边最后对称出来\ne1 = line(El, M)\nK1 = meet(e1, d2)\nv1 = perp_from(P, Q, K1)\nF1 = meet(v1, base)\nassert 4 * dist(P, F1) == dist(P, Q)\n\n// 大圆半径 R 取半条对角线（L 的二分之根号二），从拱顶往下量，找到大圆心 O\nT = meet(axis, top)\nmk = circle(T, dist(D, X))\n_, O = meet(axis, mk)\nassert dist(T, O) == dist(X, D)\n\n// 大圆，和顶线相切\nbig = circle(O, T)\nassert tangent(big, top)\n\n// 小圆半径 r 是 L 的四分之一。从拱顶往下量一个 r，以 O 为圆心过这点画弧：\n// 这条弧上的点放小圆心，小圆就和大圆内切\nur = circle(T, dist(P, F1))\n_, U = meet(axis, ur)\nmid = circle(O, U)\n\n// 这条弧和四分线的交点（取上面的），就是小圆心\nC1, _ = meet(v1, mid)\ns1 = circle(C1, dist(P, F1))\nassert tangent(s1, big)\nassert tangent(s1, left)\nassert tangent(s1, axis)\n\n// 从大圆心穿过小圆心连到大圆上，就是两段弧的接头（视频里描完轮廓才画这条半径）\nn1 = line(O, C1)\n_, T1 = meet(n1, big)\nW1 = meet(left, s1)                   // 小圆和竖边相切的点\n// 大弧横跨左右，右边的接头也要用：从拱顶量同样远\nkt = circle(T, T1)\n_, T2 = meet(big, kt)\n\n// 描成品：中间大弧和底边是整条\nstroke arc(big, T2, T1)\nstroke segment(base, P, Q)\n// 小弧和竖边只描左边，沿中轴线对称出右边\nmirror(axis) {\n  stroke arc(s1, T1, W1)\n  stroke segment(left, W1, P)\n}\n"},{"id":"cordoba-arch","group":"盖工《古法画图》","title":"科尔多瓦复叶拱","pic":"\u003csvg viewBox=\"-1.12 -1.311 3.24 2.431\" aria-hidden=\"true\">\u003cpath d=\"M0.76369 -0.67604A0.325 0.325 0 1 0 0.23631 -0.67604L0.23631 -0.65104L0.125 -0.65104M0.76369 -0.67604L0.76369 -0.65104L0.875 -0.65104M0.76369 -0.65104L0.825 -0.60104L0.825 -0.025M0.23631 -0.65104L0.175 -0.60104L0.175 -0.025M0.59206 -0.40721A0.1125 0.1125 0 1 0 0.40794 -0.40721A0.1125 0.1125 0 0 0 0.30622 -0.21361A0.1125 0.1125 0 0 0 0.23806 -0.025M0.69378 -0.21361A0.1125 0.1125 0 0 0 0.59206 -0.40721M0.76194 -0.025A0.1125 0.1125 0 0 0 0.69378 -0.21361M-1 1L2 1M0.125 -0.025L0.25 -0.025L0.25 0L0.1875 0.0625L0.1875 1M0.875 -0.025L0.75 -0.025L0.75 0L0.8125 0.0625L0.8125 1\" fill=\"none\" stroke-width=\"0.066\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>\u003c/svg>","text":"// 科尔多瓦复叶拱：上层马蹄拱，下层五瓣复叶拱，用鱼膘形量出十六分之一，左右只画一半\n// 作法来自盖工《古法画图》第 2 集，从 0 分 59 秒开始画\n// https://www.bilibili.com/video/BV1Suew6CEHq/?t=59\n\n// 随便画根线，两端各画一个圆，就有了一个鱼膘\nbase = line(P, Q)\ncp = circle(P, Q)\ncq = circle(Q, P)\nC, D = meet(cp, cq)\n\n// 一切二：鱼膘上下尖的连线，是整座拱的中轴\naxis = line(C, D)\nM8 = meet(base, axis)        // 线段中点，即 8/16 处\n\n// 左半段上再画一个鱼膘，切出 4/16\na8 = circle(P, M8)\nb8 = circle(M8, P)\nU4, V4 = meet(a8, b8)\ns4 = line(U4, V4)\nL4 = meet(base, s4)\n// 再画一个，切出 2/16\na4 = circle(P, L4)\nb4 = circle(L4, P)\nU2, V2 = meet(a4, b4)\ns2 = line(U2, V2)\nL2 = meet(base, s2)\n// 再画一个，得到 1/16\na2 = circle(P, L2)\nb2 = circle(L2, P)\nU1, V1 = meet(a2, b2)\ns1 = line(U1, V1)\nL1 = meet(base, s1)\nassert 16 * dist(P, L1) == 1\n\n// 用圆规量出后面要用的格点。他左右两边都量；这里只量一边，另一边最后对称出来\n// （记号 Ln、Nn 表示从 P 起 n/16 处）\nk3 = circle(L2, L1)\n_, N3 = meet(base, k3)\nk5 = circle(M8, dist(P, N3))\n_, N11 = meet(base, k5)\n\n// 柱子的收分。视频里只见小圆圈和新画的竖线，这里按量到的位置补：\n// 把左边 4 格五等分，一份是 0.8 格；上柱边线取在第 2 格两侧各一份处，即 1.2 和 2.8 格\nT1, _, _, _ = divide(P, L4, 5)\nt2 = circle(L2, dist(P, T1))\nX12, X28 = meet(base, t2)\n\n// 过这些格点作竖线\nv0 = perp_at(P, Q, P)\nv1 = perp_at(P, Q, L1)\nv16 = perp_at(P, Q, Q)\nv2 = perp_at(P, Q, L2)\nv4 = perp_at(P, Q, L4)\nv3 = perp_at(P, Q, N3)\nv12x = perp_at(P, Q, X12)\nv28 = perp_at(P, Q, X28)\n\n// 找起拱线：弧的圆心在 0、4、16 格处，半径都是 11 格（视频里没说，按画面量出）\n// 他在 12 格处还画了一段，得到右边的顶，再把两个顶连起来；这里从左边的顶作中轴的垂线\ng0 = circle(P, N11)\ng4 = circle(L4, dist(P, N11))\ng16 = circle(Q, dist(P, N11))\nH2, _ = meet(g0, g4)         // 左边两弧的顶，在 2 格处\nassert on(H2, v2)\nspring = perp_from(C, D, H2) // 上层拱的起拱线\n\n// 过鱼膘上尖画横线，再连等边三角形左边的斜边\ntop = perp_at(C, D, C)\nsideP = line(P, C)\n\n// 马蹄拱：圆心在鱼膘上尖，两边贴着上柱的边线\nup = circle(C, dist(M8, X28))\nassert tangent(up, v28)\nJR, JL = meet(spring, up)\nstroke arc(up, JR, JL)\n\n// 柱头：起拱线下 0.4 格一道横线，再下 0.8 格收到柱身上\n// （视频里没细讲，两个尺寸按成品图量出，用五等分的一份 0.8 格和它的一半表示）\nT05 = midpoint(P, T1)\nS28 = meet(spring, v28)\no1 = circle(S28, dist(P, T05))\n_, A28 = meet(v28, o1)\no2 = circle(A28, dist(P, T1))\n_, B28 = meet(v28, o2)\nband = perp_from(C, D, A28)\njl = perp_from(P, Q, JL)\nJL1 = meet(jl, band)\nW2 = meet(band, v2)\ncl = line(JL1, B28)\n\n// 下层柱头：底线上 0.4 格一道横线，上柱身落在这里\no5 = circle(L2, dist(P, T05))\nY2, _ = meet(v2, o5)\no6 = circle(L4, dist(P, T05))\nY4, _ = meet(v4, o6)\nlow = line(Y2, Y4)\nZ28 = meet(low, v28)\n\n// 描左边的柱头和上柱身，沿中轴线对称出右边\nmirror(axis) {\n  stroke segment(jl, JL, JL1)\n  stroke segment(band, W2, JL1)\n  stroke segment(cl, JL1, B28)\n  stroke segment(v28, B28, Z28)\n}\n\n// 复叶拱：刚才半径 11 格、圆心在两端的两段弧，和三角形的斜边相交\n// “把这两段弧七等分一下”\n_, G7 = meet(sideP, g0)      // 右弧与左斜边的交点，从 N11 起正好 60°\nh7 = circle(G7, P)\nG120, _ = meet(g0, h7)       // 另一个交点在 120° 处\n// 尺规分不准 60° 的七份，视频里没讲怎么分。这里用近似：把弦七等分，\n// 再从弧背后的点 E（离 P 的距离是半径的 √3 倍）投到弧上，误差不到 0.05°\nmid7 = bisector(N11, G7)\ne1 = circle(P, dist(N11, G120))\nE, _ = meet(mid7, e1)\nK1, K2, K3, K4, K5, K6 = divide(N11, G7, 7)\nr1 = line(E, K1)\nr3 = line(E, K3)\n_, D1 = meet(r1, g0)\n_, D3 = meet(r3, g0)\nD5, _ = meet(g0, g16)        // 第 5 个分点取两弧的交点，正好在中轴上\nf1 = line(P, D1)             // 视频里从左端拉出的扇形线\nf3 = line(P, D3)\n\n// 叶子：以分点为圆心画一样大的圆。他五个都画；这里只画右边两个和正中一个。\n// 半径按成品图量出约 1.8 格，这里取 1 格处到 2.8 格处\nw1 = circle(D1, dist(L1, X28))\nw3 = circle(D3, dist(L1, X28))\nw5 = circle(D5, dist(L1, X28))\n\n// 叶尖取相邻两圆靠外的交点；最下面一瓣收在下层柱头的横线上\n_, R1 = meet(low, w1)\n_, R13 = meet(w1, w3)\n_, R35 = meet(w3, w5)\n// 正中一瓣横跨左右，左边的叶尖也要用：过右边的叶尖作中轴的垂线\nm35 = perp_from(C, D, R35)\n_, L35 = meet(m35, w5)\nstroke arc(w5, R35, L35)\nmirror(axis) {\n  stroke arc(w1, R1, R13)\n  stroke arc(w3, R13, R35)\n}\n\n// 下层柱头和下柱身的收分：斜角收到 3 格处，一直落到地面\nq3 = circle(N3, dist(P, L1))\n_, B3 = meet(v3, q3)         // 底线下 1 格\ndl = line(L4, B3)\n\n// 地面：两个大圆最低点的公切线\n_, G0 = meet(v0, cp)\n_, G16 = meet(v16, cq)\nground = line(G0, G16)\nassert tangent(ground, cp)\nassert tangent(ground, cq)\nx1 = line(P, G16)            // 视频里画的两条对角线\nx2 = line(Q, G0)\nF3 = meet(v3, ground)\nend0 = circle(G0, dist(P, Q))\nend16 = circle(G16, dist(P, Q))\nGL, _ = meet(ground, end0)\n_, GR = meet(ground, end16)\nstroke segment(ground, GL, GR)\n\n// 描左边的下层柱头和下柱身，沿中轴线对称出右边\nmirror(axis) {\n  stroke segment(low, Y2, Y4)\n  stroke segment(v4, Y4, L4)\n  stroke segment(dl, L4, B3)\n  stroke segment(v3, B3, F3)\n}\n"},{"id":"umbrella","group":"盖工《古法画图》","title":"保护伞","pic":"\u003csvg viewBox=\"-0.5567 -1.0567 2.1134 2.1134\" aria-hidden=\"true\">\u003cpath d=\"M0.60059 -0.04167L1.46066 -0.04167A1 1 0 0 1 1.20875 -0.64982L0.60059 -0.04167ZM0.54167 -0.10059L1.14982 -0.70875A1 1 0 0 1 0.54167 -0.96066L0.54167 -0.10059ZM0.45833 -0.10059L0.45833 -0.96066A1 1 0 0 1 -0.14982 -0.70875L0.45833 -0.10059ZM0.39941 -0.04167L-0.20875 -0.64982A1 1 0 0 1 -0.46066 -0.04167L0.39941 -0.04167ZM0.39941 0.04167L-0.46066 0.04167A1 1 0 0 1 -0.20875 0.64982L0.39941 0.04167ZM0.45833 0.10059L-0.14982 0.70875A1 1 0 0 1 0.45833 0.96066L0.45833 0.10059ZM0.54167 0.10059L0.54167 0.96066A1 1 0 0 1 1.14982 0.70875L0.54167 0.10059ZM0.60059 0.04167L1.20875 0.64982A1 1 0 0 1 1.46066 0.04167L0.60059 0.04167Z\" fill-rule=\"evenodd\" fill=\"currentColor\"/>\u003c/svg>","text":"// 保护伞：圆分八份，八段往里凹的弧，只画一片伞面，转出八片\n// 作法来自盖工《古法画图》第 3 集，从 0 分 6 秒开始画\n// https://www.bilibili.com/video/BV1uQh463E8V/?t=6\n\n// 在轴线 OT 两侧各画一条平行线，离轴线的距离等于 XY。返回左、右两条。\ndef rails(O, T, X, Y) {\n  n = perp_at(O, T, O)\n  c = circle(O, dist(X, Y))\n  A, B = meet(n, c)\n  m = perp_at(O, T, T)\n  d = circle(T, dist(X, Y))\n  C, D = meet(m, d)\n  l = line(A, C)\n  r = line(B, D)\n  axis = line(O, T)\n  assert parallel(axis, l)\n  assert parallel(axis, r)\n  return l, r\n}\n\n// 一、先搞出一个圆。他先画一根竖线，以两端为圆心画两个大圆\n// 视频里线是竖着的。我们只有水平的 P、Q，先作中垂线把图立起来（这几步是补的）\nmid = bisector(P, Q)\nbase = line(P, Q)\nO = meet(base, mid)\ns = circle(O, dist(P, Q))\nN, S = meet(mid, s)        // N、S 是竖线两端，O 是正中\nlow = circle(S, N)\nhigh = circle(N, S)\n\n// 二、连两个大圆的交点得到横线，和中间的小圆相交出左右两点\nF, G = meet(low, high)\nassert on(F, base)\nassert on(G, base)\n_, V0 = meet(base, s)\n\n// 三、八等分：以上、右两点为圆心打交叉记号，连出一条斜线\n// 他以左边的点为圆心也打了记号，连出两条斜线；这里只画一片伞面，有一条就够\ncn = circle(N, O)\nce = circle(V0, O)\nX1, _ = meet(cn, ce)\nd1 = line(O, X1)\n_, V1 = meet(d1, s)\n\n// 四、凹进去的弧：圆规保持小圆半径，在相邻两个分点上各画弧，交点就是弧的圆心\nc1 = circle(V1, O)\n_, K0 = meet(ce, c1)\na0 = circle(K0, V0)\nassert dist(K0, V1) == dist(K0, V0)\n\n// 五、伞骨的缝：每根轴两侧各一条平行线\n// 缝多宽视频没讲，量下来离轴约 0.04 个小圆半径，这里取半径的二十四分之一\nG1, _, _, _, _, _, _, _, _, _, _ = divide(O, N, 12)\nH = midpoint(O, G1)\nl0, _ = rails(O, V0, O, H)\n_, r1 = rails(O, V1, O, H)\n\n// 这一片夹在 V0 和 V1 两根伞骨之间，两条直边加一段弧\nI0 = meet(l0, r1)\nA0, _ = meet(l0, a0)\nB0, _ = meet(r1, a0)\n\n// 六、描边：只描这一片，绕 O 每次把 V0 转到 V1（八分之一圈）\nrotate(O, V0, V1) {\n  stroke segment(l0, I0, A0)\n  stroke arc(a0, B0, A0)\n  stroke segment(r1, B0, I0)\n}\n"},{"id":"biohazard","group":"盖工《古法画图》","title":"生物危害标志","pic":"\u003csvg viewBox=\"-2.1845 -2.8184 5.3689 5.1003\" aria-hidden=\"true\">\u003cpath d=\"M1.97975 -0.85433A1.5 1.5 0 0 0 0.7 -2.58661L0.7 -2.53078A1.05 1.05 0 0 1 0.55 -0.45119L0.55 -0.2958A0.3 0.3 0 0 1 0.78117 0.1046L0.91574 0.18229A1.05 1.05 0 0 1 2.79172 1.09218L2.84007 1.1201A1.5 1.5 0 0 0 1.97975 -0.85433ZM0.3 -2.58661A1.5 1.5 0 0 0 -0.97975 -0.85433A1.5 1.5 0 0 0 -1.84007 1.1201L-1.79172 1.09218A1.05 1.05 0 0 1 0.08426 0.18229L0.21883 0.1046A0.3 0.3 0 0 1 0.45 -0.2958L0.45 -0.45119A1.05 1.05 0 0 1 0.3 -2.53078L0.3 -2.58661ZM1.12265 -0.7825A1 1 0 0 0 -0.12265 -0.7825A0.95 0.95 0 0 1 -0.34021 -1.05667A1.35 1.35 0 0 1 1.34021 -1.05667A0.95 0.95 0 0 1 1.12265 -0.7825ZM-1.64007 1.46651A1.5 1.5 0 0 0 0.5 1.70866A1.5 1.5 0 0 0 2.64007 1.46651L2.59172 1.43859A1.05 1.05 0 0 1 0.86574 0.2689L0.73117 0.1912A0.3 0.3 0 0 1 0.26883 0.1912L0.13426 0.2689A1.05 1.05 0 0 1 -1.59172 1.43859L-1.64007 1.46651ZM-0.48899 -0.14798A1 1 0 0 0 0.13366 0.93048A0.95 0.95 0 0 1 0.00501 1.25598A1.35 1.35 0 0 1 -0.83521 -0.19931A0.95 0.95 0 0 1 -0.48899 -0.14798ZM0.86634 0.93048A1 1 0 0 0 1.48899 -0.14798A0.95 0.95 0 0 1 1.83521 -0.19931A1.35 1.35 0 0 1 0.99499 1.25598A0.95 0.95 0 0 1 0.86634 0.93048Z\" fill-rule=\"evenodd\" fill=\"currentColor\"/>\u003c/svg>","text":"// 生物危害标志：三重对称，先分三轴，再把基本长度分成五份\n// 作法来自盖工《古法画图》第 3 集，从 1 分 21 秒开始画\n// https://www.bilibili.com/video/BV1uQh463E8V/?t=81\n\n// 在轴线 OT 两侧各画一条平行线，离轴线的距离等于 XY。返回左、右两条。\ndef rails(O, T, X, Y) {\n  n = perp_at(O, T, O)\n  c = circle(O, dist(X, Y))\n  A, B = meet(n, c)\n  m = perp_at(O, T, T)\n  d = circle(T, dist(X, Y))\n  C, D = meet(m, d)\n  l = line(A, C)\n  r = line(B, D)\n  axis = line(O, T)\n  assert parallel(axis, l)\n  assert parallel(axis, r)\n  return l, r\n}\n\n// 一、随便画根线\n// 视频里线是竖着的。我们只有水平的 P、Q，先作中垂线把图立起来（这几步是补的）\nm = bisector(P, Q)\nbase = line(P, Q)\nO = meet(base, m)\na = circle(O, dist(P, Q))\nN, S = meet(m, a)\nup = line(O, N)\n\n// 二、两个等圆，鱼膘；圆心连到两个交点，得到三条轴线\nb = circle(S, O)\nV2, V1 = meet(a, b)\nax1 = line(O, V1)\nax2 = line(O, V2)\nassert dist(V1, V2) == dist(V1, N)\n\n// 三、再画一个鱼膘，把 OV1 一切二。后一半 M1V1 是基本长度\nd = circle(V1, O)\n_, W = meet(a, d)\ncut = line(W, S)\nM1 = meet(ax1, cut)\nassert 2 * dist(O, M1) == dist(O, V1)\n\n// 四、直接用基本长度画会偏胖（大圆心在 V1，即 10 格处；胖版的画法是按画面推断的）。\n// 把基本长度再分五份（一格是 OV1 的十分之一），圆心外移一格到 11 格，图就瘦下来\nT6, T7, T8, T9 = divide(M1, V1, 5)\n// 往外照样量五格：11 到 15 格\nk9 = circle(V1, T9)\n_, C11 = meet(ax1, k9)\nk8 = circle(V1, T8)\n_, C12 = meet(ax1, k8)\nk7 = circle(V1, T7)\n_, C13 = meet(ax1, k7)\nk6 = circle(V1, T6)\n_, C14 = meet(ax1, k6)\nk5 = circle(V1, M1)\n_, C15 = meet(ax1, k5)\nassert 10 * dist(O, C11) == 11 * dist(O, V1)\nassert 2 * dist(O, C15) == 3 * dist(O, V1)\n\n// 五、大圆：圆心在 11 格，半径 15 格\n// 他实际画了三个大圆、三个内圆；这里只作朝上的那一瓣，另外两瓣最后用 rotate 转出来\nk11 = circle(O, C11)\n_, E = meet(up, k11)\nbig = circle(E, dist(O, C15))\n\n// 六、内圆：圆心在 15 格，半径 10 格半（视频里没细讲半格怎么取，这里取中点）\nT95 = midpoint(T9, V1)\nH105 = midpoint(V1, C11)\nk15 = circle(O, C15)\n_, I = meet(up, k15)\nhole = circle(I, dist(O, H105))\n\n// 七、中心圆半径 3 格；环带在 10 格（就是第一个圆）和 13 格半之间\ncore = circle(O, dist(V1, T7))\nR135 = midpoint(C13, C14)\nring = circle(O, dist(O, R135))\n// 环带两头用比内圆小一格的圆收口\nclip = circle(I, dist(O, T95))\n\n// 八、细节：缺口宽 4 格（离轴 2 格），辐条宽 1 格（离轴半格）\ngl, gr = rails(O, I, V1, T8)\nsl, sr = rails(O, I, T95, V1)\n\n// 这一瓣的描边端点\n_, GL = meet(gl, hole)\n_, BL = meet(gl, big)\n_, GR = meet(gr, hole)\n_, BR = meet(gr, big)\n_, CL = meet(sl, core)\nHL, _ = meet(sl, hole)\n_, CR = meet(sr, core)\nHR, _ = meet(sr, hole)\nNL, NR = meet(a, clip)\nFL, FR = meet(ring, clip)\n\n// 大圆和左右两个邻居在外面的交点，正好在另两条轴线的反向延长线上\nJL, _ = meet(ax2, big)\nJR, _ = meet(ax1, big)\n\n// 中心圆的弧要接到左边邻瓣的辐条上：那个端点是 CL 关于轴线 OV2 的对称点\nCN = reflect(O, V2, CL)\n\n// 九、描边：只描一瓣，绕 O 每次把 N 转到 V1（三分之一圈）\nrotate(O, N, V1) {\n  // 外轮廓\n  stroke arc(big, JR, BR)\n  stroke arc(big, BL, JL)\n  // 缺口两边的小尖\n  stroke segment(gl, GL, BL)\n  stroke segment(gr, GR, BR)\n  // 内圆\n  stroke arc(hole, GL, HL)\n  stroke arc(hole, HR, GR)\n  // 辐条\n  stroke segment(sl, CL, HL)\n  stroke segment(sr, CR, HR)\n  // 中心圆\n  stroke arc(core, CL, CN)\n  // 环带\n  stroke arc(a, NR, NL)\n  stroke arc(ring, FR, FL)\n  stroke arc(clip, FL, NL)\n  stroke arc(clip, NR, FR)\n}\n"},{"id":"nautilus","group":"盖工《古法画图》","title":"鹦鹉螺","pic":"\u003csvg viewBox=\"-4.8558 -3.7502 12.825 10.1231\" aria-hidden=\"true\">\u003cpath d=\"M1 0A1 1 0 0 0 0.92388 -0.38268A1.06667 1.06667 0 0 0 0.69266 -0.72874A1.13778 1.13778 0 0 0 0.32353 -0.97537A1.21363 1.21363 0 0 0 -0.1409 -1.06776A1.29454 1.29454 0 0 0 -0.6363 -0.96922A1.38084 1.38084 0 0 0 -1.08428 -0.66989A1.4729 1.4729 0 0 0 -1.40356 -0.19204A1.57109 1.57109 0 0 0 -1.52315 0.40919A1.67583 1.67583 0 0 0 -1.39559 1.0505A1.78755 1.78755 0 0 0 -1.0081 1.63042A1.90672 1.90672 0 0 0 -0.38951 2.04375A2.03384 2.03384 0 0 0 0.3888 2.19856A2.16943 2.16943 0 0 0 1.21901 2.03343A2.31405 2.31405 0 0 0 1.96974 1.5318A2.46832 2.46832 0 0 0 2.50481 0.73102A2.63288 2.63288 0 0 0 2.70522 -0.27654A2.8084 2.8084 0 0 0 2.49144 -1.35127A2.99563 2.99563 0 0 0 1.84207 -2.32312A3.19534 3.19534 0 0 0 0.80543 -3.01578A3.40836 3.40836 0 0 0 -0.49889 -3.27523A3.63559 3.63559 0 0 0 -1.89017 -2.99849A3.87796 3.87796 0 0 0 -3.14827 -2.15785A4.13649 4.13649 0 0 0 -4.04495 -0.81588A4.41226 4.41226 0 0 0 -4.38081 0.87262A4.70641 4.70641 0 0 0 -4.02256 2.67368A5.02017 5.02017 0 0 0 -2.93432 4.30234A5.35484 5.35484 0 0 0 -1.19709 5.46313A5.71183 5.71183 0 0 0 0.98874 5.89791A6.09262 6.09262 0 0 0 3.32028 5.43414A6.4988 6.4988 0 0 0 5.42864 4.02538A6.93205 6.93205 0 0 0 6.93132 1.77646A7.39419 7.39419 0 0 0 7.49417 -1.05317A2.29492 2.29492 0 0 0 3.808 -1.05317A2.15087 2.15087 0 0 1 2.70522 -0.27654A0.95225 0.95225 0 0 1 1.45166 0.62678A0.66073 0.66073 0 0 1 1 0ZM0.92388 -0.38268A0.70478 0.70478 0 0 0 1.62483 0.05063A1.01573 1.01573 0 0 0 2.49144 -1.35127M0.69266 -0.72874A0.75176 0.75176 0 0 0 1.56029 -0.58785A1.08345 1.08345 0 0 0 1.84207 -2.32312M0.32353 -0.97537A0.80188 0.80188 0 0 0 1.23608 -1.1907A1.15568 1.15568 0 0 0 0.80543 -3.01578M-0.1409 -1.06776A0.85534 0.85534 0 0 0 0.67049 -1.65245A1.23272 1.23272 0 0 0 -0.49889 -3.27523M-0.6363 -0.96922A0.91236 0.91236 0 0 0 -0.07537 -1.87662A1.3149 1.3149 0 0 0 -1.89017 -2.99849M-1.08428 -0.66989A0.97319 0.97319 0 0 0 -0.90189 -1.79308A1.40256 1.40256 0 0 0 -3.14827 -2.15785M-1.40356 -0.19204A1.03807 1.03807 0 0 0 -1.68231 -1.37337A1.49607 1.49607 0 0 0 -4.04495 -0.81588M-1.52315 0.40919A1.10727 1.10727 0 0 0 -2.28006 -0.64119A1.59581 1.59581 0 0 0 -4.38081 0.87262M-1.39559 1.0505A1.18109 1.18109 0 0 0 -2.57026 0.32435A1.70219 1.70219 0 0 0 -4.02256 2.67368\" fill=\"none\" stroke-width=\"0.26125\" stroke-linejoin=\"round\" stroke=\"currentColor\"/>\u003c/svg>","text":"// 鹦鹉螺：每转 22.5° 放大 16/15，一段接一段的弧，两圈 32 段、十个隔室和收口\n// 作法来自盖工《古法画图》第 4 集，从 1 分 19 秒开始画\n// https://www.bilibili.com/video/BV16THp6pEe6/?t=79\n\n// 比例尺的下一格：过 T16 作 T15-X 的平行线，它和底线的交点离 O 是 OX 的 16/15\ndef grow(O, T15, T16, X, base) {\n  c = circle(T16, dist(T15, X))\n  d = circle(X, dist(T15, T16))\n  _, Z = meet(c, d)        // T15、X、Z、T16 围成平行四边形\n  g = line(T16, Z)\n  Y = meet(base, g)\n  assert 15 * dist(O, Y) == 16 * dist(O, X)\n  return Y\n}\n\n// 过 C 作半径方向 O-U 的平行线（视频里用三角板平推），只用直尺\n// V 是 U 在圆上的对面那点，O 是 VU 的中点\n// 把 VC 加倍到 T；三角形 VUT 里 UC、TO 是两条中线，交于 X，VX 碰到 TU 的中点 Y，于是 CY ∥ VU\ndef par(V, O, U, C) {\n  m = line(V, C)\n  c = circle(C, V)\n  _, T = meet(m, c)\n  n1 = line(O, T)\n  n2 = line(U, C)\n  X = meet(n1, n2)\n  n3 = line(V, X)\n  n4 = line(U, T)\n  Y = meet(n3, n4)\n  l = line(C, Y)\n  return l\n}\n\n// 螺线走一格。C 是圆心，OU 是这一格结束时的半径方向，OX 是半径，XY 是半径增加的量\n// l 是末端的半径线，a 是这段弧的母圆，E 是弧的终点，N 是下一段的圆心\ndef turn(V, O, U, C, X, Y, prev) {\n  l = par(V, O, U, C)\n  a = circle(C, dist(O, X))\n  _, E = meet(l, a)\n  k = circle(C, dist(X, Y))\n  N, _ = meet(l, k)        // 圆心沿半径线往外退，退的长度正好是半径的增量\n  assert tangent(prev, a)  // 相邻两段弧在接头处相切\n  return l, a, E, N\n}\n\n// 一个隔室：两段相切的弧。O 在外壁，I 在里面一圈的同一方向上\n// t 是 O 处的半径线，w 是过 O 的外壁弧，v 是过 I 的内壁弧\ndef chamber(O, I, t, w, v) {\n  _, _, D3, D4 = divide(O, I, 5)      // 弦 OI 五等分\n  n = perp_at(O, I, D4)               // 在靠 I 的那个分点立垂线\n  c = circle(D4, dist(D3, I))         // 垂线长两份\n  V, _ = meet(n, c)\n  p = bisector(V, O)\n  G = meet(p, t)                      // 中垂线和半径线的交点：第一段弧的圆心\n  a = circle(G, V)\n  s = line(V, G)\n  q = bisector(V, I)\n  H = meet(q, s)                      // 第二段圆心在第一段圆心和 V 的连线上，所以两弧相切\n  b = circle(H, V)\n  assert tangent(a, b)\n  assert tangent(a, w)                // 和外壁相切\n  assert tangent(b, v)                // 和内壁也相切\n  return a, b, V\n}\n\n// 一、角度等分（1 分 19 秒）：圆分 16 份。U0 是 Q，逆时针编号 U0…U15\n// 视频里这个圆单独画在上面，再用三角板把方向平移下来；这里直接以螺线起点 P 为圆心画，它同时就是第一段弧的母圆\nu = circle(P, Q)\nh = line(P, Q)\nU8, U0 = meet(h, u)\nv = perp_at(P, Q, P)\nU4, U12 = meet(v, u)\nm2 = bisector(U0, U4)\nU10, U2 = meet(m2, u)\nm6 = bisector(U4, U8)\nU14, U6 = meet(m6, u)\nm1 = bisector(U0, U2)\nU9, U1 = meet(m1, u)\nm3 = bisector(U2, U4)\nU11, U3 = meet(m3, u)\nm5 = bisector(U4, U6)\nU13, U5 = meet(m5, u)\nm7 = bisector(U6, U8)\nU15, U7 = meet(m7, u)\n\n// 二、比例尺（1 分 19 秒起）：直角三角形，底边 PQ，在 Q 上立一条一样长的直角边\n// 斜边分 16 份，过第 15 份处连线、过第 16 份处作平行线，底线上的长度就放大 16/15\n// 三角形的尺寸视频没说，这里取两条直角边相等；S2…S32 是离 P 越来越远的点，PS 就是各段的半径\nvq = perp_at(P, Q, Q)\ncq = circle(Q, P)\n_, T16 = meet(vq, cq)\n_, _, _, _, _, _, _, _, _, _, _, _, _, _, T15 = divide(P, T16, 16)\nside = line(P, T16)\n\nS2 = grow(P, T15, T16, Q, h)\nS3 = grow(P, T15, T16, S2, h)\nS4 = grow(P, T15, T16, S3, h)\nS5 = grow(P, T15, T16, S4, h)\nS6 = grow(P, T15, T16, S5, h)\nS7 = grow(P, T15, T16, S6, h)\nS8 = grow(P, T15, T16, S7, h)\nS9 = grow(P, T15, T16, S8, h)\nS10 = grow(P, T15, T16, S9, h)\nS11 = grow(P, T15, T16, S10, h)\nS12 = grow(P, T15, T16, S11, h)\nS13 = grow(P, T15, T16, S12, h)\nS14 = grow(P, T15, T16, S13, h)\nS15 = grow(P, T15, T16, S14, h)\nS16 = grow(P, T15, T16, S15, h)\nS17 = grow(P, T15, T16, S16, h)\nS18 = grow(P, T15, T16, S17, h)\nS19 = grow(P, T15, T16, S18, h)\nS20 = grow(P, T15, T16, S19, h)\nS21 = grow(P, T15, T16, S20, h)\nS22 = grow(P, T15, T16, S21, h)\nS23 = grow(P, T15, T16, S22, h)\nS24 = grow(P, T15, T16, S23, h)\nS25 = grow(P, T15, T16, S24, h)\nS26 = grow(P, T15, T16, S25, h)\nS27 = grow(P, T15, T16, S26, h)\nS28 = grow(P, T15, T16, S27, h)\nS29 = grow(P, T15, T16, S28, h)\nS30 = grow(P, T15, T16, S29, h)\nS31 = grow(P, T15, T16, S30, h)\nS32 = grow(P, T15, T16, S31, h)\n\n// 三、第一段弧（1 分 22 秒）：圆心 P，半径 PQ，从 Q 转到 U1\n// 这段弧的母圆就是 16 等分的那个圆 u，起点是 Q，终点是 U1\nl1 = line(P, U1)\nk1 = circle(P, dist(Q, S2))\nC2, _ = meet(l1, k1)\nstroke arc(u, Q, U1)\n\n// 四、长一段，转一格（1 分 23 秒到 1 分 42 秒）：新圆心沿末端半径往外退，退的长度是半径增加的量，所以两段弧相切\nl2, a2, E2, C3 = turn(U10, P, U2, C2, S2, S3, u)\nstroke arc(a2, U1, E2)\nl3, a3, E3, C4 = turn(U11, P, U3, C3, S3, S4, a2)\nstroke arc(a3, E2, E3)\nl4, a4, E4, C5 = turn(U12, P, U4, C4, S4, S5, a3)\nstroke arc(a4, E3, E4)\nl5, a5, E5, C6 = turn(U13, P, U5, C5, S5, S6, a4)\nstroke arc(a5, E4, E5)\nl6, a6, E6, C7 = turn(U14, P, U6, C6, S6, S7, a5)\nstroke arc(a6, E5, E6)\nl7, a7, E7, C8 = turn(U15, P, U7, C7, S7, S8, a6)\nstroke arc(a7, E6, E7)\nl8, a8, E8, C9 = turn(U0, P, U8, C8, S8, S9, a7)\nstroke arc(a8, E7, E8)\nl9, a9, E9, C10 = turn(U1, P, U9, C9, S9, S10, a8)\nstroke arc(a9, E8, E9)\nl10, a10, E10, C11 = turn(U2, P, U10, C10, S10, S11, a9)\nstroke arc(a10, E9, E10)\nl11, a11, E11, C12 = turn(U3, P, U11, C11, S11, S12, a10)\nstroke arc(a11, E10, E11)\nl12, a12, E12, C13 = turn(U4, P, U12, C12, S12, S13, a11)\nstroke arc(a12, E11, E12)\nl13, a13, E13, C14 = turn(U5, P, U13, C13, S13, S14, a12)\nstroke arc(a13, E12, E13)\nl14, a14, E14, C15 = turn(U6, P, U14, C14, S14, S15, a13)\nstroke arc(a14, E13, E14)\nl15, a15, E15, C16 = turn(U7, P, U15, C15, S15, S16, a14)\nstroke arc(a15, E14, E15)\nl16, a16, E16, C17 = turn(U8, P, U0, C16, S16, S17, a15)\nstroke arc(a16, E15, E16)\nl17, a17, E17, C18 = turn(U9, P, U1, C17, S17, S18, a16)\nstroke arc(a17, E16, E17)\nl18, a18, E18, C19 = turn(U10, P, U2, C18, S18, S19, a17)\nstroke arc(a18, E17, E18)\nl19, a19, E19, C20 = turn(U11, P, U3, C19, S19, S20, a18)\nstroke arc(a19, E18, E19)\nl20, a20, E20, C21 = turn(U12, P, U4, C20, S20, S21, a19)\nstroke arc(a20, E19, E20)\nl21, a21, E21, C22 = turn(U13, P, U5, C21, S21, S22, a20)\nstroke arc(a21, E20, E21)\nl22, a22, E22, C23 = turn(U14, P, U6, C22, S22, S23, a21)\nstroke arc(a22, E21, E22)\nl23, a23, E23, C24 = turn(U15, P, U7, C23, S23, S24, a22)\nstroke arc(a23, E22, E23)\nl24, a24, E24, C25 = turn(U0, P, U8, C24, S24, S25, a23)\nstroke arc(a24, E23, E24)\nl25, a25, E25, C26 = turn(U1, P, U9, C25, S25, S26, a24)\nstroke arc(a25, E24, E25)\nl26, a26, E26, C27 = turn(U2, P, U10, C26, S26, S27, a25)\nstroke arc(a26, E25, E26)\nl27, a27, E27, C28 = turn(U3, P, U11, C27, S27, S28, a26)\nstroke arc(a27, E26, E27)\nl28, a28, E28, C29 = turn(U4, P, U12, C28, S28, S29, a27)\nstroke arc(a28, E27, E28)\nl29, a29, E29, C30 = turn(U5, P, U13, C29, S29, S30, a28)\nstroke arc(a29, E28, E29)\nl30, a30, E30, C31 = turn(U6, P, U14, C30, S30, S31, a29)\nstroke arc(a30, E29, E30)\nl31, a31, E31, C32 = turn(U7, P, U15, C31, S31, S32, a30)\nstroke arc(a31, E30, E31)\nl32 = par(U8, P, U0, C32)\na32 = circle(C32, dist(P, S32))\n_, E32 = meet(l32, a32)\nassert tangent(a31, a32)\nstroke arc(a32, E31, E32)\n\n// 五、隔室（1 分 42 秒到 2 分 04 秒）。从大到小做十个：每个的做法一样，只换两个端点\n// 端点 I 是转一整圈（16 格）之前的那个弧端\nf25, g25, V25 = chamber(E25, E9, l25, a25, a9)\nstroke arc(f25, V25, E25)\nstroke arc(g25, E9, V25)\nf24, g24, V24 = chamber(E24, E8, l24, a24, a8)\nstroke arc(f24, V24, E24)\nstroke arc(g24, E8, V24)\nf23, g23, V23 = chamber(E23, E7, l23, a23, a7)\nstroke arc(f23, V23, E23)\nstroke arc(g23, E7, V23)\nf22, g22, V22 = chamber(E22, E6, l22, a22, a6)\nstroke arc(f22, V22, E22)\nstroke arc(g22, E6, V22)\nf21, g21, V21 = chamber(E21, E5, l21, a21, a5)\nstroke arc(f21, V21, E21)\nstroke arc(g21, E5, V21)\nf20, g20, V20 = chamber(E20, E4, l20, a20, a4)\nstroke arc(f20, V20, E20)\nstroke arc(g20, E4, V20)\nf19, g19, V19 = chamber(E19, E3, l19, a19, a3)\nstroke arc(f19, V19, E19)\nstroke arc(g19, E3, V19)\nf18, g18, V18 = chamber(E18, E2, l18, a18, a2)\nstroke arc(f18, V18, E18)\nstroke arc(g18, E2, V18)\nf17, g17, V17 = chamber(E17, U1, l17, a17, u)\nstroke arc(f17, V17, E17)\nstroke arc(g17, U1, V17)\nf16, g16, V16 = chamber(E16, Q, l16, a16, u)\nstroke arc(f16, V16, E16)\nstroke arc(g16, Q, V16)\n\n// 六、收口（2 分 04 秒），也是两段相切的弧。E16 连 E32，取四分之一点和八分之一点\n// 这两个点用连续作中垂线来对分\nbase = line(E16, E32)\nm0 = bisector(E16, E32)\nH = meet(m0, base)           // 中点\nn1 = bisector(E16, H)        // 一半的中垂线：垂足就是四分之一点\nT4 = meet(n1, base)\nm4 = bisector(E16, T4)\nM8 = meet(m4, base)          // 八分之一点\nJ = meet(n1, l32)            // 四分之一点的垂线碰到最后那条水平半径线：两段弧在这里接头\ng = line(M8, J)               // 接头处的公切线：过八分之一点和 J\nn2 = perp_at(M8, J, J)        // 公切线的垂线，两个圆心都在它上面\np1 = bisector(J, E32)\nG1 = meet(p1, n2)\nw1 = circle(G1, J)\np2 = bisector(J, E16)\nG2 = meet(p2, n2)\nw2 = circle(G2, J)\n\nstroke arc(w1, E32, J)\nstroke arc(w2, E16, J)\nassert tangent(w1, w2)\nassert tangent(w1, g)\nassert tangent(w2, g)\n"},{"id":"gothic-window","group":"盖工《古法画图》","title":"哥特小嗲窗","pic":"\u003csvg viewBox=\"-0.0866 -1.8187 1.1732 1.9053\" aria-hidden=\"true\">\u003cpath d=\"M0 -0.86603A0.5 0.5 0 1 0 1 -0.86603A0.5 0.5 0 1 0 0 -0.86603ZM0.5 -1.73205A1 1 0 0 0 0 -0.86603L0 0A0.5 0.5 0 0 1 0.25 -0.43301A0.5 0.5 0 0 1 0.5 0A0.5 0.5 0 0 1 0.75 -0.43301A0.5 0.5 0 0 1 1 0L1 -0.86603A1 1 0 0 0 0.5 -1.73205ZM0.64434 -1.11603A0.16667 0.16667 0 1 0 0.35566 -1.11603A0.16667 0.16667 0 1 0 0.21132 -0.86603A0.16667 0.16667 0 1 0 0.35566 -0.61603A0.16667 0.16667 0 1 0 0.64434 -0.61603A0.16667 0.16667 0 1 0 0.78868 -0.86603A0.16667 0.16667 0 1 0 0.64434 -1.11603Z\" fill-rule=\"evenodd\" fill=\"currentColor\"/>\u003c/svg>","text":"// 哥特小嗲窗：兰斯大教堂的尖拱窗，一个大尖拱、两个小尖拱和一朵六瓣圆花，左右只画一半，花瓣只画一片\n// 作法来自盖工《古法画图》第 5 集，从 0 分 19 秒开始画\n// https://www.bilibili.com/video/BV1HFn56wESQ/?t=19\n\n// 一根线、两个等圆，得到“鱼膘”和正三角形。PQ 就是窗户的宽度\nbase = line(P, Q)\na = circle(P, Q)\nb = circle(Q, P)\nA, B = meet(a, b)          // A 是三角形上顶点，也是圆花窗的中心\nsideP = line(P, A)\nsideQ = line(Q, A)\n\n// 中轴线，和过左下顶点的竖线。右边那根和它对称，不用画\naxis = line(B, A)          // 从下往上\nM = meet(base, axis)\n// 视频里没细讲竖线怎么作，这里在左头作一条垂线\nvP = perp_at(P, Q, P)\n\n// 以上顶点为圆心画圆花窗的大圆，直径等于窗宽，正好和竖线相切\nrose = circle(A, dist(P, M))\nL = meet(vP, rose)\nassert tangent(vP, rose)\nlevel = line(L, A)         // 过上顶点的水平线\nassert parallel(level, base)\n_, R = meet(level, rose)\n\n// 大尖拱：以直径两头为圆心，直径为半径。左半边的弧，圆心在右头\narchR = circle(R, L)\n_, Top = meet(axis, archR)\nassert dist(Top, L) == dist(L, R)\n\n// 小尖拱：半径是窗宽的一半\nlowP = circle(P, M)\nlowM = circle(M, P)\nE, _ = meet(lowP, lowM)    // 左边小尖拱的尖\nassert on(E, rose)         // 尖正好顶在圆花窗上\n\n// 六边形：从大圆和中轴线的上交点起，画等圆，交出左右两个角\n// 他接着画，六个角都画全了；这里只画一片花瓣，三个角就够\n_, V1 = meet(axis, rose)\nc1 = circle(V1, A)\nV2, V6 = meet(rose, c1)\nc6 = circle(V6, A)\nh61 = line(V6, V1)\nd3 = line(A, V6)\n\n// 挑一瓣：三角形的边 PA 往上延长，正好是六边形一条边的垂直平分线\nassert perp(sideP, h61)\n// 过顶点 V1 作水平线。视频里没细讲，这里取 30 度直径和第六个圆的交点来定方向\n_, U = meet(d3, c6)\ntop = line(V1, U)\nassert parallel(top, base)\nH = meet(top, sideP)       // 水平线和垂直平分线的交点\n\n// 再作角平分线：在垂直平分线上量 HK = HV1，作 V1K 的中垂线\nk = circle(H, V1)\nK, _ = meet(sideP, k)\nkv = line(V1, K)\nhalf = bisector(V1, K)\nassert on(H, half)\nC1 = meet(half, axis)      // 小圆的圆心\nassert 3 * dist(C1, V1) == dist(A, V1)\n\n// 画小圆。他转一圈画了六个，相邻两个相切\n// 切点正好落在三角形两条边的延长线上，所以画一个就能定出弧的两头\ns1 = circle(C1, V1)\nassert tangent(s1, rose)\nassert tangent(s1, sideP)\nassert tangent(s1, sideQ)\nT61 = meet(sideP, s1)\nT12 = meet(sideQ, s1)\n\n// 描成品：左半边的大尖拱、竖框和小尖拱，沿中轴线对称出右半边\nmirror(axis) {\n  stroke arc(archR, Top, L)\n  stroke segment(vP, P, L)\n  stroke arc(lowM, E, P)\n  stroke arc(lowP, M, E)\n}\n\n// 圆花窗的圈，和绕 A 每次把 V1 转到 V2（六分之一圈）的花瓣\nstroke rose\nrotate(A, V1, V2) {\n  stroke arc(s1, T61, T12)\n}\n"},{"id":"sharingan","group":"盖工《古法画图》","title":"三勾玉写轮眼","pic":"\u003csvg viewBox=\"-1.1 -1.1 2.2 2.2\" aria-hidden=\"true\">\u003cmask id=\"pic-sharingana\" maskUnits=\"userSpaceOnUse\" x=\"-1.055\" y=\"-1.055\" width=\"2.11\" height=\"2.11\">\u003crect x=\"-1.055\" y=\"-1.055\" width=\"2.11\" height=\"2.11\" fill=\"#fff\"/>\u003cpath d=\"M0.14882 0.58125A0.6 0.6 0 0 0 0.57779 -0.16174M0.42897 -0.41951A0.6 0.6 0 0 0 -0.42897 -0.41951M-0.57779 -0.16174A0.6 0.6 0 0 0 -0.14882 0.58125\" fill=\"none\" stroke-width=\"0.055\" stroke-linejoin=\"round\" stroke=\"#000\"/>\u003c/mask>\u003cmask id=\"pic-sharinganb\" maskUnits=\"userSpaceOnUse\" x=\"-1.055\" y=\"-1.055\" width=\"2.11\" height=\"2.11\">\u003crect x=\"-1.055\" y=\"-1.055\" width=\"2.11\" height=\"2.11\" fill=\"#fff\"/>\u003cpath d=\"M-1 0A1 1 0 1 0 1 0A1 1 0 1 0 -1 0ZM-0.15 0A0.15 0.15 0 1 0 0.15 0A0.15 0.15 0 1 0 -0.15 0ZM0.15 0.6A0.15 0.15 0 1 0 -0.09 0.72A0.1 0.1 0 0 1 -0.15 0.9A0.3 0.3 0 0 0 0.15 0.6ZM0.44462 -0.4299A0.15 0.15 0 1 0 0.66854 -0.28206A0.1 0.1 0 0 1 0.85442 -0.3201A0.3 0.3 0 0 0 0.44462 -0.4299ZM-0.59462 -0.1701A0.15 0.15 0 1 0 -0.57854 -0.43794A0.1 0.1 0 0 1 -0.70442 -0.5799A0.3 0.3 0 0 0 -0.59462 -0.1701Z\" fill-rule=\"evenodd\" fill=\"#000\"/>\u003c/mask>\u003cpath d=\"M-1 0A1 1 0 1 0 1 0A1 1 0 1 0 -1 0ZM-0.15 0A0.15 0.15 0 1 0 0.15 0A0.15 0.15 0 1 0 -0.15 0ZM0.15 0.6A0.15 0.15 0 1 0 -0.09 0.72A0.1 0.1 0 0 1 -0.15 0.9A0.3 0.3 0 0 0 0.15 0.6ZM0.44462 -0.4299A0.15 0.15 0 1 0 0.66854 -0.28206A0.1 0.1 0 0 1 0.85442 -0.3201A0.3 0.3 0 0 0 0.44462 -0.4299ZM-0.59462 -0.1701A0.15 0.15 0 1 0 -0.57854 -0.43794A0.1 0.1 0 0 1 -0.70442 -0.5799A0.3 0.3 0 0 0 -0.59462 -0.1701Z\" fill-rule=\"evenodd\" fill=\"currentColor\" mask=\"url(#pic-sharingana)\"/>\u003cpath d=\"M0.14882 0.58125A0.6 0.6 0 0 0 0.57779 -0.16174M0.42897 -0.41951A0.6 0.6 0 0 0 -0.42897 -0.41951M-0.57779 -0.16174A0.6 0.6 0 0 0 -0.14882 0.58125\" fill=\"none\" stroke-width=\"0.055\" stroke-linejoin=\"round\" stroke=\"currentColor\" mask=\"url(#pic-sharinganb)\"/>\u003c/svg>","text":"// 三勾玉写轮眼：半径分成十份，只画一个勾玉，转出三个\n// 作法来自盖工《古法画图》第 6 集，从 0 分 22 秒开始画\n// https://www.bilibili.com/video/BV1bRxD6ZEgP/?t=22\n\n// 一个勾玉。B 是它在轨道上的位置，H、U5、U1、U2、U3 是圆心线上的刻度，用来定圆规张口\ndef magatama(O, H, U5, U1, U2, U3, B) {\n  // 身体：和瞳孔一样大的圆\n  body = circle(B, dist(O, H))\n  // 过身体中心作轨道的切线方向，顺时针那一头是尾巴外弧的圆心\n  t = perp_at(O, B, B)\n  _, E = meet(t, body)\n  // 尾巴外弧：半径两倍瞳孔，和身体内切\n  outer = circle(E, dist(O, U3))\n  // 尾巴内弧要和另外两个圆都相切：外切时半径相加（1.5+1=2.5 份），内切时相减（3-1=2 份）\n  k = circle(B, dist(U5, H))\n  m = circle(E, dist(O, U2))\n  F, _ = meet(k, m)\n  small = circle(F, dist(O, U1))\n  assert tangent(body, outer)\n  assert tangent(body, small)\n  assert tangent(outer, small)\n  T1 = meet(body, outer)\n  T2 = meet(body, small)\n  T3 = meet(outer, small)\n  return body, outer, small, T1, T2, T3\n}\n\n// 随便画条线，以线上一点为圆心画大圆，再竖着来一条线\nbase = line(P, Q)\nrim = circle(P, Q)\nW, _ = meet(base, rim)\nv = bisector(W, Q)\nN, S = meet(v, rim)\n// 以竖线和圆的交点为圆心、同样半径画圆，和大圆交出另一条轴\n// 他作了左右两条；这里只画一个勾玉，有右边这条就能转\ntop = circle(N, P)\n_, A30 = meet(rim, top)\naxis30 = line(P, A30)\n\n// 半径五等分，取三份当勾玉的轨道\n_, _, R3, _ = divide(P, Q, 5)\ntrack = circle(P, R3)\n// 轨道直径再分十二份，一份记作 1 份\nW3, _ = meet(base, track)\n_, _, _, _, U5, _, U1, U2, U3, _, _ = divide(W3, R3, 12)\n// 瞳孔直径取三份。视频里没细讲半径怎么量，这里取三份线段的中点\nH = midpoint(P, U3)\npupil = circle(P, H)\n\n// 轴和轨道的交点是勾玉的位置：最下面一个，和逆时针转过去的下一个\n_, B270 = meet(v, track)\n_, B30 = meet(axis30, track)\n\n// 只画最下面这个勾玉\nbody, outer, small, T1, T2, T3 = magatama(P, H, U5, U1, U2, U3, B270)\n\n// 轨道只描勾玉之间的部分：从这个勾玉的身体，到下一个勾玉的身体\nL1, _ = meet(track, body)\nnext = circle(B30, dist(P, H))\n_, K2 = meet(track, next)\n\n// 成品：外圈和瞳孔是整圆\nstroke rim\nstroke pupil\n// 勾玉和一段轨道，绕 P 每次把 B270 转到 B30（三分之一圈）\nrotate(P, B270, B30) {\n  stroke arc(body, T1, T2)\n  stroke arc(small, T3, T2)\n  stroke arc(outer, T3, T1)\n  stroke arc(track, L1, K2)\n}\n"},{"id":"mangekyo","group":"盖工《古法画图》","title":"六瓣万花筒","pic":"\u003csvg viewBox=\"-1.0866 -0.9526 2.1732 1.9053\" aria-hidden=\"true\">\u003cpath d=\"M-0.15228 0A0.15228 0.15228 0 1 0 0.15228 0A0.15228 0.15228 0 1 0 -0.15228 0ZM-0.5 -0.86603A1.41421 1.41421 0 0 0 0.5 0.86603A1.41421 1.41421 0 0 0 -0.5 -0.86603ZM-1 0A1.41421 1.41421 0 0 0 1 0A1.41421 1.41421 0 0 0 -1 0ZM-0.5 0.86603A1.41421 1.41421 0 0 0 0.5 -0.86603A1.41421 1.41421 0 0 0 -0.5 0.86603Z\" fill-rule=\"evenodd\" fill=\"currentColor\"/>\u003c/svg>","text":"// 六瓣万花筒：只画一条大弧，转出六条围成花，瞳孔取中间线段的三分之一\n// 作法来自盖工《古法画图》第 6 集，从 1 分 43 秒开始画\n// https://www.bilibili.com/video/BV1bRxD6ZEgP/?t=103\n\n// 随便画根线，以线上一点为圆心画个圆\nbase = line(P, Q)\na = circle(P, Q)\nV3, V0 = meet(base, a)\n// 以直径两端为圆心、同样半径画圆，切出另外四个点，六边形的六个角就有了\nc0 = circle(V0, P)\nc3 = circle(V3, P)\nV1, V5 = meet(a, c0)\n_, V2 = meet(a, c3)\n// 他把六条边、六条大弧都画了；这里只画一条边和它对应的弧，最后用 rotate 转出来\ns01 = line(V0, V1)\n\n// 作这条边的垂直平分线：圆规扎在两个角上，各画一下，交出一个叉\n// 视频里圆规张口是随手定的，这里取边长（和画大圆时一样），叉会比他的远一些\n// 他连的是对面两个叉，那条线正好过圆心，所以这里直接连圆心\nc1 = circle(V1, P)\n_, X30 = meet(c0, c1)\nm30 = line(P, X30)\nassert perp(m30, s01)\n// 平分线和大圆的交点，就是大弧的圆心\n_, D30 = meet(m30, a)\n\n// 大弧经过六边形的两个对角\nk30 = circle(D30, V5)\nassert on(V2, k30)\n\n// 他取水平线上夹在两条弧中间的一段，三分之一做瞳孔直径\n// 这一段的正中是圆心，所以取半段 PL 的三分之一做瞳孔半径，一样大\nL, _ = meet(base, k30)\nG, _ = divide(P, L, 3)\npupil = circle(P, G)\n\n// 成品：瞳孔是整圆；大弧绕 P 每次把 V0 转到 V1（六分之一圈）\nstroke pupil\nrotate(P, V0, V1) {\n  stroke arc(k30, V2, V5)\n}\n"},{"id":"eternal","group":"盖工《古法画图》","title":"永恒万花筒","pic":"\u003csvg viewBox=\"-1.0866 -0.9526 2.1732 1.9053\" aria-hidden=\"true\">\u003cpath d=\"M-0.15228 0A0.15228 0.15228 0 1 0 0.15228 0A0.15228 0.15228 0 1 0 -0.15228 0ZM-0.5 -0.86603A1.41421 1.41421 0 0 0 0.5 0.86603A1.41421 1.41421 0 0 0 -0.5 -0.86603ZM-1 0A1.41421 1.41421 0 0 0 1 0A1.41421 1.41421 0 0 0 -1 0ZM-0.5 0.86603A1.41421 1.41421 0 0 0 0.5 -0.86603A1.41421 1.41421 0 0 0 -0.5 0.86603ZM-0.72843 0L-0.08003 0.13862L0.36421 0.63083L0.16006 0L0.36421 -0.63083L-0.08003 -0.13862L-0.72843 0Z\" fill-rule=\"evenodd\" fill=\"currentColor\"/>\u003c/svg>","text":"// 永恒万花筒：六瓣花上叠一个三角手里剑，花只画一条弧，手里剑只画一条边\n// 作法来自盖工《古法画图》第 6 集，从 1 分 43 秒开始画\n// https://www.bilibili.com/video/BV1bRxD6ZEgP/?t=103\n// 前半和六瓣万花筒一样，2 分 13 秒起升级\n\n// 随便画根线，以线上一点为圆心画个圆\nbase = line(P, Q)\na = circle(P, Q)\nV3, V0 = meet(base, a)\n// 以直径两端为圆心、同样半径画圆，切出另外四个点，六边形的六个角就有了\nc0 = circle(V0, P)\nc3 = circle(V3, P)\nV1, V5 = meet(a, c0)\n_, V2 = meet(a, c3)\n// 他把六条边、六条大弧都画了；这里只画一条边和它对应的弧，最后用 rotate 转出来\ns01 = line(V0, V1)\n\n// 作这条边的垂直平分线：圆规扎在两个角上，各画一下，交出一个叉\n// 视频里圆规张口是随手定的，这里取边长（和画大圆时一样），叉会比他的远一些\n// 他连的是对面两个叉，那条线正好过圆心，所以这里直接连圆心\nc1 = circle(V1, P)\n_, X30 = meet(c0, c1)\nm30 = line(P, X30)\nassert perp(m30, s01)\n// 平分线和大圆的交点，就是大弧的圆心\n_, D30 = meet(m30, a)\n\n// 大弧经过六边形的两个对角\nk30 = circle(D30, V5)\nassert on(V2, k30)\n\n// 他取水平线上夹在两条弧中间的一段，三分之一做瞳孔直径\n// 这一段的正中是圆心，所以取半段 PL 的三分之一做瞳孔半径，一样大\nL, _ = meet(base, k30)\nG, _ = divide(P, L, 3)\npupil = circle(P, G)\n\n// 升级：改成三重对称，看隔一个角的三片叶子\n// 他在三条轴上各找一个尖；这里只找左边这个，它在水平线上\n// 叶子往里收的那一点就是 L，L 到六边形角 V3 的线段，中点就是手里剑的尖\nT180 = midpoint(V3, L)\n\n// 过尖作瞳孔的切线：以“圆心到尖”的中点为圆心画圆，和瞳孔的交点就是切点\nM180 = midpoint(P, T180)\nh180 = circle(M180, P)\nA180, _ = meet(pupil, h180)\nu180 = line(T180, A180)\nassert tangent(u180, pupil)\n// 相邻两个尖的切线在瞳孔外面碰头，描到碰头处为止\n// 碰头的地方正好在两个尖正中间的那条轴上，所以和轴相交就能找到\naxis60 = line(P, V1)\nC240 = meet(u180, axis60)\n\n// 成品：瞳孔是整圆\nstroke pupil\n// 大弧绕 P 每次把 V0 转到 V1（六分之一圈）\nrotate(P, V0, V1) {\n  stroke arc(k30, V2, V5)\n}\n// 手里剑的一条边，沿水平线对称成一个尖，再每次把 V3 转到 V5（三分之一圈）\nrotate(P, V3, V5) {\n  mirror(base) {\n    stroke segment(u180, T180, C240)\n  }\n}\n"},{"id":"batman","group":"盖工《古法画图》","title":"蝙蝠侠","pic":"\u003csvg viewBox=\"-1.0795 -0.5898 3.159 1.959\" aria-hidden=\"true\">\u003cpath d=\"M0.57355 -0.14366A0.92601 0.92601 0 0 0 0.5 -0.14659A0.92601 0.92601 0 0 0 0.42645 -0.14366A0.45 0.45 0 0 0 0.3375 -0.29765L0.2979 0.03542A0.3 0.3 0 0 1 0.25672 0.15523A0.29808 0.29808 0 0 1 -0.09375 0.08268A0.225 0.225 0 0 1 -0.05619 -0.24894A1.55265 1.55265 0 0 0 -0.65137 0.04995A0.4375 0.4375 0 0 0 -0.81325 0.38971A0.5 0.5 0 0 0 -0.6265 0.77942A1 1 0 0 0 -0.29252 0.95626A1 1 0 0 1 -0.38093 0.81966A0.1299 0.1299 0 0 1 -0.3797 0.69447A0.17321 0.17321 0 0 1 -0.14488 0.62788A1.08253 1.08253 0 0 1 0.03509 0.75285A0.14782 0.14782 0 0 1 0.27316 0.68931A0.81425 0.81425 0 0 1 0.5 1.02427A0.81425 0.81425 0 0 1 0.72684 0.68931A0.14782 0.14782 0 0 1 0.96491 0.75285A1.08253 1.08253 0 0 1 1.14488 0.62788A0.17321 0.17321 0 0 1 1.3797 0.69447A0.1299 0.1299 0 0 1 1.38093 0.81966A1 1 0 0 1 1.29252 0.95626A1 1 0 0 0 1.6265 0.77942A0.5 0.5 0 0 0 1.81325 0.38971A0.4375 0.4375 0 0 0 1.65137 0.04995A1.55265 1.55265 0 0 0 1.05619 -0.24894A0.225 0.225 0 0 1 1.09375 0.08268A0.29808 0.29808 0 0 1 0.74328 0.15523A0.3 0.3 0 0 1 0.7021 0.03542L0.6625 -0.29765A0.45 0.45 0 0 0 0.57355 -0.14366ZM1.9 0.38971A0.48592 0.48592 0 0 0 1.85109 0.1801A0.6817 0.6817 0 0 0 1.71411 -0.00863A1.06423 1.06423 0 0 0 1.4858 -0.17834A1.59322 1.59322 0 0 0 1.21077 -0.29952A2.08536 2.08536 0 0 0 0.85911 -0.38352A2.40117 2.40117 0 0 0 0.5 -0.41029A2.40117 2.40117 0 0 0 0.14089 -0.38352A2.08536 2.08536 0 0 0 -0.21077 -0.29952A1.59322 1.59322 0 0 0 -0.4858 -0.17834A1.06423 1.06423 0 0 0 -0.71411 -0.00863A0.6817 0.6817 0 0 0 -0.85109 0.1801A0.48592 0.48592 0 0 0 -0.9 0.38971A0.48592 0.48592 0 0 0 -0.85109 0.59932A0.6817 0.6817 0 0 0 -0.71411 0.78805A1.06423 1.06423 0 0 0 -0.4858 0.95776A1.59322 1.59322 0 0 0 -0.21077 1.07894A2.08536 2.08536 0 0 0 0.14089 1.16295A2.40117 2.40117 0 0 0 0.5 1.18971A2.40117 2.40117 0 0 0 0.85911 1.16295A2.08536 2.08536 0 0 0 1.21077 1.07894A1.59322 1.59322 0 0 0 1.4858 0.95776A1.06423 1.06423 0 0 0 1.71411 0.78805A0.6817 0.6817 0 0 0 1.85109 0.59932A0.48592 0.48592 0 0 0 1.9 0.38971ZM1.9625 0.38971A0.53776 0.53776 0 0 0 1.91141 0.16373A0.73461 0.73461 0 0 0 1.76831 -0.03975A1.11553 1.11553 0 0 0 1.52981 -0.22271A1.6382 1.6382 0 0 0 1.2425 -0.35337A2.1222 2.1222 0 0 0 0.87514 -0.44393A2.43203 2.43203 0 0 0 0.5 -0.47279A2.43203 2.43203 0 0 0 0.12486 -0.44393A2.1222 2.1222 0 0 0 -0.2425 -0.35337A1.6382 1.6382 0 0 0 -0.52981 -0.22271A1.11553 1.11553 0 0 0 -0.76831 -0.03975A0.73461 0.73461 0 0 0 -0.91141 0.16373A0.53776 0.53776 0 0 0 -0.9625 0.38971A0.53776 0.53776 0 0 0 -0.91141 0.61569A0.73461 0.73461 0 0 0 -0.76831 0.81917A1.11553 1.11553 0 0 0 -0.52981 1.00214A1.6382 1.6382 0 0 0 -0.2425 1.13279A2.1222 2.1222 0 0 0 0.12486 1.22335A2.43203 2.43203 0 0 0 0.5 1.25221A2.43203 2.43203 0 0 0 0.87514 1.22335A2.1222 2.1222 0 0 0 1.2425 1.13279A1.6382 1.6382 0 0 0 1.52981 1.00214A1.11553 1.11553 0 0 0 1.76831 0.81917A0.73461 0.73461 0 0 0 1.91141 0.61569A0.53776 0.53776 0 0 0 1.9625 0.38971Z\" fill-rule=\"evenodd\" fill=\"currentColor\"/>\u003c/svg>","text":"// 蝙蝠侠：鱼膘、十份格和一串相切圆拼出的蝙蝠，外面套两圈椭圆\n// 作法来自盖工《古法画图》第 7 集，从 1 分 18 秒开始画\n// https://www.bilibili.com/video/BV1VJyWzXEZQ/?t=78\n\n// 只画右半边，再左右对称；椭圆只画右上四分之一，左右、上下各对称一次\n// 圆心照画面上的取法。视频里没细讲的几处，在那一步写明“这里取”；为了让检查器算得动而换掉的两处，写明“换成”\n\n// 画一条线，再画两个一样大的圆，圆心各在对方圆上，中间就是“鱼膘”\nh = line(P, Q)\na = circle(P, Q)\nb = circle(Q, P)\nTop, Bot = meet(a, b)\naxis = line(Top, Bot)\nO = meet(h, axis)\n\n// 把鱼横着切十份，记作 H1 到 H9，H5 在正中间。一份叫 1 份\nH1, H2, H3, H4, H5, H6, H7, H8, H9 = divide(P, Q, 10)\n\n// 从中心往下到鱼尾尖切二十格，记作 V1 到 V20，一格叫 1 格。后面不够用时接着往下量\nV1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19 = divide(O, Bot, 20)\nV21 = translate_at(O, V1, Bot)\nV25 = translate_at(O, V5, Bot)\nV27 = translate_at(O, V7, Bot)\nV29 = translate_at(O, V9, Bot)\nV30 = translate_at(O, V10, Bot)\n\n// 眉线大圆：圆心在往下第 18 格的黑点上，过鱼的圆心\nbrow = circle(V18, Q)\n\n// 右边两个圆：以右圆心为心，半径 3 份和 4 份半；再一个以 H7 为心过右圆心的小圆\nc3R = circle(Q, H7)\nH55 = midpoint(H5, H6)\nc45R = circle(Q, H55)\nd3R = circle(H7, Q)\n\n// 头顶角点：眉线大圆和 4 份半的圆相交（画面上的红点）\nHR, _ = meet(brow, c45R)\n\n// 耳尖：4 份半的圆和小圆的交点。从耳尖向 3 份的圆引切线\n_, TR = meet(c45R, d3R)\nMR = midpoint(Q, TR)\nmR = circle(MR, Q)\nER, _ = meet(c3R, mR)\nearR = line(TR, ER)\nassert tangent(earR, c3R)\n\n// 肩膀：连耳尖和右圆心。圆 A 的圆心在这条线上、离右圆心 1 份\nltR = line(Q, TR)\nuR = circle(Q, dist(H4, H5))\n_, AR = meet(ltR, uR)\n// 他把耳尖到右圆心的这段切了十格，圆 A 的半径取其中 5 格，也就是一半\ncAR = circle(AR, dist(Q, MR))\n// 连线延长过右圆心，和圆 A 交出红点 W\nWR, _ = meet(ltR, cAR)\n// 圆 B：头顶角点和 W 的垂直平分线，和这条连线相交就是圆心\nmbR = bisector(HR, WR)\nBR = meet(mbR, ltR)\ncBR = circle(BR, WR)\nassert on(HR, cBR)\nassert tangent(cAR, cBR)\nJR, _ = meet(c3R, cBR)\n\n// 翅膀下缘：往下第 9 格画横线。它和“以右圆心为心、过中心”的圆交出圆心 W1\ny9 = perp_at(O, Bot, V9)\nf5R = circle(Q, O)\nW1R, _ = meet(y9, f5R)\nc1R = circle(W1R, Q)\nassert tangent(c1R, b)\nE1R, _ = meet(y9, c1R)\n\n// 翅膀上缘第二个圆：把刚才的半径切 8 份，圆心挪进 1 份\nW2R, _, _, _, _, _, _ = divide(W1R, E1R, 8)\nc2R = circle(W2R, E1R)\nassert tangent(c2R, c1R)\n\n// 翅膀顶上的大圆：第 29 格横线上，离中线 4 格取点做圆心，和第二个圆内切\ny29 = perp_at(O, Bot, V29)\ng29 = circle(V29, dist(O, V4))\nGR, _ = meet(y29, g29)\nglR = line(GR, W2R)\n_, J3R = meet(glR, c2R)\ncGR = circle(GR, J3R)\nassert tangent(cGR, c2R)\nKR, _ = meet(cAR, cGR)\n\n// 翅膀底下的切点\noR = line(Q, W1R)\n_, YR = meet(oR, b)\n\n// 尾巴：第 30 格横线和眉线大圆的交点（红点）做圆心，和对面的鱼圆相切\ny30 = perp_at(O, Bot, V30)\nCR, _ = meet(y30, brow)\nkR = line(P, CR)\n_, TnR = meet(kR, a)\ntailR = circle(CR, TnR)\nassert tangent(tailR, a)\nTip, _ = meet(tailR, axis)\n\n// 翅尖圆：圆心在中线第 8 格的黑点，半径是整条鱼宽\nu10 = circle(V8, dist(P, Q))\n_, Z4 = meet(u10, b)\n\n// 尾巴旁的第一个小圆：从第 10 格向尾巴圆心连线，和“往下 8 份”的横线交出圆心\ng8 = circle(O, dist(P, H8))\n_, U8 = meet(axis, g8)\n// 这条横线的高度视频里没细讲，这里取 8 份\ny8 = perp_at(O, Bot, U8)\nnR = line(V10, CR)\nS1R = meet(nR, y8)\nM1R, _ = meet(nR, tailR)\ns1R = circle(S1R, M1R)\nassert tangent(s1R, tailR)\n\n// 托着翅尖小圆的大圆：先画一条横线，在上面离中线 27 格处做圆心，半径 25 格\n// 他的横线过尾巴圆和中线靠下的那个交点（往下 15.74 份）。照那样写，后面的算式太长，检查器算不动\n// 这里换成往下 15¾ 份：先往下 8 份，再往下 7¾ 份，和他的点只差百分之一份\nA2 = midpoint(P, Q)\nA4 = midpoint(P, A2)\nA8 = midpoint(P, A4)\ngLow = circle(U8, dist(A8, H9))\n_, Low = meet(axis, gLow)\nyLow = perp_at(O, Bot, Low)\ng27 = circle(Low, dist(O, V27))\nBcR, _ = meet(yLow, g27)\nbigR = circle(BcR, dist(O, V25))\n\n// 翅尖第一个小圆，半径 4 格，要和大圆内切，所以圆心在离大圆圆心 21 格的弧上\n// 是弧上的哪一点，视频里没讲，只看到点了一下。这里取弧和第 18 格横线的交点，和画面差不到 0.1 份\nmarkR = circle(BcR, dist(O, V21))\ny18 = perp_at(O, Bot, V18)\n_, S2R = meet(y18, markR)\nobR = line(BcR, S2R)\n_, M2R = meet(obR, bigR)\ns2R = circle(S2R, M2R)\nassert tangent(s2R, bigR)\n\n// 翅尖第二个小圆：圆心离上一个圆心 1 格，半径 3 格，同时内切于翅尖圆\n// 圆心的方向视频里只看到点了一下，这里取“和翅尖圆相切”的位置\n_, K10 = meet(axis, u10)\nK7 = translate_at(V3, O, K10)\nin3 = circle(V8, K7)\ns2u = circle(S2R, dist(O, V1))\n_, S3R = meet(s2u, in3)\nn23 = line(S2R, S3R)\n_, NR = meet(n23, s2R)\ns3R = circle(S3R, NR)\nassert tangent(s3R, s2R)\nn3u = line(V8, S3R)\n_, M4R = meet(n3u, u10)\nassert tangent(s3R, u10)\n\n// 第一个小圆和大圆的交点就是弯里的尖角\nIR, _ = meet(s1R, bigR)\n\n// 外面的两圈椭圆（照 0 分 31 秒的作法）。中心在第 9 格横线上，长半轴 14 份、短半轴 8 份\n// 视频里没讲椭圆框的大小，这里按画面量的取到格子上；外圈比内圈大一小格（5/8 份）\ndef ellipse_point(O, A, M, s) {\n  l = line(O, M)\n  _, N = meet(l, s)\n  v = perp_from(O, A, M)\n  h = parallel_line(O, A, N)\n  E = meet(v, h)\n  return E\n}\ndef arc3(A, B, C) {\n  m = bisector(A, B)\n  n = bisector(B, C)\n  Z = meet(m, n)\n  k = circle(Z, A)\n  assert on(C, k)\n  return Z, k\n}\nG14 = translate_at(O, H9, Q)\ng14 = circle(V9, dist(P, G14))\nX0, _ = meet(y9, g14)\ng8c = circle(V9, dist(P, H8))\nY0, _ = meet(y9, g8c)\n// 外圈比内圈大 5/8 份，也就是鱼宽的十六分之一：连续对折四次得到\nA16 = midpoint(P, A8)\nX1 = translate_from(P, A16, X0)\nY1 = translate_from(P, A16, Y0)\nsmall = circle(V9, Y0)\nbig = circle(V9, X0)\nsmall2 = circle(V9, Y1)\nbig2 = circle(V9, X1)\n\n// 把四分之一圆分 12 份。他是先作出 30° 和 60°，再一次次平分角（单独的椭圆稿子就是这样写的）\n// 和蝙蝠写在一份稿子里，那样分检查器算不动。这里换成从大圆左端 Lf 向竖半径上的等分点连线，\n// 连线和大圆再交一次就是分点。角度和每份 7.5° 最多差 0.63°，得到的点仍然在同一个椭圆上\nM12, _ = meet(axis, big)\n_, Lf = meet(y9, big)\nT1, T2, T3, T4, T5, _, _, _, _, _, _, _, _, _ = divide(V9, M12, 15)\n_, _, _, _, T6, _, _, _, _, _, _ = divide(V9, M12, 12)\nT7 = midpoint(V9, M12)\n_, _, _, T8, _, _ = divide(V9, M12, 7)\n_, T9 = divide(V9, M12, 3)\n_, _, _, _, _, _, _, _, _, T10, _, _ = divide(V9, M12, 13)\n_, _, _, _, _, _, T11 = divide(V9, M12, 8)\ndef point_on(W, K, c) {\n  l = line(W, K)\n  _, M = meet(l, c)\n  return M\n}\nM1 = point_on(Lf, T1, big)\nM2 = point_on(Lf, T2, big)\nM3 = point_on(Lf, T3, big)\nM4 = point_on(Lf, T4, big)\nM5 = point_on(Lf, T5, big)\nM6 = point_on(Lf, T6, big)\nM7 = point_on(Lf, T7, big)\nM8 = point_on(Lf, T8, big)\nM9 = point_on(Lf, T9, big)\nM10 = point_on(Lf, T10, big)\nM11 = point_on(Lf, T11, big)\n\n// 内圈：小圆交点作横线，大圆交点作竖线\nE1 = ellipse_point(V9, X0, M1, small)\nE2 = ellipse_point(V9, X0, M2, small)\nE3 = ellipse_point(V9, X0, M3, small)\nE4 = ellipse_point(V9, X0, M4, small)\nE5 = ellipse_point(V9, X0, M5, small)\nE6 = ellipse_point(V9, X0, M6, small)\nE7 = ellipse_point(V9, X0, M7, small)\nE8 = ellipse_point(V9, X0, M8, small)\nE9 = ellipse_point(V9, X0, M9, small)\nE10 = ellipse_point(V9, X0, M10, small)\nE11 = ellipse_point(V9, X0, M11, small)\nE12, _ = meet(axis, small)\nZ0, c0 = arc3(X0, E1, E2)\nZ1, c1 = arc3(E2, E3, E4)\nZ2, c2 = arc3(E4, E5, E6)\nZ3, c3 = arc3(E6, E7, E8)\nZ4a, c4 = arc3(E8, E9, E10)\nZ5, c5 = arc3(E10, E11, E12)\n\n// 外圈：同样的十二条射线，换两个大一圈的同心圆\ndef outer_point(O, A, M, big, s) {\n  l = line(O, M)\n  _, N = meet(l, big)\n  E = ellipse_point(O, A, N, s)\n  return E\n}\nF1 = outer_point(V9, X0, M1, big2, small2)\nF2 = outer_point(V9, X0, M2, big2, small2)\nF3 = outer_point(V9, X0, M3, big2, small2)\nF4 = outer_point(V9, X0, M4, big2, small2)\nF5 = outer_point(V9, X0, M5, big2, small2)\nF6 = outer_point(V9, X0, M6, big2, small2)\nF7 = outer_point(V9, X0, M7, big2, small2)\nF8 = outer_point(V9, X0, M8, big2, small2)\nF9 = outer_point(V9, X0, M9, big2, small2)\nF10 = outer_point(V9, X0, M10, big2, small2)\nF11 = outer_point(V9, X0, M11, big2, small2)\nF12, _ = meet(axis, small2)\nQ0, d0 = arc3(X1, F1, F2)\nQ1, d1 = arc3(F2, F3, F4)\nQ2, d2 = arc3(F4, F5, F6)\nQ3, d3 = arc3(F6, F7, F8)\nQ4, d4 = arc3(F8, F9, F10)\nQ5, d5 = arc3(F10, F11, F12)\n\n// 描边：蝙蝠右半边从头顶中线走到尾尖，再左右对称\nmirror(axis) {\n  Nose, _ = meet(axis, brow)\n  stroke arc(brow, HR, Nose)\n  stroke arc(c45R, TR, HR)\n  stroke segment(earR, TR, ER)\n  stroke arc(c3R, ER, JR)\n  stroke arc(cBR, JR, WR)\n  stroke arc(cAR, WR, KR)\n  // 翅膀上缘的三段相切弧和下缘\n  stroke arc(cGR, J3R, KR)\n  stroke arc(c2R, E1R, J3R)\n  stroke arc(c1R, YR, E1R)\n  stroke arc(b, Z4, YR)\n  // 下面的两个弯和尾巴\n  stroke arc(u10, Z4, M4R)\n  stroke arc(s3R, M4R, NR)\n  stroke arc(s2R, NR, M2R)\n  stroke arc(bigR, M2R, IR)\n  stroke arc(s1R, IR, M1R)\n  stroke arc(tailR, M1R, Tip)\n}\n\n// 两圈椭圆各描右上四分之一\nmirror(y9) {\n  mirror(axis) {\n    stroke arc(c0, X0, E2)\n    stroke arc(c1, E2, E4)\n    stroke arc(c2, E4, E6)\n    stroke arc(c3, E6, E8)\n    stroke arc(c4, E8, E10)\n    stroke arc(c5, E10, E12)\n    stroke arc(d0, X1, F2)\n    stroke arc(d1, F2, F4)\n    stroke arc(d2, F4, F6)\n    stroke arc(d3, F6, F8)\n    stroke arc(d4, F8, F10)\n    stroke arc(d5, F10, F12)\n  }\n}\n"},{"id":"batman-ellipse","group":"盖工《古法画图》","title":"蝙蝠侠椭圆框","pic":"\u003csvg viewBox=\"-1.08 -0.6514 2.16 1.3029\" aria-hidden=\"true\">\u003cpath d=\"M1 0A0.34653 0.34653 0 0 0 0.96593 -0.1479A0.48617 0.48617 0 0 0 0.86603 -0.28571A0.76415 0.76415 0 0 0 0.70711 -0.40406A1.13466 1.13466 0 0 0 0.5 -0.49487A1.49332 1.49332 0 0 0 0.25882 -0.55196A1.71501 1.71501 0 0 0 0 -0.57143A1.71501 1.71501 0 0 0 -0.25882 -0.55196A1.49332 1.49332 0 0 0 -0.5 -0.49487A1.13466 1.13466 0 0 0 -0.70711 -0.40406A0.76415 0.76415 0 0 0 -0.86603 -0.28571A0.48617 0.48617 0 0 0 -0.96593 -0.1479A0.34653 0.34653 0 0 0 -1 0A0.34653 0.34653 0 0 0 -0.96593 0.1479A0.48617 0.48617 0 0 0 -0.86603 0.28571A0.76415 0.76415 0 0 0 -0.70711 0.40406A1.13466 1.13466 0 0 0 -0.5 0.49487A1.49332 1.49332 0 0 0 -0.25882 0.55196A1.71501 1.71501 0 0 0 0 0.57143A1.71501 1.71501 0 0 0 0.25882 0.55196A1.49332 1.49332 0 0 0 0.5 0.49487A1.13466 1.13466 0 0 0 0.70711 0.40406A0.76415 0.76415 0 0 0 0.86603 0.28571A0.48617 0.48617 0 0 0 0.96593 0.1479A0.34653 0.34653 0 0 0 1 0Z\" fill-rule=\"evenodd\" fill=\"currentColor\"/>\u003c/svg>","text":"// 蝙蝠侠椭圆框：两个同心圆定出 13 个真椭圆上的点，再三点一组画圆弧\n// 作法来自盖工《古法画图》第 7 集，从 0 分 31 秒开始画\n// https://www.bilibili.com/video/BV1VJyWzXEZQ/?t=31\n\n// 过圆心 O、射线上的点 M，找出椭圆上的点：M 定横向位置，小圆交点定高度\ndef ellipse_point(O, A, M, s) {\n  l = line(O, M)\n  _, N = meet(l, s)\n  v = perp_from(O, A, M)\n  h = parallel_line(O, A, N)\n  E = meet(v, h)\n  return E\n}\n// 过三点画圆：两条垂直平分线交出圆心\ndef arc3(A, B, C) {\n  m = bisector(A, B)\n  n = bisector(B, C)\n  Z = meet(m, n)\n  k = circle(Z, A)\n  assert on(C, k)\n  return Z, k\n}\n// 长短轴和两个同心圆。小圆半径取大圆的 4/7（视频里没说比例，这是按画面量的）\naxisX = line(P, Q)\naxisY = perp_at(P, Q, P)\nbig = circle(P, Q)\nG1, G2, G3, G4, G5, G6 = divide(P, Q, 7)\nsmall = circle(P, G4)\nM12, _ = meet(axisY, big)\n\n// 把四分之一圆分成 12 份。先用半径作出 30° 和 60°（他画的上面那个辅助圆）\nk30 = circle(M12, P)\nk60 = circle(Q, P)\n_, M4 = meet(big, k30)\nM8, _ = meet(big, k60)\n\n// 再一次次平分角，得到每 7.5° 一条线。M 后面的数字是第几份\nr2 = bisector(Q, M4)\n_, M2 = meet(r2, big)\nr6 = bisector(M4, M8)\n_, M6 = meet(r6, big)\nr10 = bisector(M8, M12)\n_, M10 = meet(r10, big)\nr1 = bisector(Q, M2)\n_, M1 = meet(r1, big)\nr3 = bisector(M2, M4)\n_, M3 = meet(r3, big)\nr5 = bisector(M4, M6)\n_, M5 = meet(r5, big)\nr7 = bisector(M6, M8)\n_, M7 = meet(r7, big)\nr9 = bisector(M8, M10)\n_, M9 = meet(r9, big)\nr11 = bisector(M10, M12)\n_, M11 = meet(r11, big)\n\n// 小圆交点作横线，大圆交点作竖线，交点就在真正的椭圆上\nE1 = ellipse_point(P, Q, M1, small)\nE2 = ellipse_point(P, Q, M2, small)\nE3 = ellipse_point(P, Q, M3, small)\nE4 = ellipse_point(P, Q, M4, small)\nE5 = ellipse_point(P, Q, M5, small)\nE6 = ellipse_point(P, Q, M6, small)\nE7 = ellipse_point(P, Q, M7, small)\nE8 = ellipse_point(P, Q, M8, small)\nE9 = ellipse_point(P, Q, M9, small)\nE10 = ellipse_point(P, Q, M10, small)\nE11 = ellipse_point(P, Q, M11, small)\nE12, _ = meet(axisY, small)\n\n// 相邻三个点画一段弧，四分之一圆里一共六段\nZ0, c0 = arc3(Q, E1, E2)\nZ1, c1 = arc3(E2, E3, E4)\nZ2, c2 = arc3(E4, E5, E6)\nZ3, c3 = arc3(E6, E7, E8)\nZ4, c4 = arc3(E8, E9, E10)\nZ5, c5 = arc3(E10, E11, E12)\n\n// 只描右上四分之一的六段。先沿短轴对称出左上，再沿长轴对称出下面一半\nmirror(axisX) {\n  mirror(axisY) {\n    stroke arc(c0, Q, E2)\n    stroke arc(c1, E2, E4)\n    stroke arc(c2, E4, E6)\n    stroke arc(c3, E6, E8)\n    stroke arc(c4, E8, E10)\n    stroke arc(c5, E10, E12)\n  }\n}\n"},{"id":"openai","group":"自己推的图","title":"OpenAI 标志","pic":"\u003csvg viewBox=\"-4.1777 -4.1777 8.3553 8.3553\" aria-hidden=\"true\">\u003cpath d=\"M3.23205 -0.86603A1.93185 1.93185 0 0 0 0.86603 -3.23205A1.93185 1.93185 0 0 0 -2.36603 -2.36603A1.93185 1.93185 0 0 0 -3.23205 0.86603A1.93185 1.93185 0 0 0 -0.86603 3.23205A1.93185 1.93185 0 0 0 2.36603 2.36603A1.93185 1.93185 0 0 0 3.23205 -0.86603ZM-0.86603 -0.5L-0.86603 0.5L0 1L0.86603 0.5L0.86603 -0.5L0 -1L-0.86603 -0.5ZM2.85218 -1.16269A1.5 1.5 0 0 0 0.61603 -2.66506L-0.79386 -1.85107A0.14434 0.14434 0 0 0 -0.86603 -1.72607L-0.86603 -1L1.02572 -2.0922A0.21651 0.21651 0 0 1 1.24223 -2.0922L2.85218 -1.16269ZM0.41917 -3.05141A1.5 1.5 0 0 0 -2 -1.86603L-2 -0.23803A0.14434 0.14434 0 0 0 -1.92783 -0.11303L-1.29904 0.25L-1.29904 -1.9344A0.21651 0.21651 0 0 1 -1.19078 -2.1219L0.41917 -3.05141ZM-2.43301 -1.88871A1.5 1.5 0 0 0 -2.61603 0.79904L-1.20614 1.61303A0.14434 0.14434 0 0 0 -1.06181 1.61303L-0.43301 1.25L-2.32476 0.1578A0.21651 0.21651 0 0 1 -2.43301 -0.0297L-2.43301 -1.88871ZM-2.85218 1.16269A1.5 1.5 0 0 0 -0.61603 2.66506L0.79386 1.85107A0.14434 0.14434 0 0 0 0.86603 1.72607L0.86603 1L-1.02572 2.0922A0.21651 0.21651 0 0 1 -1.24223 2.0922L-2.85218 1.16269ZM-0.41917 3.05141A1.5 1.5 0 0 0 2 1.86603L2 0.23803A0.14434 0.14434 0 0 0 1.92783 0.11303L1.29904 -0.25L1.29904 1.9344A0.21651 0.21651 0 0 1 1.19078 2.1219L-0.41917 3.05141ZM2.43301 1.88871A1.5 1.5 0 0 0 2.61603 -0.79904L1.20614 -1.61303A0.14434 0.14434 0 0 0 1.06181 -1.61303L0.43301 -1.25L2.32476 -0.1578A0.21651 0.21651 0 0 1 2.43301 0.0297L2.43301 1.88871Z\" fill-rule=\"evenodd\" fill=\"currentColor\"/>\u003c/svg>","text":"// OpenAI 标志：从正六边形出发，只画六分之一，转一圈\n// 参考现行花形标志：openai.com/brand 下载包里的 OAI_OpenAI-Blossom_Black.svg。作法是照图形反推的，不是官方画法\n\n// 一、十字线和单位圆。圆心 P，半径 PQ，PQ 就是中间小六边形的边长\nbase = line(P, Q)\na = circle(P, Q)\nW, _ = meet(base, a)\nup = bisector(W, Q)\nN, S = meet(up, a)        // N 是最上面的点，S 是最下面的点\n\n// 二、在单位圆上取点：以 N、S、Q、W 为圆心画同样大的圆\nn = circle(N, P)\ns = circle(S, P)\nq = circle(Q, P)\nw = circle(W, P)\nV150, V30 = meet(a, n)\n_, V210 = meet(a, s)\nV60, _ = meet(a, q)\nV240, V120 = meet(a, w)\nassert dist(V150, N) == dist(P, Q)\nassert dist(V150, V210) == dist(P, Q)\n\n// 三、花瓣的圆心。以 V30、V60 为圆心的两个单位圆，另一个交点就是右上花瓣的圆心\ne30 = circle(V30, P)\ne60 = circle(V60, P)\n_, C = meet(e30, e60)\n// 再往左转一格的圆心，用 N 和 V120 照样作\ne120 = circle(V120, P)\n_, C2 = meet(n, e120)\n\n// 四、花瓣的大圆正好经过中心。相邻两个大圆的另一个交点，就是两瓣接头处\nbig = circle(C, P)\nbig2 = circle(C2, P)\n_, J1 = meet(big, big2)\n// 右边那个接头离中心一样远\nrim = circle(P, J1)\nJ0, _ = meet(big, rim)\nassert dist(J0, J1) == dist(P, J1)        // 两个接头正好差 60°\n\n// 五、白缝的外沿：同一个圆心，半径是单位长度的一倍半（原图约 1.492，稿子略大）\nh = line(V120, V240)\nMh = meet(base, h)\nassert 2 * dist(Mh, Q) == 3 * dist(P, Q)\ninner = circle(C, dist(Mh, Q))\n\n// 六、一把小尺子。小六边形左边那条边离中心的距离是 PMa\n// 带子宽取它的一半（原图约 0.507，稿子略窄），两处圆角半径取它的四分之一和六分之一（原图约 0.253 和 0.163）\nleft = line(V210, V150)\nMa = meet(base, left)\nE = midpoint(P, Ma)       // Ma 到 E：带子宽\nF = midpoint(E, Ma)       // Ma 到 F：大圆角半径\nH, _ = divide(Ma, E, 3)   // Ma 到 H：小圆角半径\n\n// 七、两条斜轴（60° 和 120°），轴上量出各条直边离中心多远\nx60 = line(P, V60)\nx120 = line(P, V120)\n_, T60 = meet(x60, e60)        // 离中心 2\n_, T120 = meet(x120, e120)     // 离中心 2\no = circle(P, Ma)\n_, M = meet(x120, o)           // 小六边形一条边的中点\nk1 = circle(T60, dist(Ma, E))\n_, K1 = meet(x60, k1)          // 2 加一个带宽\ng1 = circle(T60, dist(Ma, F))\n_, G1 = meet(x60, g1)          // 2 加半个带宽\nk3 = circle(M, dist(Ma, E))\n_, K3 = meet(x120, k3)         // 小六边形的边往外一个带宽\ng3 = circle(M, dist(Ma, F))\n_, G3 = meet(x120, g3)         // 往外半个带宽\nk4 = circle(T120, dist(Ma, H))\nK4, _ = meet(x120, k4)         // 2 往里缩一个小圆角半径\n\n// 八、过这些点作轴的垂线，就是白缝的直边\nl1 = perp_at(P, V60, K1)\nl3 = perp_at(P, V120, K3)\nl6 = perp_at(P, V120, T120)\nassert tangent(l6, inner)      // 这条边正好和白缝外沿的圆相切\n\n// 九、两个圆角。大的圆心在两条带子中线的交点上\nm1 = perp_at(P, V60, G1)\nm3 = perp_at(P, V120, G3)\nF1 = meet(m1, m3)\nf1 = circle(F1, dist(Ma, F))\nassert tangent(f1, l1)\nassert tangent(f1, l3)\n// 小的圆心：左边直边往右缩、l6 往里缩，都缩一个小圆角半径\nm4 = perp_at(P, Q, H)\nm6 = perp_at(P, V120, K4)\nF2 = meet(m4, m6)\nf2 = circle(F2, dist(Ma, H))\nassert tangent(f2, left)\nassert tangent(f2, l6)\n\n// 十、白缝的各个角点\n_, A = meet(l1, inner)\nB = meet(l6, inner)\nD1 = meet(f1, l1)\nD3 = meet(f1, l3)\nX = meet(l3, left)\nD4 = meet(f2, left)\nD6 = meet(f2, l6)\n\n// 十一、描边：只描六分之一，绕中心转满一圈\nrotate(P, N, V150) {\n  stroke arc(big, J0, J1)         // 外轮廓的一瓣\n  stroke segment(left, V150, V210) // 中间小六边形的一条边\n  stroke arc(inner, A, B)         // 白缝的外沿大弧\n  stroke segment(l1, A, D1)       // 右下直边\n  stroke arc(f1, D1, D3)          // 大圆角\n  stroke segment(l3, D3, X)       // 内侧直边\n  stroke segment(left, X, D4)     // 竖直短边\n  stroke arc(f2, D6, D4)          // 小圆角\n  stroke segment(l6, D6, B)       // 上面直边，末端和大弧相切\n}\n"}];
+const $ = (id) => document.getElementById(id), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+const DOCS = [{ id: 'blank', group: EXAMPLES[0].group, title: '空白稿', text: '// 从 P、Q 两个点开始\n', pic: '<svg viewBox="-1 -1 3 2"><circle r=".07" fill="currentColor"/><circle cx="1" r=".07" fill="currentColor"/></svg>' }, ...EXAMPLES];
+const src = $('src'), fig = $('fig'), app = $('app');
+
+let doc = DOCS[0], now = null, shown = null;      // now：当前稿的检查结果；shown：正在显示的那次结果
+let frames = [], at = 0, deep = false, sel = null;
+let p = 1, spent = 0, playing = false, raf = 0, last = 0; // p：第 at 步画到几成，1 是画完；spent：这一步已经放了几毫秒
+let speed = 1;
+let ref = null;
+const o = { x: 0, y: 0 }, u = { x: 100, y: 0 };    // P 在画布上的位置；从 P 到 Q 的向量。始终正着放
+let cam = null, moved = false;                     // cam：画面中心和每像素多少单位；moved：用户自己移动过画面
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ── 稿子 ── */
+const KEYS = new Set(['line', 'circle', 'meet', 'divide', 'dist', 'stroke', 'segment', 'arc', 'assert', 'perp', 'parallel', 'tangent', 'on', 'def', 'return', 'mirror', 'rotate']);
+const paint = (t) => t.replace(/(\/\/.*)|([A-Za-z_]\w*)|(\d+)|([^A-Za-z_\d/]+|\/)/g, (m, c, w, n) =>
+  c ? `<i class="c" style="font-style:normal">${esc(c)}</i>` : n ? `<i class="n" style="font-style:normal">${n}</i>` : w
+    ? KEYS.has(w) ? `<b class="k" style="font-weight:inherit">${w}</b>` : /^[A-Z]/.test(w) ? `<b class="p">${w}</b>` : w : esc(m));
+
+// 代码区只动变了的行：rows 是稿子的每一行，nos 是行号
+const rows = [], nos = [];
+function syncRows() {
+  const next = src.value.split('\n'), hl = $('hl'), gut = $('gut');
+  let a = 0, b = 0;
+  while (a < rows.length && a < next.length && rows[a].t === next[a]) a++;
+  while (b < rows.length - a && b < next.length - a && rows[rows.length - 1 - b].t === next[next.length - 1 - b]) b++;
+  const before = rows[rows.length - b]?.el || null, fresh = next.slice(a, next.length - b).map((t) => {
+    const el = document.createElement('div');
+    el.innerHTML = `<span>${paint(t)}</span>`;
+    return { t, el, cls: '', want: '' };
+  });
+  for (const row of rows.splice(a, rows.length - a - b, ...fresh)) row.el.remove();
+  const bag = document.createDocumentFragment();
+  bag.append(...fresh.map((row) => row.el));
+  hl.insertBefore(bag, before);
+  if (!gut.lastElementChild) gut.innerHTML = '<div style="height:60px"></div>';
+  while (nos.length > rows.length) nos.pop().el.remove();
+  while (nos.length < rows.length) {
+    const el = document.createElement('button'), n = nos.length + 1;
+    el.tabIndex = -1; el.dataset.line = el.textContent = n; el.title = `看第 ${n} 行`;
+    gut.insertBefore(el, gut.lastElementChild);
+    nos.push({ el, cls: '' });
+  }
+}
+function drawCode() {
+  if (now) { // 正在验算时不改记号，它们跟着各自的那一行走
+    const bad = new Set(now.problems.map((x) => x.line)), cur = shown !== now ? 0 : sel ? lineOf(sel) : frames[at]?.line;
+    rows.forEach((row, i) => { row.want = `${bad.has(i + 1) ? 'bad' : ''}${cur === i + 1 ? ' now' : ''}`; });
+  }
+  rows.forEach((row, i) => {
+    if (row.cls !== row.want) row.el.className = row.cls = row.want;
+    if (nos[i].cls !== row.want) nos[i].el.className = nos[i].cls = row.want;
+  });
+}
+const pane = { top: 0, height: 0, line: 24 };      // 代码区滚到哪、多高、一行多高。记下来，播放时就不用每步去量
+function syncScroll() { const x = src.scrollLeft; pane.top = src.scrollTop; $('hl').scrollTop = $('gut').scrollTop = pane.top; $('hl').scrollLeft = x; }
+function reveal(line) {
+  if (!line) return;
+  const { top, height, line: h } = pane, y = (line - 1) * h;
+  if (y < top || y > top + height - 3 * h) src.scrollTop = pane.top = Math.max(0, y - height / 3);
+}
+
+/* 手机上稿子和画面各占一屏；电脑上两边都在，切换不起作用 */
+const narrow = matchMedia('(max-width:760px)');
+function turnTo(v) {
+  if (v === 'code' && narrow.matches) stop();
+  if (v === 'paper' && narrow.matches && document.activeElement === src) src.blur(); // 收起键盘
+  app.dataset.view = v;
+  for (const b of $('tabs').children) b.ariaPressed = b.dataset.view === v;
+}
+$('tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) turnTo(b.dataset.view); };
+function tell(cls, text) { // 验算的结论，手机上缩成“稿子”旁边的一个记号
+  $('state').className = $('mark').className = cls; $('state').textContent = text;
+  $('mark').textContent = cls === 'wait' ? '…' : /^[✓✕?]/.test(text) ? text[0] : cls === 'undecided' ? '!' : '';
+}
+
+/* ── 验算：放在另一个线程里做，算得久也不耽误打字和播放 ── */
+let worker = null, workerUrl = '', alone = false, busy = false, job = 0, goal, opening = false, slow = 0;
+function engine() { // 起不来就返回 null，退回本线程算
+  if (worker || alone) return worker;
+  try {
+    workerUrl ||= URL.createObjectURL(new Blob([$('kanon').textContent, `
+let lib;
+onmessage = (e) => {
+  if (e.data.lib) { lib = e.data.lib; return; }
+  let r, error;
+  try { r = Kanon.check(e.data.text, lib); } catch (x) { error = String(x && x.message || x); }
+  postMessage({ id: e.data.id, r, error });
+};`], { type: 'text/javascript' }));
+    worker = new Worker(workerUrl);
+    worker.onmessage = (e) => { busy = false; if (e.data.id === job) finish(e.data.r, e.data.error); };
+    worker.onerror = (e) => { e.preventDefault(); worker = null; alone = true; if (busy) check(); };
+    worker.postMessage({ lib: LIB });
+  } catch { worker = null; alone = true; }
+  return worker;
+}
+function waiting() {
+  now = null; job++; match();
+  tell('wait', '正在验算…'); $('save').disabled = true; $('msg').className = 'old';
+  clearTimeout(slow);
+  slow = setTimeout(() => { if (shown) { $('note').textContent = '正在验算改过的稿子，图还是改之前的'; $('note').hidden = false; } }, 500);
+}
+function check() {
+  clearTimeout(wait); waiting();
+  if (busy && worker) { worker.terminate(); worker = null; } // 旧的那次不用算完了
+  busy = true;
+  const id = job, text = src.value, w = engine();
+  if (w) return w.postMessage({ id, text });
+  setTimeout(() => {
+    if (id !== job) return;
+    let r, error;
+    try { r = Kanon.check(text, LIB); } catch (x) { error = String(x?.message || x); }
+    finish(r, error);
+  }, 30);
+}
+function finish(r, error) {
+  busy = false; clearTimeout(slow);
+  $('msg').className = '';
+  if (error) { // 检查器自己出了错，不能当成稿子的结论
+    tell('undecided', '检查器出错了'); $('msg').textContent = error; $('note').hidden = true;
+    return;
+  }
+  const end = at >= lastStep();
+  now = r;
+  const drawable = now.complete || now.steps.length || !now.problems.length;
+  if (drawable) { shown = now; shown.lines = src.value.split('\n'); sel = null; }
+  else if (!shown) { shown = Kanon.check('', LIB); shown.lines = []; shown.blank = true; sel = null; } // 一打开就有错，没有旧图可留
+  frames = build(shown);
+  at = goal !== undefined ? Math.max(0, Math.min(goal, frames.length - 1)) : opening ? frames.length - 1 : end ? lastStep() : Math.min(at, lastStep()); // 改稿时停在最后一步作图上，不跳到成图，刚写的线才看得见
+  goal = undefined; p = 1;
+  $('save').disabled = now.status !== 'pass' || !now.steps.length;
+  tell(now.status, now.status === 'pass' && !now.steps.length ? '还没有步骤' : { pass: '✓ 通过', reject: '✕ 拒绝', undecided: '? 无法判定' }[now.status]);
+  $('msg').innerHTML = now.problems.length
+    ? now.problems.map((x) => `<button data-line="${x.line}">第 ${x.line} 行　${esc(x.message)}${x.inner ? `（在 ${esc(x.inner.fn)} 里，${esc(x.inner.src)} 第 ${x.inner.line} 行）` : ''}</button>`).join('')
+    : now.stats ? `<dl>${[['直线', now.stats.lines], ['圆', now.stats.circles], ['描边', now.stats.strokes], ['步', now.stats.steps]].map(([t, n]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join('')}</dl>` : '';
+  const first = now.problems[0], note = shown.blank ? `第 ${first.line} 行有错，改好就能出图` : shown !== now ? `这是上一次能画出来的图。现在的稿子第 ${first.line} 行有错`
+    : !now.complete && first ? `第 ${first.line} 行作不出来，图只画到它前面` : '';
+  $('note').textContent = note; $('note').hidden = !note;
+  $('pic').classList.toggle('stale', shown !== now); $('say').classList.toggle('old', shown !== now);
+  if (!moved) cam = null;
+  const fresh = ref && (opening || !ref.k);
+  if (fresh) place();
+  opening = false;
+  show(); match(fresh);
+}
+function open(id, text, step) {
+  doc = DOCS.find((d) => d.id === id) || EXAMPLES[0];
+  $('docth').innerHTML = doc.pic.replaceAll('pic-', 'now-'); $('doct').textContent = doc.title; $('docs').ariaLabel = `换一份稿子，现在是${doc.title}`; store.set('kanon.doc', doc.id);
+  src.value = text ?? store.get(`kanon.${doc.id}`) ?? doc.text;
+  $('reset').hidden = src.value === doc.text;
+  shown = null; frames = []; at = 0; p = 1; sel = null; goal = step; opening = true; moved = false; src.scrollTop = 0; stop();
+  $('note').hidden = true; $('msg').textContent = ''; $('pic').classList.remove('stale'); $('say').classList.remove('old');
+  turnTo(src.value.replace(/\/\/.*/g, '').trim() ? 'paper' : 'code'); // 空白稿子先写，有内容的先看
+  check();
+  syncRows(); syncScroll(); show();
+}
+
+/* ── 时间轴：默认稿子里的一行是一步，展开后库函数里的每一步都单独看 ──
+ * 画面只由“第几步”和“这一步画到几成”决定。播放、拖动、回退、导出都用它。 */
+const COPY = { mirror: '对称', rotate: '旋转' };
+const PULL = 420;                                  // 成图先用这么多毫秒填色，再拉近
+const lastStep = () => frames.length - (frames.at(-1)?.final ? 2 : 1); // 最后一步作图。有描边时它后面还有一帧成图
+const FADE = 280;                                  // 明暗变化用多少毫秒
+function build(r) {
+  const make = (line, inner) => ({ line, inner, copy: '', steps: [], made: new Set(), uses: new Set(), all: [], strokes: [], parts: [] });
+  const out = [make(0)];
+  out[0].made = new Set([0, 1]);
+  r.own = new Set(Object.values(r.names));
+  let stroke = 0;
+  for (const s of r.steps) {
+    let f = out[out.length - 1];
+    if (f.line !== s.line || (deep && s.inner)) {
+      out.push(f = make(s.line, s.inner));
+      if (!deep && COPY[s.inner?.fn]) f.copy = s.inner.fn;
+    }
+    f.steps.push(s);
+    s.made.forEach((id) => f.made.add(id));
+    const part = { made: s.made, stroke: -1 };
+    if (s.op === 'stroke') f.strokes.push(part.stroke = stroke++);
+    if (part.stroke >= 0 || (s.made.length && !f.copy)) f.parts.push(part);
+    const named = s.op === 'assert' && !s.inner ? (s.text.match(/[A-Za-z]\w*/g) || []).map((n) => r.names[n]).filter((i) => i !== undefined) : s.uses;
+    f.all.push(...named);
+  }
+  if (r.strokes.length) out.push({ ...make(0), final: true });
+  r.born = []; r.last = []; r.strokeAt = [];
+  out.forEach((f, i) => {
+    f.uses = new Set(f.copy ? given(r, f).map((n) => r.names[n]) : f.all.filter((id) => !f.made.has(id)));
+    f.made.forEach((id) => { r.born[id] = i; }); f.all.forEach((id) => { if (!f.made.has(id)) r.last[id] = i; }); f.strokes.forEach((k) => { r.strokeAt[k] = i; });
+    // 一行里有好几步时错开画：第 n 小步从 from 毫秒画到 to 毫秒
+    const n = f.parts.length, quick = f.parts.every((x) => x.stroke < 0 && x.made.every((id) => r.objects[id].type === 'point'));
+    const total = !n ? 0 : quick ? 320 : 600 + Math.min(900, 90 * (n - 1)), each = n < 2 ? total : Math.min(total, Math.max(280, (total / n) * 1.5));
+    f.parts.forEach((x, k) => { x.from = n < 2 ? 0 : ((total - each) * k) / (n - 1); x.to = x.from + each; });
+    f.draw = Math.max(total, FADE); f.dur = Math.max(1000, total + 400);
+    if (f.final) { f.draw = 1000; f.dur = 1400; }
+  });
+  r.mid = null;
+  return out;
+}
+const given = (r, f) => (r.lines[f.line - 1] || '').replace(/\/\/.*/, '').match(/[A-Za-z]\w*/g).slice(1); // 块开头括号里的名字
+const nm = (i) => shown.objects[i].name;
+function describe(f) {
+  if (f.final) { const q = finished(); return q.fill ? (q.open ? '收掉辅助线，闭合的轮廓填上色，没闭合的留作线' : '收掉辅助线，把闭合的轮廓填上色') : '收掉辅助线，只留描边'; }
+  if (!f.line) return '一张白纸，上面有 <b>P</b>、<b>Q</b> 两个点';
+  const s = f.steps[0], many = f.steps.length > 1 || (f.inner && !deep), one = (i) => `<b>${esc(nm(i))}</b>`;
+  const b = (ids) => (ids.length > 5 ? `${one(ids[0])}、${one(ids[1])} … ${one(ids[ids.length - 1])} 共 ${ids.length} 个` : ids.map(one).join('、'));
+  if (f.copy) {
+    const [x, ...rest] = given(shown, f).map(esc), n = f.strokes.length;
+    return (f.copy === 'mirror' ? `沿 <b>${x}</b> 对称` : `绕 <b>${x}</b> 转满一圈，每次把 ${rest[0]} 转到 ${rest[1]}`) + (n ? `，描出另外 ${n} 笔` : '，没有新的描边');
+  }
+  if (many) {
+    const own = [...f.made].filter((i) => shown.own.has(i)), n = f.steps.filter((x) => x.op !== 'assert').length;
+    return `用 ${esc((s.inner || {}).fn || '')} 作出 ${b(own)}，里面有 ${n} 步`;
+  }
+  const u = s.uses.map((i) => esc(nm(i))), pre = f.inner ? `${COPY[f.inner.fn] || esc(f.inner.fn)}：` : '';
+  if (s.op === 'line') return `${pre}过 ${u[0]}、${u[1]} 画直线 ${b(s.made)}`;
+  if (s.op === 'circle') return pre + (u.length === 3 ? `圆心 ${u[0]}，张开到 ${u[1]}${u[2]} 那么宽，画圆 ${b(s.made)}` : `针扎在 ${u[0]}，笔尖落在 ${u[1]}，画圆 ${b(s.made)}`);
+  if (s.op === 'meet') return `${pre}${u[0]} 和 ${u[1]} 相交，得到 ${b(s.made)}`;
+  if (s.op === 'assert') return `${pre}验算 ${esc(s.text)}：${s.ok ? '<b class="ok">成立</b>' : '<b>不成立</b>'}`;
+  const k = shown.strokes[f.strokes[0]];
+  return k.shape === 'circle' ? `描出整个圆 ${u[0]}` : k.shape === 'arc' ? `沿圆 ${u[0]}，从 ${u[1]} 逆时针描到 ${u[2]}` : `沿直线 ${u[0]}，从 ${u[1]} 描到 ${u[2]}`;
+}
+
+/* ── 画图：五层画布，从下到上是 静止的线、在动的线、成图、静止的描边点名字、在动的描边点名字 ──
+ * 一步开始时把不变的东西画好放着，之后每一帧只画在变的。放完以后全部按固定次序重画一遍，
+ * 所以走完动画和直接跳到这一步，画面一模一样。 */
+const C = (x, y) => ({ x: o.x + x * u.x + y * u.y, y: o.y + x * u.y - y * u.x });
+const [CURVE, CURVE_LIVE, FINAL, TOP, TOP_LIVE] = [...$('pic').children].map((c) => c.getContext('2d'));
+const view = { W: 0, H: 0, fresh: false, still: true, near: false };
+const HIDE = 0, DONE = 1, WAIT = 2, USE = 3, NOW = 4, KIN = 5, SEL = 6, INK = 7;
+const TAU = 2 * Math.PI;
+
+const theme = {};
+function readTheme() { // CSS 里的颜色分深浅两套，先换算成具体数值
+  const el = document.createElement('i');
+  $('pic').append(el);
+  for (const k of ['ink', 'paper', 'pencil', 'red']) {
+    el.style.color = `var(--${k})`;
+    const m = getComputedStyle(el).color.match(/[\d.]+/g).map(Number);
+    theme[k] = m.slice(0, 3);
+  }
+  el.style.fontFamily = 'var(--mono)';
+  theme.font = `650 15px ${getComputedStyle(el).fontFamily}`;
+  el.remove();
+  widths.clear();
+}
+const widths = new Map();
+const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
+const mix = (a, b, t) => a + (b - a) * t;
+const blend = (a, b, t) => a.map((x, i) => Math.round(mix(x, b[i], t)));
+const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+// 弧在数学坐标里的起点角和逆时针转过的角
+const sweepOf = (s) => {
+  const on = shown.objects[s.on], [A, B] = s.ends.map((e) => shown.objects[e]), a = Math.atan2(A.y - on.y, A.x - on.x);
+  return [a, (Math.atan2(B.y - on.y, B.x - on.x) - a + 2 * TAU) % TAU];
+};
+function bounds(all) {
+  const xs = [], ys = [], put = (x, y) => { xs.push(x); ys.push(y); }, round = (c) => { put(c.x - c.r, c.y - c.r); put(c.x + c.r, c.y + c.r); };
+  for (const ob of shown.objects) {
+    if (ob.x === undefined || !shown.own.has(ob.id)) continue;
+    if (ob.type === 'point') put(ob.x, ob.y);
+    if (ob.type === 'circle' && all) round(ob);
+  }
+  for (const s of shown.strokes) { // 描边的两端、弧的最高最低最左最右处也算，搬过去的那几份没有名字，全靠这里
+    const c = shown.objects[s.on];
+    if (s.shape === 'circle') { round(c); continue; }
+    s.ends.forEach((e) => put(shown.objects[e].x, shown.objects[e].y));
+    if (s.shape !== 'arc') continue;
+    const [a, w] = sweepOf(s);
+    for (let q = 0; q < 4; q++) if ((q * TAU / 4 - a + 2 * TAU) % TAU < w) put(c.x + c.r * [1, 0, -1, 0][q], c.y + c.r * [0, 1, 0, -1][q]);
+  }
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+function fitCam(W, H, near) {
+  // 参考图上还没画到的部分也留在画面里
+  const [x, y, w, h] = near ? finished().box : ((f) => [f.x0, -f.y1, f.x1 - f.x0, f.y1 - f.y0])(bounds(true));
+  const q = [C(x, -y), C(x + w, -y), C(x, -y - h), C(x + w, -y - h), ...(ref?.k ? inked().map(onCanvas) : [])];
+  const b = { x0: Math.min(...q.map((a) => a.x)), x1: Math.max(...q.map((a) => a.x)), y0: Math.min(...q.map((a) => a.y)), y1: Math.max(...q.map((a) => a.y)) };
+  if (near) { cam = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, k: Math.max((b.x1 - b.x0) / W, (b.y1 - b.y0) / H) / 0.84 }; return; }
+  const tight = narrow.matches, top = tight ? 20 : 30, side = tight ? 24 : 40, low = top;
+  const k = Math.max((b.x1 - b.x0) / (W - 2 * side), (b.y1 - b.y0) / Math.max(60, H - top - low), 1e-6);
+  cam = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 - ((top - low) / 2) * k, k };
+}
+const lineOf = (s) => { // 搬来的一笔追到原来那一笔所在的行
+  if (s.k === undefined) return frames[shown.born[s.id]]?.line;
+  const k = shown.strokes[s.k];
+  return k.of !== undefined ? k.inner.line : k.line;
+};
+
+/* 屏幕坐标 */
+const eye = { x: 0, y: 0, ax: 1, ay: 0, s: 1, turn: 0 };
+function look() {
+  const k = cam.k;
+  eye.x = (o.x - cam.x) / k + view.W / 2; eye.y = (o.y - cam.y) / k + view.H / 2;
+  eye.ax = u.x / k; eye.ay = u.y / k; eye.s = Math.hypot(eye.ax, eye.ay); eye.turn = Math.atan2(u.y, u.x);
+}
+const sx = (x, y) => eye.x + x * eye.ax + y * eye.ay, sy = (x, y) => eye.y + x * eye.ay - y * eye.ax;
+
+/* 第 i 步时每样东西是什么状态。前 n 个是点线圆，后面是描边 */
+function states(i, pickd) {
+  const n = shown.objects.length, out = new Uint8Array(n + shown.strokes.length), f = frames[i], aux = $('aux').value !== 'none' && !f?.final, kin = new Set();
+  if (!f) return out;
+  if (pickd) { const s = pickd.k !== undefined ? shown.strokes[pickd.k] : null; (s ? [s.on, ...s.ends, shown.objects[s.on].from[0]] : shown.objects[pickd.id].from).forEach((id) => kin.add(id)); }
+  for (const ob of shown.objects) {
+    const id = ob.id, born = shown.born[id];
+    if (ob.x === undefined) continue;
+    if (pickd?.id === id) out[id] = SEL;
+    else if (kin.has(id)) out[id] = KIN;
+    // 库函数内部的线只在那一行显示，用完就收走。对称、旋转搬来的只看描边，展开时才看怎么作的
+    else if (f.final || born > i || !(shown.own.has(id) || (frames[born].line === f.line && !f.copy))) continue;
+    else if (f.made.has(id)) out[id] = NOW;
+    else if (f.uses.has(id)) out[id] = USE;
+    else if (aux) out[id] = shown.last[id] > i ? WAIT : DONE;
+  }
+  shown.strokes.forEach((s, k) => {
+    if (pickd?.k === k) out[n + k] = SEL;
+    else if (!f.final && shown.strokeAt[k] <= i) out[n + k] = shown.strokeAt[k] === i && i < frames.length - 1 ? NOW : INK;
+  }); // 成图那一帧由 paintFinal 画
+  return out;
+}
+// 动态：用完的变淡，图越复杂淡得越多；全部：都一样清楚
+const faint = (st) => (st !== DONE && st !== WAIT ? 1 : $('aux').value === 'all' || st === WAIT ? 0.8 : !shown.strokes.length ? 0.7
+  : shown.dim ||= Math.max(0.12, Math.min(0.34, 9 / shown.objects.filter((ob) => ob.type !== 'point' && shown.own.has(ob.id)).length)));
+const curveStyle = (st) => ({ c: st === NOW || st === SEL ? theme.red : theme.pencil, w: [0, 1.2, 1.2, 2, 2.2, 2.6, 4][st], a: st ? faint(st) : 0 });
+const inkStyle = (st) => ({ c: st === INK ? theme.ink : theme.red, w: st === SEL ? 4 : 3.4, a: st ? 1 : 0 });
+const dotStyle = (st) => ({ c: st === NOW || st === SEL ? theme.red : theme.ink, w: st > WAIT ? 5 : 3.6, a: st ? faint(st) : 0 });
+const between = (a, b, t) => ({ c: blend(a.a ? a.c : b.c, b.a ? b.c : a.c, t), w: mix(a.a ? a.w : b.w, b.a ? b.w : a.w, t), a: mix(a.a, b.a, t) });
+
+function pen(g, st) { g.globalAlpha = st.a; g.strokeStyle = rgb(st.c); g.lineWidth = st.w; }
+// 圆规落笔的地方：圆规量的那个点；半径从别处量来时，用那段距离的方向
+function penAngle(c) {
+  const f = c.from.map((i) => shown.objects[i]), a = f.length === 3 ? f[1] : f[0], b = f[f.length - 1];
+  return Math.atan2(b.y - a.y, b.x - a.x);
+}
+function arc(g, c, from, sweep) {
+  const r = c.r * eye.s, a = eye.turn - from;
+  g.beginPath();
+  if (sweep >= TAU) { g.arc(sx(c.x, c.y), sy(c.x, c.y), r, 0, TAU); g.closePath(); } else g.arc(sx(c.x, c.y), sy(c.x, c.y), r, a, a - sweep, true);
+  g.stroke();
+}
+function drawCurve(g, ob, st, q = 1) { // q：画出几成
+  if (!st.a || q <= 0) return;
+  pen(g, st);
+  if (ob.type === 'circle') return arc(g, ob, q < 1 ? penAngle(ob) : 0, TAU * q);
+  // 直线只画看得见的那一段，尺子从画面一边推到另一边
+  const x = sx(ob.x, ob.y), y = sy(ob.x, ob.y), n = Math.hypot(ob.dx, ob.dy) * eye.s, dx = (ob.dx * eye.ax + ob.dy * eye.ay) / n, dy = (ob.dx * eye.ay - ob.dy * eye.ax) / n;
+  let t0 = -Infinity, t1 = Infinity;
+  for (const [v, d, m] of [[x, dx, view.W], [y, dy, view.H]]) {
+    if (Math.abs(d) < 1e-9) { if (v < -4 || v > m + 4) return; continue; }
+    const a = (-4 - v) / d, b = (m + 4 - v) / d;
+    t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
+  }
+  if (t0 >= t1) return;
+  const e = t0 + (t1 - t0) * q;
+  g.beginPath(); g.moveTo(x + dx * t0, y + dy * t0); g.lineTo(x + dx * e, y + dy * e); g.stroke();
+}
+function drawInk(g, s, st, q = 1) {
+  if (!st.a || q <= 0) return;
+  pen(g, st); g.lineCap = 'round';
+  const on = shown.objects[s.on];
+  if (s.shape === 'circle') arc(g, on, q < 1 ? penAngle(on) : 0, TAU * q);
+  else if (s.shape === 'arc') { const [a, w] = sweepOf(s); arc(g, on, a, w * q); }
+  else {
+    const [A, B] = s.ends.map((e) => shown.objects[e]), x = sx(A.x, A.y), y = sy(A.x, A.y);
+    g.beginPath(); g.moveTo(x, y); g.lineTo(mix(x, sx(B.x, B.y), q), mix(y, sy(B.x, B.y), q)); g.stroke();
+  }
+  g.lineCap = 'butt';
+}
+function drawDot(g, ob, st, q = 1) {
+  if (!st.a || q <= 0) return;
+  g.globalAlpha = st.a * q;
+  g.beginPath(); g.arc(sx(ob.x, ob.y), sy(ob.x, ob.y), st.w * (0.5 + 0.5 * q), 0, TAU);
+  g.fillStyle = rgb(st.c); g.fill(); g.strokeStyle = rgb(theme.paper); g.lineWidth = 1.5; g.stroke();
+}
+function drawText(g, t, c, a) {
+  if (a <= 0) return;
+  g.globalAlpha = a;
+  g.strokeStyle = rgb(theme.paper); g.lineWidth = 4; g.strokeText(t.name, t.x, t.y);
+  g.fillStyle = rgb(c); g.fillText(t.name, t.x, t.y);
+}
+
+let inkMap = { key: '' };
+function covered() { // 描边占了哪些 8 像素的小格，名字尽量让开；镜头不变就不重算
+  const key = [eye.x, eye.y, eye.s, eye.turn, view.W, view.H].join();
+  if (inkMap.key === key && inkMap.of === shown) return inkMap.set;
+  const set = new Set(), put = (x, y) => { const X = sx(x, y), Y = sy(x, y); if (X > -20 && Y > -20 && X < view.W + 20 && Y < view.H + 20) set.add(Math.floor(X / 8) * 4096 + Math.floor(Y / 8)); };
+  for (const s of shown.strokes) {
+    const on = shown.objects[s.on], [A, B] = (s.ends || []).map((i) => shown.objects[i]), [a, w] = s.shape === 'segment' ? [0, 0] : s.shape === 'circle' ? [0, TAU] : sweepOf(s);
+    const n = Math.min(3000, Math.ceil(((s.shape === 'segment' ? Math.hypot(B.x - A.x, B.y - A.y) : on.r * w) * eye.s) / 6));
+    for (let i = 0; i <= n; i++) if (s.shape === 'segment') put(mix(A.x, B.x, i / n), mix(A.y, B.y, i / n)); else put(on.x + on.r * Math.cos(a + (w * i) / n), on.y + on.r * Math.sin(a + (w * i) / n));
+  }
+  inkMap = { key, of: shown, set };
+  return set;
+}
+/* 名字放哪里。先放正在用的，再按作出来的先后放其余的；挤不下或者会盖住描边的先不写，放大或点中就会出现 */
+function labels(st, i) {
+  const out = new Map();
+  if ($('lab').ariaPressed !== 'true') return out;
+  const half = 9, f = frames[i], grid = new Map(), cells = (b, use) => { // 按 40 像素的格子记下占用，只和邻近的比
+    for (let x = Math.floor(b[0] / 40); x <= b[2] / 40; x++) for (let y = Math.floor(b[1] / 40); y <= b[3] / 40; y++) if (use(x * 4096 + y)) return true;
+    return false;
+  };
+  const ink = covered(), clear = (b) => { // 字的四周留了空，往里收 3 像素再比
+    for (let x = Math.floor((b[0] + 3) / 8); x <= (b[2] - 3) / 8; x++) for (let y = Math.floor((b[1] + 3) / 8); y <= (b[3] - 3) / 8; y++) if (ink.has(x * 4096 + y)) return false;
+    return true;
+  };
+  const free = (b) => !cells(b, (key) => grid.get(key)?.some((c) => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]));
+  const put = (ob, s, spots, must) => {
+    if (!widths.has(ob.name)) widths.set(ob.name, TOP.measureText(ob.name).width);
+    const w = widths.get(ob.name) / 2 + 1, box = ([x, y]) => [x - w, y - half, x + w, y + half];
+    const near = spots.filter(([x, y]) => x > -40 && y > -20 && x < view.W + 40 && y < view.H + 20);
+    if (!near.length) return;
+    const spot = near.find((q) => free(box(q)) && clear(box(q))) || (must ? near.find((q) => free(box(q))) || near[0] : null);
+    if (!spot) return;
+    const taken = box(spot);
+    cells(taken, (key) => { if (grid.has(key)) grid.get(key).push(taken); else grid.set(key, [taken]); });
+    const point = ob.type === 'point';
+    out.set(ob.id, { name: ob.name, x: spot[0], y: spot[1], c: s === NOW ? theme.red : point ? theme.ink : theme.pencil, a: s === DONE || s === WAIT ? 0.7 : 1 });
+  };
+  shown.mid ||= ((b) => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2])(bounds(false));
+  const mx = sx(...shown.mid), my = sy(...shown.mid);
+  const spots = (ob) => {
+    if (ob.type === 'circle') { const g = ob.id * 0.9 + 0.7; return [0, 2.1, 4.2].map((e) => [sx(ob.x + ob.r * Math.cos(g + e), ob.y + ob.r * Math.sin(g + e)), sy(ob.x + ob.r * Math.cos(g + e), ob.y + ob.r * Math.sin(g + e))]); }
+    if (ob.type === 'line') return [0.42, 0.7, 1.2, -0.3].map((e) => [sx(ob.x + ob.dx * e, ob.y + ob.dy * e), sy(ob.x + ob.dx * e, ob.y + ob.dy * e) - 14]);
+    const x = sx(ob.x, ob.y), y = sy(ob.x, ob.y), n = Math.hypot(x - mx, y - my), vx = n > 1 ? (x - mx) / n : 0, vy = n > 1 ? (y - my) / n : 1;
+    return [[x + vx * 17, y + vy * 17], [x, y - 17], [x, y + 17], [x - vy * 17, y + vx * 17], [x + vy * 17, y - vx * 17], ...[[1, -1], [1, 1], [-1, -1], [-1, 1]].map(([a, b]) => [x + a * 20, y + b * 15])];
+  };
+  const inside = (ob) => shown.own.has(ob.id) || f.inner && deep || st[ob.id] >= KIN; // 库函数里的临时名字不写，免得和稿子里的混
+  const strong = shown.objects.filter((ob) => st[ob.id] > WAIT && inside(ob));
+  for (const ob of strong) if (ob.type === 'point') put(ob, st[ob.id], spots(ob), true);
+  for (const ob of strong) if (ob.type !== 'point') put(ob, st[ob.id], spots(ob), true);
+  const calmly = $('aux').value === 'auto' && faint(DONE) < 0.34; // 图很复杂时，用完的点不再写名字
+  for (const ob of shown.objects) if (ob.type === 'point' && (st[ob.id] === WAIT || (st[ob.id] === DONE && !calmly)) && shown.own.has(ob.id)) put(ob, st[ob.id], spots(ob), false);
+  return out;
+}
+
+const memo = new Map();                            // 镜头和开关不变时，算过的步不再算
+let sign = '', drawn = null;
+function prepared(i) {
+  const key = [cam.x, cam.y, cam.k, o.x, o.y, u.x, u.y, view.W, view.H, $('aux').value, $('lab').ariaPressed, theme.ink].join();
+  if (key !== sign || drawn !== frames) { memo.clear(); sign = key; drawn = frames; }
+  if (!memo.has(i)) {
+    const st = states(i);
+    if (memo.size > 3) memo.delete(memo.keys().next().value);
+    memo.set(i, { st, names: i < 0 ? new Map() : labels(st, i) });
+  }
+  return memo.get(i);
+}
+const wipe = (...gs) => gs.forEach((g) => { g.globalAlpha = 1; g.clearRect(0, 0, view.W, view.H); });
+let plan = null;                                   // 这一步里在变的东西
+const same = (a, b) => a && b && a.x === b.x && a.y === b.y && a.a === b.a && a.c === b.c;
+function paintAll() { // 不在动：按固定次序全部画好
+  const n = shown.objects.length, { st, names } = sel ? ((st) => ({ st, names: labels(st, at) }))(states(at, sel)) : prepared(at);
+  wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
+  for (const ob of shown.objects) if (st[ob.id] && ob.type !== 'point') drawCurve(CURVE, ob, curveStyle(st[ob.id]));
+  shown.strokes.forEach((s, k) => { if (st[n + k]) drawInk(TOP, s, inkStyle(st[n + k])); });
+  for (const ob of shown.objects) if (st[ob.id] && ob.type === 'point') drawDot(TOP, ob, dotStyle(st[ob.id]));
+  names.forEach((t) => drawText(TOP, t, t.c, t.a));
+  plan = null;
+}
+function paintBack() { // 要动了：画好不变的，挑出在变的
+  const n = shown.objects.length, { st: a, names: ta } = prepared(at - 1), { st: b, names: tb } = prepared(at), f = frames[at], when = new Map();
+  wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
+  f.parts.forEach((x) => { x.made.forEach((id) => when.set(id, x)); if (x.stroke >= 0) when.set(n + x.stroke, x); });
+  plan = { curves: [], inks: [], dots: [], names: [] };
+  const sort = (i, list, thing, style, still) => {
+    if (!a[i] && !b[i]) return;
+    if (a[i] === b[i]) return still(style(b[i]));
+    const x = a[i] ? null : when.get(i); // 新画的有自己的时段，其余只是明暗变化
+    list.push({ thing, x, from: style(a[i]), to: style(b[i]) });
+  };
+  for (const ob of shown.objects) if (ob.type !== 'point') sort(ob.id, plan.curves, ob, curveStyle, (st) => drawCurve(CURVE, ob, st));
+  shown.strokes.forEach((s, k) => sort(n + k, plan.inks, s, inkStyle, (st) => drawInk(TOP, s, st)));
+  for (const ob of shown.objects) if (ob.type === 'point') sort(ob.id, plan.dots, ob, dotStyle, (st) => drawDot(TOP, ob, st));
+  for (const id of new Set([...ta.keys(), ...tb.keys()])) {
+    const s = ta.get(id), t = tb.get(id);
+    if (same(s, t)) drawText(TOP, t, t.c, t.a); else plan.names.push({ s, t, x: a[id] ? null : when.get(id) });
+  }
+}
+function paintLive(ms) {
+  const e = ease(ms / FADE), part = (x) => ease((ms - x.from) / (x.to - x.from));
+  wipe(CURVE_LIVE, TOP_LIVE);
+  const each = (list, g, put) => { for (const { thing, x, from, to } of list) if (x) put(g, thing, to, part(x)); else put(g, thing, between(from, to, e)); };
+  each(plan.curves, CURVE_LIVE, drawCurve); each(plan.inks, TOP_LIVE, drawInk); each(plan.dots, TOP_LIVE, drawDot);
+  for (const { s, t, x } of plan.names) {
+    if (x && t) drawText(TOP_LIVE, t, t.c, t.a * ease((ms - mix(x.from, x.to, 0.6)) / 160));
+    else if (s && t && s.x === t.x && s.y === t.y) drawText(TOP_LIVE, t, blend(s.c, t.c, e), mix(s.a, t.a, e));
+    else { if (s) drawText(TOP_LIVE, s, s.c, s.a * (1 - e)); if (t) drawText(TOP_LIVE, t, t.c, t.a * e); }
+  }
+}
+
+const finished = () => (shown.finished ||= outline(shown));
+function paintFinal() { // 填色里面的线反白，外面的线照常
+  const g = FINAL, q = finished();
+  g.save();
+  g.transform(eye.ax, eye.ay, -eye.ay, eye.ax, eye.x, eye.y);
+  g.fillStyle = g.strokeStyle = rgb(theme.ink); g.lineWidth = 3 / eye.s; g.lineCap = 'butt';
+  g.fill(new Path2D(q.fill), 'evenodd');
+  g.globalCompositeOperation = 'xor';
+  g.stroke(new Path2D(q.open));
+  g.restore();
+}
+function resize() {
+  const d = Math.min(3, devicePixelRatio || 1), W = Math.round(view.W * d), H = Math.round(view.H * d);
+  for (const g of [CURVE, CURVE_LIVE, FINAL, TOP, TOP_LIVE]) {
+    if (g.canvas.width !== W || g.canvas.height !== H) { g.canvas.width = W; g.canvas.height = H; }
+    g.setTransform(d, 0, 0, d, 0, 0);
+    g.font = theme.font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  }
+}
+// 画出“第 at 步、画到 p”这一帧
+function render() {
+  if (!view.W || !view.H) return;
+  if (!frames.length) { if (!view.fresh) { resize(); wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE); view.fresh = true; } return; }
+  const f = frames[at], ms = p * f.dur, still = p >= 1 || ms >= f.draw;
+  const near = f.final && !moved;           // 成图拉近到图案本身，别的步骤要给辅助线留位置
+  if (!moved && view.near !== (near && still)) cam = null;
+  if (!cam) { fitCam(view.W, view.H, near && still); view.near = near && still; view.fresh = false; }
+  if (!view.fresh || still !== view.still) {
+    look(); resize(); overlay(); wipe(FINAL);
+    if (f.final) paintFinal();
+    if (still) paintAll(); else paintBack();
+    view.fresh = true; view.still = still;
+  }
+  if (f.final && !still && near && ms > PULL) { // 先填色，再拉近
+    const from = cam, t = ease((ms - PULL) / (f.draw - PULL));
+    fitCam(view.W, view.H, true);
+    cam = { x: mix(from.x, cam.x, t), y: mix(from.y, cam.y, t), k: from.k * (cam.k / from.k) ** t };
+    look(); wipe(FINAL); paintFinal();
+    cam = from; look();
+  }
+  FINAL.canvas.style.opacity = f.final ? (still ? 1 : ease(ms / PULL)) : 0;
+  if (!still) paintLive(ms);
+  else if (playing && at < frames.length - 1 && !memo.has(at + 1)) prepared(at + 1); // 歇着的时候把下一步算好
+}
+function overlay() { // 垫在底下的参考图
+  if (ref?.k) {
+    $('refimg').style.transform = `translate(${view.W / 2 + (ref.x - cam.x) / cam.k}px,${view.H / 2 + (ref.y - cam.y) / cam.k}px) rotate(${ref.a}rad) scale(${ref.k / cam.k})`;
+    let cut = '';
+    if (Math.abs(Math.sin(2 * ref.a)) > 0.02) { // 照片转正以后纸边是歪的，只露出图案这一块
+      const q = inked().map(onCanvas), xs = q.map((a) => (a.x - cam.x) / cam.k + view.W / 2), ys = q.map((a) => (a.y - cam.y) / cam.k + view.H / 2), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), m = 0.05 * Math.max(x1 - x0, y1 - y0);
+      if (q.length) cut = `inset(${y0 - m}px ${view.W - x1 - m}px ${view.H - y1 - m}px ${x0 - m}px round 6px)`;
+    }
+    $('under').style.clipPath = cut;
+  }
+}
+function draw() { view.fresh = false; raf ||= requestAnimationFrame(tick); } // 同一帧里要求多少次都只画一次
+
+/* 点到了哪一个：先点，再描边，最后线和圆 */
+function pick(e) {
+  const box = fig.getBoundingClientRect(), x = e.x - box.left, y = e.y - box.top, st = states(at, sel), n = shown.objects.length;
+  const nearest = (list, reach) => list.reduce((best, [hit, d]) => (d <= best[1] ? [hit, d] : best), [null, reach])[0];
+  const onCurve = (ob) => (ob.type === 'circle' ? Math.abs(Math.hypot(x - sx(ob.x, ob.y), y - sy(ob.x, ob.y)) - ob.r * eye.s)
+    : Math.abs((x - sx(ob.x, ob.y)) * (ob.dx * eye.ay - ob.dy * eye.ax) - (y - sy(ob.x, ob.y)) * (ob.dx * eye.ax + ob.dy * eye.ay)) / (Math.hypot(ob.dx, ob.dy) * eye.s));
+  const toPoint = (ob) => Math.hypot(x - sx(ob.x, ob.y), y - sy(ob.x, ob.y));
+  const toInk = (s) => {
+    const on = shown.objects[s.on];
+    if (s.shape === 'circle') return onCurve(on);
+    const [A, B] = s.ends.map((i) => shown.objects[i]), tip = Math.min(toPoint(A), toPoint(B));
+    if (s.shape === 'arc') {
+      const [a, w] = sweepOf(s), th = eye.turn - Math.atan2(y - sy(on.x, on.y), x - sx(on.x, on.y));
+      return ((th - a) % TAU + TAU) % TAU <= w ? onCurve(on) : tip;
+    }
+    const ax = sx(A.x, A.y), ay = sy(A.x, A.y), dx = sx(B.x, B.y) - ax, dy = sy(B.x, B.y) - ay, t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy);
+    return t < 0 || t > 1 ? tip : Math.hypot(x - ax - t * dx, y - ay - t * dy);
+  };
+  const seen = shown.objects.filter((ob) => st[ob.id]);
+  return nearest(seen.filter((ob) => ob.type === 'point').map((ob) => [{ id: ob.id }, toPoint(ob)]), 12)
+    || nearest(shown.strokes.flatMap((s, k) => (st[n + k] || frames[at].final ? [[{ k }, toInk(s)]] : [])), 8)
+    || nearest(seen.filter((ob) => ob.type !== 'point').map((ob) => [{ id: ob.id }, onCurve(ob)]), 8);
+}
+let hovering = 0;
+function hover(e) { // 鼠标移到能点的东西上，换成手指
+  const at0 = { x: e.clientX, y: e.clientY };
+  hovering ||= requestAnimationFrame(() => { hovering = 0; fig.style.cursor = frames.length && view.fresh && pick(at0) ? 'pointer' : ''; });
+}
+const recolor = () => { readTheme(); draw(); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
+new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+readTheme();
+
+function show() {
+  const n = frames.length - 1;
+  $('bar').max = Math.max(0, n); $('bar').value = at; $('bar').disabled = n < 0;
+  $('cnt').textContent = n < 0 ? '' : frames[at].final ? '成图' : at ? `第 ${at} / ${lastStep()} 步` : '开始';
+  $('fin').ariaPressed = !!frames[at]?.final; $('fin').disabled = !frames.at(-1)?.final;
+  const line = frames[at]?.line, code = line ? (shown.lines[line - 1] || '').replace(/\/\/.*/, '').trim() : '';
+  $('from').hidden = !code; $('from').textContent = code && `${line}　${code}`; $('from').title = '到稿子里看这一行';
+  $('word').innerHTML = n < 0 ? '正在一步步验算，算完就能看图' : describe(frames[at]);
+  $('prev').disabled = at <= 0; $('next').disabled = at >= n; $('run').disabled = n < 0;
+  $('deep').hidden = !shown?.steps.some((s) => s.inner);
+  draw(); drawCode(); card();
+}
+function go(i, anim = true) {
+  if (!frames.length) return;
+  at = Math.max(0, Math.min(frames.length - 1, i)); sel = null; spent = 0;
+  p = anim && !calm.matches ? 0 : 1;
+  show();
+  if (shown === now) reveal(frames[at].line);
+}
+// 每一帧往前走一点。偶尔有一帧慢了就慢半拍接着画，不跳过去
+function tick(t) {
+  raf = 0;
+  const f = frames[at];
+  if (f && (p < 1 || playing)) {
+    spent += last ? Math.min(t - last, 34) * speed : 0; last = t;
+    if (p < 1) p = Math.min(1, spent / f.dur);
+    if (spent >= f.dur) {
+      if (playing && at < frames.length - 1) return go(at + 1); // 这一帧只换文字，下一帧再画图，两件事不挤在一起
+      stop();
+    }
+  } else last = 0;
+  render();
+  if (p < 1 || playing) raf ||= requestAnimationFrame(tick); else last = 0;
+}
+const ICON = { play: 'M3 1.5v13L14 8z', pause: 'M3 2h4v12H3zM9 2h4v12H9z' };
+function stop() { playing = false; $('run').ariaLabel = '播放'; $('run').querySelector('path').setAttribute('d', ICON.play); } // 正在画的这一笔会画完
+function play() {
+  if (playing) return stop();
+  if (!frames.length) return;
+  playing = true; $('run').ariaLabel = '暂停'; $('run').querySelector('path').setAttribute('d', ICON.pause);
+  go(at === frames.length - 1 ? 0 : at + 1);
+}
+
+/* ── 点选图形，追到源码 ── */
+function card() {
+  const el = $('card');
+  el.hidden = !sel;
+  if (!sel) return;
+  const line = lineOf(sel), code = (shown.lines[line - 1] || '').replace(/\/\/.*/, '').trim(), chip = (i) => `<button data-id="${i}">${esc(nm(i))}</button>`;
+  let title, why, kin;
+  if (sel.k !== undefined) {
+    const s = shown.strokes[sel.k], on = shown.objects[s.on];
+    title = s.shape === 'segment' ? `线段 ${s.ends.map(nm).join('')}` : s.shape === 'arc' ? `弧，从 ${nm(s.ends[0])} 到 ${nm(s.ends[1])}` : `圆 ${on.name}`;
+    why = on.type === 'circle' ? `在圆 ${on.name} 上，圆心是 ${nm(on.from[0])}` : `在直线 ${on.name} 上`;
+    if (s.of !== undefined) why = `从这一笔${COPY[s.inner.fn]}过来的（第 ${s.line} 行的 ${s.inner.fn}），${why}`;
+    kin = [s.on, ...(on.type === 'circle' ? [on.from[0]] : []), ...s.ends];
+  } else {
+    const ob = shown.objects[sel.id];
+    title = `${{ point: '点', line: '直线', circle: '圆' }[ob.type]} ${ob.name}`;
+    kin = ob.from; why = kin.length ? `由 ${kin.map(nm).join('、')} 作出` : '白纸上自带的点';
+  }
+  el.innerHTML = `<button class="x" aria-label="关闭">×</button><h2>${esc(title)}</h2>${line ? `<button class="src" data-go="${line}">第 ${line} 行　${esc(code)}</button>` : ''}<p>${esc(why)}</p><div class="kin">${[...new Set(kin)].map(chip).join('')}${shown.strokes[sel.k]?.of !== undefined ? `<button data-k="${root(sel.k)}">原来那一笔</button>` : ''}</div>`;
+}
+const root = (k) => { while (shown.strokes[k].of !== undefined) k = shown.strokes[k].of; return k; };
+function select(s) { stop(); sel = s; p = 1; draw(); drawCode(); card(); if (s && shown === now) reveal(lineOf(s)); }
+$('card').onclick = (e) => { const b = e.target.closest('button'); if (b?.dataset.go) { turnTo('code'); if (shown === now) reveal(+b.dataset.go); } else if (b) select(b.dataset.id ? { id: +b.dataset.id } : b.dataset.k ? { k: +b.dataset.k } : null); };
+
+/* ── 移动、缩放 ── */
+const touch = new Map();
+let grab = null, gone = 0;
+const toCanvas = (e) => { const r = fig.getBoundingClientRect(); return { x: cam.x + (e.clientX - r.left - r.width / 2) * cam.k, y: cam.y + (e.clientY - r.top - r.height / 2) * cam.k }; };
+function zoom(p, by) { cam = { x: p.x + (cam.x - p.x) * by, y: p.y + (cam.y - p.y) * by, k: cam.k * by }; moved = true; }
+fig.onpointerdown = (e) => { fig.setPointerCapture(e.pointerId); touch.set(e.pointerId, e); gone = touch.size > 1 ? 99 : 0; grab = { x: e.clientX, y: e.clientY }; };
+fig.onpointermove = (e) => {
+  const was = touch.get(e.pointerId);
+  if (!was) { if (e.pointerType === 'mouse') hover(e); return; }
+  const dx = e.clientX - was.clientX, dy = e.clientY - was.clientY;
+  gone += Math.hypot(dx, dy);
+  if (touch.size === 2) {
+    const other = [...touch.entries()].find(([i]) => i !== e.pointerId)[1], d0 = Math.hypot(was.clientX - other.clientX, was.clientY - other.clientY), d1 = Math.hypot(e.clientX - other.clientX, e.clientY - other.clientY);
+    if (d1 > 10) zoom(toCanvas({ clientX: (e.clientX + other.clientX) / 2, clientY: (e.clientY + other.clientY) / 2 }), d0 / d1);
+    cam.x -= (dx / 2) * cam.k; cam.y -= (dy / 2) * cam.k;
+  } else if (gone > 4) { cam.x -= dx * cam.k; cam.y -= dy * cam.k; moved = true; }
+  touch.set(e.pointerId, e);
+  if (gone > 4) draw();
+};
+fig.onpointerup = fig.onpointercancel = (e) => {
+  touch.delete(e.pointerId);
+  if (gone <= 4 && e.type === 'pointerup' && grab && frames.length) select(pick(grab));
+  if (!touch.size) grab = null;
+};
+fig.addEventListener('wheel', (e) => { e.preventDefault(); zoom(toCanvas(e), Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0016))); draw(); }, { passive: false });
+$('fit').onclick = () => { moved = false; cam = null; draw(); };
+
+/* ── 参考图：作图不动，由参考图移动、转动、缩放来配合它，全部自动 ──
+ * 参考图上的位置以像素为单位。放到画布上时先放大 ref.k 倍，再转 ref.a，最后移到 (ref.x, ref.y) */
+const onCanvas = (p) => { const c = Math.cos(ref.a) * ref.k, s = Math.sin(ref.a) * ref.k; return { x: ref.x + p.x * c - p.y * s, y: ref.y + p.x * s + p.y * c }; };
+const onRef = (p) => { const c = Math.cos(ref.a) / ref.k, s = Math.sin(ref.a) / ref.k, x = p.x - ref.x, y = p.y - ref.y; return { x: x * c + y * s, y: y * c - x * s }; };
+function place() { // 比对之前先正着放，对准中间
+  const b = bounds(false), m = C((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
+  ref.a = 0; ref.k = (Math.max(Math.max(b.x1 - b.x0, 0.5) / ref.w, Math.max(b.y1 - b.y0, 0.5) / ref.h) * u.x) / 0.7;
+  ref.x = m.x - (ref.w / 2) * ref.k; ref.y = m.y - (ref.h / 2) * ref.k;
+}
+function setRef(url) {
+  const img = new Image();
+  img.onload = () => {
+    const [w, h] = [img.naturalWidth || 1000, img.naturalHeight || 1000], long = Math.max(w, h), s = Math.max(600, Math.min(1000, long)) / long;
+    if (ref?.url.startsWith('blob:')) URL.revokeObjectURL(ref.url);
+    ref = { url, img, w: Math.round(w * s), h: Math.round(h * s) };
+    $('refimg').src = url; $('refimg').width = ref.w; $('refimg').height = ref.h;
+    if (shown) place();
+    turnTo('paper'); refRow(); edge();
+  };
+  img.onerror = () => { $('note').textContent = '这个文件打不开，换一张 PNG 或 JPG 试试'; $('note').hidden = false; };
+  img.src = url;
+}
+function refRow() {
+  $('ref').hidden = $('refimg').hidden = !ref; $('refimg').style.opacity = $('op').value / 100;
+  $('pickt').textContent = ref ? '换参考图' : '参考图'; $('pick').ariaLabel = $('pickt').textContent;
+  $('rate').textContent = $('tip').textContent = $('rate').className = '';
+  moved = false; cam = null; draw();
+}
+/* 边缘相似度：算法和容差见 score.js。都在另一个线程里算，不耽误画面 */
+let judge = null, asked = 0;
+const jobs = new Map(), JUDGE = `
+let ref;
+onmessage = ({ data: d }) => postMessage({ id: d.id, r: judge(d) });
+function judge(d) {
+  if (d.px) { ref = Score.reference(d.px, d.w, d.h); return { w: d.w, h: d.h, at: ref.at }; }
+  return { best: Score.fit(ref, d.pts, d.lean, d.keep), here: Score.rate(ref, d.pts) };
+}`;
+function ask(d, done) {
+  d.id = ++asked; jobs.set(d.id, done);
+  const got = ({ id, r }) => { const f = jobs.get(id); jobs.delete(id); f?.(r); };
+  if (judge === null) try {
+    judge = new Worker(URL.createObjectURL(new Blob([$('score').textContent, JUDGE], { type: 'text/javascript' })));
+    judge.onmessage = (e) => got(e.data);
+    judge.onerror = (e) => { e.preventDefault(); judge = false; working = false; jobs.clear(); if (ref) edge(); };
+  } catch { judge = false; }
+  if (judge) judge.postMessage(d); else { ask.here ||= new Function('Score', `const self = {}; let onmessage; ${JUDGE}; return judge;`)(Score); setTimeout(() => got({ id: d.id, r: ask.here(d) }), 30); }
+}
+function edge() { // 换了参考图就找一次边缘，找到了再比对
+  const mine = ref, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+  c.width = mine.w; c.height = mine.h; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  try { g.drawImage(mine.img, 0, 0, c.width, c.height); ask({ px: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }, (r) => { if (ref === mine) { mine.edge = r; match(true); } }); } catch { mine.edge = null; }
+  match(true);
+}
+function inked() { // 参考图上的边缘，取一千来个点，看它占多大地方
+  const e = ref.edge;
+  if (!e) return [];
+  const n = Math.min(1000, e.at.length);
+  return ref.some ||= Array.from({ length: n }, (_, i) => { const at = e.at[Math.floor((i * e.at.length) / n)]; return { x: (at % ref.w) + 0.5, y: Math.floor(at / ref.w) + 0.5 }; });
+}
+function trace() { // 沿描边一点挨一点地取，换成参考图上的像素位置
+  const out = [], gap = (0.8 * ref.k) / u.x, put = (x, y) => { const c = onRef(C(x, y)); out.push(c.x - 0.5, c.y - 0.5); };
+  for (const s of shown.strokes) {
+    const on = shown.objects[s.on];
+    if (s.shape === 'segment') {
+      const [A, B] = s.ends.map((i) => shown.objects[i]), n = Math.ceil(Math.hypot(B.x - A.x, B.y - A.y) / gap);
+      for (let i = 0; i <= n; i++) put(mix(A.x, B.x, i / n), mix(A.y, B.y, i / n));
+    } else {
+      const [a, w] = s.shape === 'circle' ? [0, TAU] : sweepOf(s), n = Math.ceil((w * on.r) / gap);
+      for (let i = 0; i <= n; i++) put(on.x + on.r * Math.cos(a + (w * i) / n), on.y + on.r * Math.sin(a + (w * i) / n));
+    }
+  }
+  return out;
+}
+let later = 0, asking = 0, working = false;
+function match(fresh) { // 稿子或参考图变了，就重新对好位置、打分。fresh：换了图，原来的位置不算数
+  clearTimeout(later); asking++;
+  if (!ref) return;
+  if (fresh) ref.fresh = true;
+  const el = $('rate'), e = ref.edge, turn = asking;
+  if (!now) { el.classList.add('old'); return; }
+  const why = e === null ? '这张图读不出来，算不了相似度' : !e ? '正在找参考图的边缘…' : !e.at.length ? '参考图上找不到边缘' : now.status !== 'pass' || shown !== now ? '稿子通过后再算相似度' : !shown.strokes.length ? '没有描边，没有轮廓可比' : '';
+  if (why) { el.textContent = why; el.className = $('tip').textContent = ''; draw(); return; }
+  if (el.querySelector('b')) el.classList.add('old'); else el.textContent = '正在比对…';
+  later = setTimeout(() => {
+    if (working) return; // 上一次还没算完，算完会再来
+    working = true;
+    const first = ref.fresh;
+    ask({ pts: trace(), lean: -ref.a, keep: !first }, ({ best, here }) => {
+      working = false;
+      if (turn !== asking) return match();
+      const move = ref.fresh || best.score * best.hit > here.score * here.hit + 0.005, r = move ? best : here; // 差不多就不动，免得跳来跳去
+      if (move) { // 描边该往哪里挪，参考图就反着挪
+        const c = { x: r.cx + 0.5, y: r.cy + 0.5 }, to = onCanvas(c);
+        ref.k /= r.zoom; ref.a -= r.turn; ref.x = ref.y = 0;
+        const from = onCanvas({ x: c.x + r.x, y: c.y + r.y });
+        ref.x = to.x - from.x; ref.y = to.y - from.y; ref.fresh = false;
+      }
+      const p = (v) => `${(Math.floor(v * 1000) / 10).toFixed(1)}%`; // 只舍不入，显示 95.0% 就一定到了 95%
+      el.innerHTML = `<b>${p(r.score)}</b>边缘相似`; el.className = r.score >= 0.95 ? 'good' : '';
+      el.title = `参考图按 ${ref.w} × ${ref.h} 像素比对，相差 ${r.tol.toFixed(1)} 像素以内算对上（图案对角线的 0.75%）`;
+      $('tip').textContent = r.hit < 0.5 && r.cover < 0.5 ? '还对不上，接着改稿子，会自动重新比' : `描边 ${p(r.hit)} 落在原图边缘上，原图边缘 ${p(r.cover)} 被画到${first && r.hit > 0.9 && r.cover < 0.9 ? '。没画到的要是文字、边框，裁掉更准' : ''}`;
+      if (!moved) cam = null;
+      draw();
+    });
+  }, 120);
+}
+const take = (f) => f?.type.startsWith('image/') && setRef(URL.createObjectURL(f));
+$('pick').onclick = () => $('file').click();
+$('file').onchange = (e) => { take(e.target.files[0]); e.target.value = ''; };
+$('drop').onclick = () => { ref = null; $('under').style.clipPath = ''; match(); refRow(); };
+$('op').oninput = () => { $('refimg').style.opacity = $('op').value / 100; };
+$('paper').ondragover = (e) => { e.preventDefault(); $('paper').classList.add('drop'); };
+$('paper').ondragleave = () => $('paper').classList.remove('drop');
+$('paper').ondrop = (e) => { e.preventDefault(); $('paper').classList.remove('drop'); take(e.dataTransfer.files[0]); };
+addEventListener('paste', (e) => { const f = [...(e.clipboardData?.files || [])][0]; if (f) { e.preventDefault(); take(f); } });
+$('demo').onclick = () => { $('shelf').close(); // 一张六瓣花，用来试参考图
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1000; c.height = 800;
+  g.fillStyle = '#e9b949'; g.fillRect(0, 0, 1000, 800); g.translate(530, 410); g.fillStyle = '#7a1f2b'; g.strokeStyle = '#7a1f2b'; g.lineWidth = 9;
+  g.beginPath(); g.arc(0, 0, 300, 0, 7); g.stroke();
+  for (let i = 0; i < 6; i++) { g.save(); g.rotate((i * Math.PI) / 3); g.beginPath(); g.arc(150, 259.8, 300, (-2 * Math.PI) / 3, -Math.PI / 3); g.arc(150, -259.8, 300, Math.PI / 3, (2 * Math.PI) / 3); g.fill(); g.restore(); }
+  if (doc.id !== 'flower') open('flower');
+  setRef(c.toDataURL());
+};
+
+/* ── 导出：和画面用同一份验算结果 ── */
+let kind = 'fill', urls = [], turn = 0;
+function sheet(kind) {
+  const q = finished(), none = !shown.strokes.length, b = bounds(true), all = [b.x0, -b.y1, b.x1 - b.x0, b.y1 - b.y0], [x, y, w, h] = kind === 'aux' || none ? all : q.box;
+  const m = Math.max(w, h), pad = m * 0.07, t = m * 0.006, c = (k) => rgb(PRINT[k]), far = 4 * m, f = (v) => +v.toFixed(5);
+  const thin = kind !== 'aux' && !none ? '' : shown.objects.filter((ob) => shown.own.has(ob.id) && ob.type !== 'point').map((ob) => {
+    if (ob.type === 'circle') return `<circle cx="${f(ob.x)}" cy="${f(-ob.y)}" r="${f(ob.r)}"/>`;
+    const n = Math.hypot(ob.dx, ob.dy), dx = (ob.dx / n) * far, dy = (ob.dy / n) * far, k = ((x + w / 2 - ob.x) * ob.dx + (-y - h / 2 - ob.y) * ob.dy) / n / n, X = ob.x + k * ob.dx, Y = ob.y + k * ob.dy; // 从离画面中心最近的地方往两头画
+    return `<path d="M${f(X - dx)} ${f(dy - Y)}L${f(X + dx)} ${f(-dy - Y)}"/>`;
+  }).join('');
+  const body = none ? '' : kind === 'fill' ? outline.svg(q, 'k', t) : `<path d="${q.fill}${q.open}" fill="none" stroke="currentColor" stroke-width="${f(t)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const W = w + 2 * pad, H = h + 2 * pad, k = 2048 / Math.max(W, H);
+  return { W: Math.round(W * k), H: Math.round(H * k), text: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(x - pad)} ${f(y - pad)} ${f(W)} ${f(H)}" width="${Math.round(W * k)}" height="${Math.round(H * k)}" color="${c('ink')}"><rect x="${f(x - pad)}" y="${f(y - pad)}" width="${f(W)}" height="${f(H)}" fill="#fff"/>${thin && `<g fill="none" stroke="${c('pencil')}" stroke-width="${f(t / 3)}">${thin}</g>`}${body}</svg>` };
+}
+const PRINT = { ink: [24, 61, 54], pencil: [75, 140, 166] }; // 导出总是白纸深墨，不跟深色模式走
+async function preview() {
+  for (const b of $('kinds').children) { b.ariaPressed = b.dataset.kind === kind; b.disabled = !shown.strokes.length && b.dataset.kind !== 'aux'; }
+  const { W, H, text } = sheet(kind), name = `${doc.title}${{ fill: '', line: '-线稿', aux: '-辅助线' }[kind]}`, mine = ++turn, made = [], keep = (blob) => { const u = URL.createObjectURL(blob); made.push(u); return u; }, drop = (list) => list.forEach((x) => URL.revokeObjectURL(x));
+  $('told').textContent = '正在生成…';
+  const files = { svg: new Blob([text], { type: 'image/svg+xml' }) }, svg = keep(files.svg), img = new Image(W, H), c = document.createElement('canvas');
+  img.src = svg; await img.decode();
+  c.width = W; c.height = H; c.getContext('2d').drawImage(img, 0, 0, W, H);
+  files.png = await new Promise((ok) => c.toBlob(ok, 'image/png'));
+  const png = keep(files.png);
+  if (mine !== turn) return drop(made); // 期间又换了样子
+  $('shot').src = png; $('png').href = png; $('png').download = `${name}.png`; $('svg').href = svg; $('svg').download = `${name}.svg`;
+  $('told').textContent = `${W} × ${H} 像素。按钮没反应时，长按或右键上面的图保存`;
+  drop(urls); urls = made; ready = files; // 新的好了才作废旧的
+}
+// 放在 claude.ai 上时，普通的下载会被拦住，要经过它的接口；自己电脑上打开就是普通下载
+let ready = {}, saver = null;
+window.claude?.use?.('downloads')?.then((d) => { saver = d; }, () => {});
+for (const k of ['png', 'svg']) $(k).onclick = (e) => {
+  if (!saver || !ready[k]) return;
+  e.preventDefault();
+  saver.save({ filename: $(k).download, data: ready[k] }).then(() => { $('told').textContent = '已保存'; }, (x) => { $('told').textContent = x?.code === 'declined' ? '没有保存' : '没能保存，长按或右键上面的图保存'; });
+};
+const refresh = () => preview().catch(() => { $('told').textContent = '这张图没能生成出来，换一种样子试试'; });
+$('save').onclick = () => { stop(); kind = shown.strokes.length ? kind : 'aux'; $('out').showModal(); refresh(); };
+$('kinds').onclick = (e) => { if (e.target.dataset.kind) { kind = e.target.dataset.kind; refresh(); } };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(src.value); $('told').textContent = '稿子已复制'; } catch { $('told').textContent = '没能复制，回到稿子里全选再复制'; } };
+
+/* ── 编辑 ── */
+function insert(text, a, b) { // 走 insertText，撤销才有效
+  src.focus();
+  if (!document.execCommand?.('insertText', false, text)) { src.setRangeText(text, src.selectionStart, src.selectionEnd, 'end'); src.dispatchEvent(new Event('input')); }
+  if (a !== undefined) src.setSelectionRange(a, b);
+}
+function names() {
+  const used = new Set(src.value.replace(/\/\/.*/g, '').match(/[A-Za-z]\w*/g) || []), fresh = (letters) => {
+    for (let n = 0; ; n++) for (const c of letters) { const x = n ? c + n : c; if (!used.has(x) && !KEYS.has(x)) { used.add(x); return x; } }
+  };
+  // 参数先用最近作出来的线和点，点一下多半就能成立；已经写过的圆、直线换一个
+  const known = now || shown, have = Object.keys(known?.names || {}), xs = have.filter((n) => /^[a-z]/.test(n)), ps = have.filter((n) => /^[A-Z]/.test(n)), flat = src.value.replace(/\s/g, '');
+  const pairs = [[ps.at(-2), ps.at(-1)], [ps.at(-1), 'P'], [ps.at(-1), 'Q']], unused = (fn, list) => list.find(([a, b]) => a && b && a !== b && !flat.includes(`${fn}(${a},${b})`)) || list[0];
+  return {
+    c: () => fresh('abcdefghijklmnrstuvwxyz'), P: () => fresh('ABCDEFGHIJKLMNRSTUVWXYZ'), x: xs.at(-2) || 'a', y: xs.at(-1) || 'b', A: ps.at(-2) || 'P', B: ps.at(-1) || 'Q',
+    axis: have.filter((n) => known.objects[known.names[n]]?.type === 'line').at(-1) || 'l',
+    circle: unused('circle', [['P', 'Q'], ['Q', 'P'], ...pairs]).join(', '), line: unused('line', [['P', 'Q'], ...pairs]).join(', '),
+  };
+}
+const ADD = {
+  圆: (n) => `${n.c()} = circle(${n.circle})`, 直线: (n) => `${n.c()} = line(${n.line})`, 交点: (n) => `${n.P()}, ${n.P()} = meet(${n.x}, ${n.y})`,
+  描弧: (n) => `stroke arc(${n.y}, ${n.A}, ${n.B})`, 描线段: (n) => `stroke segment(${n.y}, ${n.A}, ${n.B})`, 对称: (n) => `mirror(${n.axis}) {\n  \n}`, 旋转: (n) => `rotate(P, ${n.A === 'P' ? 'Q' : n.A}, ${n.B}) {\n  \n}`, 中点: (n) => `${n.P()} = midpoint(P, Q)`, 中垂线: (n) => `${n.c()} = bisector(P, Q)`,
+  三等分: (n) => `${n.P()}, ${n.P()} = divide(P, Q, 3)`, 镜像: (n) => `${n.P()} = reflect(P, Q, ${n.B})`, 验算: () => 'assert dist(P, Q) == 1',
+};
+$('keys').innerHTML = ['(', ')', ',', '=', '_', 'dist('].map((s) => `<button class="sym" data-sym="${s}">${s}</button>`).join('') + Object.keys(ADD).map((k) => `<button data-add="${k}">${k}</button>`).join('');
+$('keys').onpointerdown = (e) => { if (document.activeElement === src) e.preventDefault(); }; // 点按钮时不收起键盘
+$('keys').onclick = (e) => {
+  const { sym, add } = e.target.dataset;
+  if (sym) return insert(sym);
+  if (!add) return;
+  const v = src.value, p = src.selectionEnd, stopAt = v.indexOf('\n', p) < 0 ? v.length : v.indexOf('\n', p), start = v.lastIndexOf('\n', p - 1) + 1, empty = !v.slice(start, stopAt).trim();
+  const line = v.slice(start, stopAt), pad = empty ? line : line.match(/^\s*/)[0] + (/\{\s*$/.test(line.replace(/\/\/.*/, '')) ? '  ' : ''); // 在块里加一步时跟着缩进
+  const text = (empty ? '' : `\n${pad}`) + ADD[add](names()).replace(/\n/g, `\n${pad}`), from = stopAt, open = from + text.indexOf('(') + 1;
+  src.setSelectionRange(from, stopAt);
+  insert(text, open, from + text.lastIndexOf(')'));
+};
+let wait = 0;
+src.oninput = () => { store.set(`kanon.${doc.id}`, src.value === doc.text ? null : src.value); $('reset').hidden = src.value === doc.text; stop(); waiting(); syncRows(); drawCode(); syncScroll(); clearTimeout(wait); wait = setTimeout(check, 120); };
+src.onscroll = syncScroll;
+const jump = (e) => { const b = e.target.closest('[data-line]'); if (!b) return; const i = shown === now ? frames.findLastIndex((f) => f.line === +b.dataset.line) : -1; stop(); if (i > 0) go(i); reveal(+b.dataset.line); return i > 0; };
+$('msg').onclick = jump;
+$('gut').onclick = (e) => { if (jump(e)) turnTo('paper'); }; // 点行号，看这一行画了什么
+$('from').onclick = () => { turnTo('code'); if (shown === now) reveal(frames[at]?.line); };
+$('note').onclick = () => { turnTo('code'); if (now?.problems[0]) reveal(now.problems[0].line); };
+
+function shelf() {
+  $('shelfs').innerHTML = [...new Set(DOCS.map((d) => d.group))].map((g) => `<h2>${esc(g)}</h2><div class="shelf">${DOCS.filter((d) => d.group === g).map((d) =>
+    `<button data-doc="${d.id}" aria-current="${d === doc}"><span class="pic">${d.pic}</span><span>${esc(d.title)}</span>${store.get(`kanon.${d.id}`) ? '<span class="mine">改过</span>' : ''}</button>`).join('')}</div>`).join('');
+  $('shelf').showModal();
+  $('shelfs').querySelector('[aria-current=true]')?.focus();
+}
+$('docs').onclick = shelf;
+$('shelfs').onclick = (e) => { const b = e.target.closest('[data-doc]'); if (b) { $('shelf').close(); open(b.dataset.doc); } };
+for (const d of document.querySelectorAll('dialog')) {
+  d.querySelector('[data-close]').onclick = () => d.close();
+  if (!('closedBy' in HTMLDialogElement.prototype)) d.addEventListener('click', (e) => { // Safari 还不认 closedby
+    const b = d.getBoundingClientRect();
+    if (e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)) d.close();
+  });
+}
+$('reset').onclick = () => { store.set(`kanon.${doc.id}`, null); open(doc.id, doc.text); };
+$('prev').onclick = () => { stop(); go(at - 1); }; $('next').onclick = () => { stop(); go(at + 1); }; $('run').onclick = play;
+$('bar').oninput = (e) => { stop(); go(+e.target.value, false); };
+$('deep').onclick = () => { if (!frames.length) return; stop(); deep = !deep; $('deep').ariaPressed = deep; const l = frames[at].line, end = at === frames.length - 1; frames = build(shown); at = end ? frames.length - 1 : Math.max(0, frames.findIndex((f) => f.line === l)); p = 1; sel = null; show(); };
+$('lab').onclick = () => { $('lab').ariaPressed = $('lab').ariaPressed !== 'true'; draw(); };
+$('aux').value = 'auto'; $('aux').onchange = draw;
+$('speed').value = 1; $('speed').onchange = () => { speed = +$('speed').value; };
+$('fin').onclick = () => { stop(); go(frames[at].final ? lastStep() : frames.length - 1); };
+addEventListener('keydown', (e) => {
+  if (e.target.matches('textarea,select,input') || e.metaKey || e.ctrlKey || document.querySelector('dialog[open]')) return;
+  if (e.key === 'ArrowLeft') { stop(); go(at - 1); } else if (e.key === 'ArrowRight') { stop(); go(at + 1); } else if (e.key === 'Escape') select(null);
+});
+
+/* 手机弹出键盘时，只留图和稿子 */
+const vv = window.visualViewport;
+function room() {
+  const coarse = matchMedia('(pointer:coarse)').matches;
+  if (vv && coarse) app.style.setProperty('--vh', `${vv.height}px`);
+  app.classList.toggle('typing', coarse && document.activeElement === src);
+}
+vv?.addEventListener('resize', room); src.addEventListener('focus', room); src.addEventListener('blur', room);
+const ro = new ResizeObserver(() => {
+  view.W = fig.clientWidth; view.H = fig.clientHeight;
+  if (!moved) cam = null;
+  view.fresh = false; render(); // 尺寸变了当场重画，不等下一帧，免得闪一下拉伸的旧图
+});
+ro.observe(fig);
+const paneRo = new ResizeObserver(() => { pane.height = src.clientHeight; pane.line = parseFloat(getComputedStyle(src).lineHeight); });
+paneRo.observe(src);
+
+const start = (d) => open(d.id || store.get('kanon.doc') || 'flower', d.text, d.at);
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ id: doc.id, text: src.value, at: goal ?? at }));
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
