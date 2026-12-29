@@ -53,7 +53,7 @@ function keepUntilInked(r, list) {
     if (f.strokes.length && !f.copy) {
       if (!inking) { keep = new Set(); inking = true; }
       for (const s of f.strokes.map((k) => r.strokes[k])) {
-        for (const id of [s.on, ...s.ends.flatMap((end) => r.objects[end].from)]) if (r.objects[id].type !== 'point') keep.add(id);
+        for (const id of [s.on, ...s.ends.flatMap((end) => r.objects[end].from)]) if (r.own.has(id) && r.objects[id].type !== 'point') keep.add(id);
       }
     } else if (f.made.size && !f.copy) inking = false;
     f.keep = keep;
