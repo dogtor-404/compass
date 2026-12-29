@@ -1,137 +1,97 @@
-// 苹果标志：身子是一串彼此相切的圆弧，缺口是一个圆，叶子是两个一样大的圆相交
+// 苹果标志：以标志中心到缺口圆心为单位，圆心取在二十等分的格点上，身子的弧一段接一段相切，叶子是一个正方形里的两条四分之一圆弧
 // 参考 apple.com 顶栏上的矢量图。作法是照图形反推的，不是官方画法
-// 单位：P 在左右对称轴上、和缺口圆心一样高；PQ 是苹果身子的半宽，所以最左边正好是 Q 的对面 W。
-// 下面的分数都是在原图上量出来取的近似。
 
-// 横线，和过 P 的对称轴（方向朝下）
+// ── 定单位：P 是身子最宽处的中心，Q 是右边缺口的圆心；把 PQ 分成 20 份，全图按份数取（份数是量图取的近似） ──
 base = line(P, Q)
-axis = perp_at(P, Q, P)
-unit = circle(P, Q)
-W, _ = meet(base, unit)        // W(-1, 0)，身子最左的点
+_, U2, _, _, U5, _, U7, U8, U9, U10, _, _, U13, U14, _, U16, _, _, _ = divide(P, Q, 20)   // Uk(k/20, 0)
+axis = perp_at(P, Q, P)          // 身子的对称轴，方向朝下
 
-// 把 PQ 分成 20 份、8 份、12 份，全图的长度都从这些分点上取
-_, _, _, E4, E5, _, _, _, E9, E10, _, E12, _, _, E15, E16, _, _, _ = divide(P, Q, 20)
-G1, _, G3, _, _, _, _ = divide(P, Q, 8)
-T1, _, _, _, T5, _, _, _, _, _, _ = divide(P, Q, 12)
+// ── 同样的格子翻到左边：以 P 为圆心画圆，在横轴另一侧得到对称点 ──
+c5 = circle(P, U5)
+W5, _ = meet(base, c5)           // W5(-0.25, 0)
+c7 = circle(P, U7)
+W7, _ = meet(base, c7)           // W7(-0.35, 0)
+c8 = circle(P, U8)
+W8, _ = meet(base, c8)           // W8(-0.4, 0)
 
-// ── 第一步：左右两边的大弧，最左边正好过 W ──
-// 左边这半个身子用的大圆，圆心反而在右边 9/20 处
-bigl = circle(E9, W)
-// 右边的大圆是它的镜像
-c9 = circle(P, E9)
-B2, _ = meet(base, c9)         // B2(-0.45, 0)
-bigr = circle(B2, Q)
+// ── 两个圆肩的圆心：左右 7 份、高 2 份，半径都是 10 份，也就是半个单位 ──
+vl = perp_at(P, Q, W7)           // x = -0.35 的竖线
+vr = perp_at(P, Q, U7)           // x = 0.35 的竖线
+h1 = circle(W7, dist(P, U2))
+T, _ = meet(vl, h1)              // T(-0.35, 0.1)
+h2 = circle(U7, dist(P, U2))
+S, _ = meet(vr, h2)              // S(0.35, 0.1)
+shl = circle(T, dist(P, U10))    // 左肩
+shr = circle(S, dist(P, U10))    // 右肩
 
-// ── 第二步：左腰上方弯得更紧，换一个在 W 处和大圆相切的小一些的圆 ──
-// 两个圆都过 W，圆心都在横线上，所以在 W 相切
-c4 = circle(P, E4)
-M, _ = meet(base, c4)          // M(-0.2, 0)
-mid = circle(M, W)
-assert tangent(mid, bigl)
+// ── 头顶的凹口：圆心在对称轴上 16 份高处，和两个圆肩外切，切点在圆心连线上 ──
+c16 = circle(P, U16)
+N, _ = meet(axis, c16)           // N(0, 0.8)
+tn = line(T, N)
+_, A = meet(tn, shl)             // 左切点
+Ar = reflect(P, N, A)            // 右切点
+top = circle(N, A)
+assert tangent(shl, top)
+assert tangent(shr, top)
+stroke arc(top, A, Ar)
 
-// ── 第三步：左右两个肩膀 ──
-// 左肩圆心取 (-5/12, 1/8)。半径不另外量：让它和刚才的圆内切
-c5 = circle(P, T5)
-X5, _ = meet(base, c5)         // X5(-0.417, 0)
-vs = perp_at(P, Q, X5)
-gs = circle(X5, dist(P, G1))
-S, _ = meet(vs, gs)            // S(-0.417, 0.125)
-ls = line(M, S)
-_, TS = meet(ls, mid)          // 切点在两个圆心的连线上
-sh = circle(S, TS)
-assert tangent(sh, mid)
-stroke arc(mid, TS, W)         // 描左腰
+// ── 右边的缺口：一个以 Q 为圆心、半径 9 份的圆咬进右肩（9 份是量图取的近似） ──
+bite = circle(Q, dist(P, U9))
+_, B1 = meet(bite, shr)          // 缺口上角
+stroke arc(shr, B1, Ar)          // 右肩描到缺口为止
 
-// 右肩和左肩对称
-v2 = perp_at(P, Q, T5)
-g2 = circle(T5, dist(P, G1))
-S2, _ = meet(v2, g2)           // S2(0.417, 0.125)
-sh2 = circle(S2, dist(S, TS))
+// ── 左腰上段：圆心在左边 5 份处，和左肩内切，所以切点在圆心连线的延长线上 ──
+et = line(W5, T)
+_, G = meet(et, shl)             // 肩和腰的切点
+stroke arc(shl, A, G)
+waist = circle(W5, G)
+assert tangent(shl, waist)
+W, _ = meet(base, waist)         // 身子最左点
+stroke arc(waist, G, W)
 
-// ── 第四步：右肩往中间，接一段很平的弧 ──
-// 圆心取 (1/2, -3/4)，和右肩内切
-v10 = perp_at(P, Q, E10)
-g10 = circle(E10, dist(P, E15))
-_, F = meet(v10, g10)          // F(0.5, -0.75)
-lf = line(F, S2)
-_, TF = meet(lf, sh2)          // 切点
-flat = circle(F, TF)
-assert tangent(flat, sh2)
+// ── 左腰下段：圆心换到右边 8 份处，仍在横轴上，所以和上段正好在最左点相切 ──
+low = circle(U8, W)
+assert tangent(waist, low)
 
-// ── 第五步：顶上的凹窝，一个半径 1/4 的小圆，同时和左肩、右边平弧外切 ──
-// 外切时圆心距等于半径相加：把两个大圆的半径各加长 1/4，交点就是凹窝的圆心
-ext1 = circle(TF, dist(P, E5))
-_, U1 = meet(lf, ext1)
-far1 = circle(F, U1)
-ext2 = circle(TS, dist(P, E5))
-_, U2 = meet(ls, ext2)
-far2 = circle(S, U2)
-_, D = meet(far1, far2)        // D 在上面
-dent = circle(D, dist(P, E5))
-ld = line(S, D)
-_, TL = meet(ld, sh)           // 左肩和凹窝的切点
-le = line(F, D)
-_, TR = meet(le, flat)         // 平弧和凹窝的切点
-assert tangent(dent, sh)
-assert tangent(dent, flat)
-// 描顶上：左肩、凹窝、右边的平弧
-stroke arc(sh, TL, TS)
-stroke arc(dent, TL, TR)
-stroke arc(flat, TF, TR)
+// ── 左下的圆角：圆心左 7 份、低 14 份，和下段大弧内切 ──
+k14 = circle(W7, dist(P, U14))
+_, C = meet(vl, k14)             // C(-0.35, -0.7)
+fc = line(U8, C)
+_, H = meet(fc, low)             // 大弧和圆角的切点
+corner = circle(C, H)
+assert tangent(low, corner)
+stroke arc(low, W, H)
 
-// ── 第六步：底下的两个圆脚 ──
-// 左脚圆心取 (-3/8, -4/5)，和左边大圆内切
-c3 = circle(P, G3)
-X3, _ = meet(base, c3)         // X3(-0.375, 0)
-vh = perp_at(P, Q, X3)
-gh = circle(X3, dist(P, E16))
-_, H = meet(vh, gh)            // H(-0.375, -0.8)
-lh = line(E9, H)
-_, TH = meet(lh, bigl)         // 切点
-foot = circle(H, TH)
-assert tangent(foot, bigl)
-stroke arc(bigl, W, TH)        // 描左边的大弧
-
-// ── 第七步：两脚之间的凹底 ──
-// 圆心在对称轴上、P 下方 3/2 处，和脚外切
-X32 = translate_at(P, E10, Q)  // X32(1.5, 0)
-c32 = circle(P, X32)
-_, V = meet(axis, c32)         // V(0, -1.5)
-lv = line(H, V)
-_, TV = meet(lv, foot)         // 切点
-belly = circle(V, TV)
-assert tangent(belly, foot)
-B0, _ = meet(axis, belly)      // 凹底的最高点
-TH2 = reflect(P, V, TH)        // 右脚上的切点，是左脚切点的对称点
-// 底下左右对称，只描左半边
+// ── 底部的凹口：圆心在对称轴下方 30 份处（1.5 个单位），和圆角外切 ──
+F30 = translate_at(P, U10, Q)    // F30(1.5, 0)
+c30 = circle(P, F30)
+_, D = meet(axis, c30)           // D(0, -1.5)
+cd = line(C, D)
+_, J = meet(cd, corner)          // 圆角和底凹的切点
+bottom = circle(D, J)
+assert tangent(corner, bottom)
 mirror(axis) {
-  stroke arc(foot, TH, TV)
-  stroke arc(belly, B0, TV)
+  stroke arc(corner, H, J)       // 两个下圆角左右对称
 }
+Jr = reflect(P, D, J)
+stroke arc(bottom, Jr, J)
 
-// ── 第八步：缺口，圆心在右边 9/8 处，圆周过 3/5 处 ──
-X9 = translate_at(P, G1, Q)    // X9(1.125, 0)
-bite = circle(X9, E12)
-_, K1 = meet(bite, sh2)        // 缺口上角
-K2, _ = meet(bite, bigr)       // 缺口下角
-// 描右边：右肩、缺口、右边的大弧，身子合上
-stroke arc(sh2, K1, TF)
-stroke arc(bite, K1, K2)
-stroke arc(bigr, TH2, K2)
+// ── 右腰下段：和左边的大弧对称，圆心在左边 8 份处，从圆角一直描到缺口 ──
+lowr = circle(W8, dist(U8, W))   // 半径和左边一样
+Hr = reflect(P, N, H)
+B2, _ = meet(bite, lowr)         // 缺口下角
+stroke arc(lowr, Hr, B2)
+stroke arc(bite, B1, B2)
 
-// ── 第九步：叶子，两个半径 1/2 的圆相交 ──
-v9 = perp_at(P, Q, E9)
-g9 = circle(E9, dist(P, E15))
-L1, _ = meet(v9, g9)           // L1(0.45, 0.75)
-c1 = circle(P, T1)
-X1, _ = meet(base, c1)         // X1(-0.083, 0)
-Y6 = translate_at(P, E4, Q)    // Y6(1.2, 0)
-v1 = perp_at(P, Q, X1)
-g1 = circle(X1, dist(P, Y6))
-L2, _ = meet(v1, g1)           // L2(-0.083, 1.2)
-leaf1 = circle(L1, dist(P, E10))
-leaf2 = circle(L2, dist(P, E10))
-Lb, Lt = meet(leaf1, leaf2)    // 叶子的下尖和上尖
-// 描叶子
-stroke arc(leaf1, Lt, Lb)
-stroke arc(leaf2, Lb, Lt)
+// ── 叶子：边长 9 份的正方形，相对的两个角当圆心画两条四分之一圆弧，另外两个角就是叶尖（位置是量图取的近似） ──
+up = perp_at(P, Q, U8)           // x = 0.4 的竖线
+a1 = circle(U8, dist(P, U13))
+E, _ = meet(up, a1)              // E(0.4, 0.65)，正方形右下角
+leafl = circle(E, dist(P, U9))   // 边长和缺口的半径一样
+Y, _ = meet(up, leafl)           // Y(0.4, 1.1)，上叶尖
+level = perp_at(U8, E, E)        // 过 E 的横线
+Z, _ = meet(level, leafl)        // Z(-0.05, 0.65)，下叶尖
+F = reflect(Z, Y, E)             // F(-0.05, 1.1)，正方形左上角
+leafr = circle(F, Z)
+stroke arc(leafr, Z, Y)          // 叶子右下边
+stroke arc(leafl, Y, Z)          // 叶子左上边

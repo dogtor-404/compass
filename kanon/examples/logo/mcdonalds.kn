@@ -1,118 +1,113 @@
-// 麦当劳标志：两个一样的拱，每条边用两三段相切的圆弧接成
+// 麦当劳标志：以腿宽为单位，两道拱各用三段相切的圆弧接成，只推半边再对称
 // 参考维基共享资源的 McDonald's Golden Arches.svg，形状和 mcdonalds.com 上的小图一致。作法是照图形反推的，不是官方画法
-// PQ 取标志总宽的一半，P 在两腿脚连线的正中。量图发现最小的一份是 PQ 的八分之一：
-// 腿宽约 2 份，中间竖柱宽约 2 份，拱顶厚约 1 份，拱高约 14 份。比例都是量图取的近似。
 
-// ── 底线、中轴和单位圆 ──
-a = circle(P, Q)
+// 量图：两条外腿、中间那根柱子都一样宽，把它取作单位 PQ。
+// 于是全宽是 8、高是 7，中柱底比外腿底高半个单位。以下坐标都以底边中点 P 为原点。
 base = line(P, Q)
-up = perp_at(P, Q, P)              // 全图的对称轴，方向朝下
-N, _ = meet(up, a)                 // N(0, 1)，里边定接点方向的线瞄准它
+up = perp_at(P, Q, P)          // 整个标志的对称轴，方向朝下
 
-// ── 把 PQ 分成八份：里侧两个脚点直接落在第 1、第 6 份上 ──
-E1, E2, E3, E4, _, E6, E7 = divide(P, Q, 8)
+// 底边上的整数点：外腿的脚在 3 和 4，高度要用到 7
+q1 = circle(Q, P)
+_, R2 = meet(base, q1)         // R2(2, 0)
+r4 = circle(R2, P)
+_, R4 = meet(base, r4)         // R4(4, 0)，外腿外沿的脚
+r3 = circle(R2, Q)
+_, E3 = meet(base, r3)         // E3(3, 0)，外腿内沿的脚
+r7 = circle(R4, Q)
+_, K7 = meet(base, r7)         // K7(7, 0)
 
-// ── 右边这个拱的对称轴：离中轴 7/16（量图取近似，即第 3、4 份的正中）──
-F = midpoint(E3, E4)               // F(0.4375, 0)
-ax = perp_at(P, Q, F)              // 方向朝下
-M = midpoint(P, F)                 // M(0.21875, 0)，PM = 7/32 是外边拱顶小圆的半径
+// 右边这道拱自己也左右对称。量出它的中轴在 7/4 处，正好是高度的四分之一
+M7 = midpoint(P, K7)           // M7(3.5, 0)
+A0 = midpoint(P, M7)           // A0(1.75, 0)
+axis = perp_at(P, Q, A0)       // 右拱的中轴，方向朝下
+h7 = circle(A0, dist(P, K7))
+T, _ = meet(axis, h7)          // T(1.75, 7)，外沿的拱顶
 
-// ── 外边拱顶：高 7/4（量图取近似）。里外两个拱顶小圆同一个圆心，半径差正好一份 ──
-q = circle(Q, P)
-_, R2 = meet(base, q)              // R2(2, 0)
-H = translate_at(Q, E6, R2)        // H(1.75, 0)
-tall = circle(F, dist(P, H))
-G, _ = meet(ax, tall)              // G(0.4375, 1.75)，外边的最高点
-g = circle(G, dist(P, M))
-_, O = meet(ax, g)                 // O(0.4375, 1.53125)，拱顶小圆的圆心
-top = circle(O, G)                 // 外边拱顶，半径 7/32
-thin = circle(O, dist(E1, M))      // 里边拱顶，半径 3/32 = 7/32 - 1/8
-Gi, _ = meet(ax, thin)             // Gi(0.4375, 1.625)，里边的最高点
+// 拱顶最弯，内外两条边共用一个圆心。量出外沿这里的半径约 7/8，内沿小半个单位
+N = midpoint(P, A0)            // N(0.875, 0)
+Hf = midpoint(P, Q)            // Hf(0.5, 0)
+k1 = circle(T, dist(P, N))
+_, C1 = meet(axis, k1)         // C1(1.75, 6.125)，拱顶两弧的圆心
+top_o = circle(C1, T)          // 外沿顶弧
+top_i = circle(C1, dist(Hf, N))   // 内沿顶弧，半径 3/8
+Ti, _ = meet(axis, top_i)      // Ti(1.75, 6.5)，内沿的拱顶
 
-// ── 腿脚处是竖直的，弯得很缓：大圆的圆心在底线上，很远。先在底线上量出 17/4 和 7 ──
-r4c = circle(R2, P)
-_, R4 = meet(base, r4c)            // R4(4, 0)
-s4 = circle(P, R4)
-D4, _ = meet(base, s4)             // D4(-4, 0)
-D = translate_at(E2, P, D4)        // D(-4.25, 0)，外边大圆的圆心（量图拟合取近似，比 4 再远 1/4，也就是两份，中间尖口才对得上）
-r8c = circle(R4, P)
-_, R8 = meet(base, r8c)            // R8(8, 0)
-R7 = translate_at(Q, P, R8)        // R7(7, 0)
-s7 = circle(P, R7)
-D2, _ = meet(base, s7)             // D2(-7, 0)，里边大圆的圆心（半径 31/4，量图拟合取近似）
+// 中段的圆心都放在半高 7/2 的横线上。量图取近似：离中轴外沿 3、内沿 5
+half = circle(P, M7)
+H, _ = meet(up, half)          // H(0, 3.5)
+mid = perp_at(P, H, H)         // 半高横线，方向朝右
+Am = meet(mid, axis)           // Am(1.75, 3.5)
+g3 = circle(Am, dist(Q, R4))
+G3, G3m = meet(mid, g3)        // G3(-1.25, 3.5)，G3m(4.75, 3.5)
+g5 = circle(Am, dist(R2, K7))
+G5, G5m = meet(mid, g5)        // G5(-3.25, 3.5)，G5m(6.75, 3.5)
 
-// ── 外边：过右脚 Q 的大圆；从圆心向中轴上高 7/8 处引线，定下和下一段弧的接点（方向是量图拟合取的近似）──
-big = circle(D, Q)                 // 半径 21/4
-c7 = circle(P, E7)
-A7, _ = meet(up, c7)               // A7(0, 0.875)
-ray = line(D, A7)
-_, T1 = meet(ray, big)             // 第一个接点
-
-// ── 中间一段弧要同时和大圆、拱顶小圆相切：从接点往回量出小圆半径得 K，KO 的中垂线和射线的交点就是圆心 ──
-k = circle(T1, dist(P, M))
-K, _ = meet(ray, k)
-h1 = bisector(K, O)
-J = meet(h1, ray)
-mid = circle(J, T1)
-l1 = line(J, O)
-_, T2 = meet(l1, top)              // 第二个接点，在两个圆心的连线上
-assert on(T2, mid)
-assert tangent(mid, big)
-assert tangent(mid, top)
-W2 = reflect(F, G, T2)             // 靠中间那一侧的第二个接点，沿这个拱的对称轴翻过去
-// 每次只描右边一个拱，沿中轴翻到左边；拱顶的弧再沿拱自己的对称轴翻一次。先描外侧腿的外边和拱顶
+// ── 外沿的外侧：顶弧、中弧、脚弧依次相切 ──
+// 接点在两个圆心的连线上
+l1 = line(G3, C1)
+_, J1 = meet(l1, top_o)        // J1(2.41, 6.70)
+c2 = circle(G3, J1)
+// 脚弧的圆心在底边上（脚下笔直向下），要过 R4 又和中弧内切：
+// 从 R4 往回量一个中弧半径得 F，圆心到 F、G3 一样远
+f1 = circle(R4, dist(G3, J1))
+F, _ = meet(base, f1)
+b1 = bisector(G3, F)
+O3 = meet(b1, base)            // O3 约 (-16.81, 0)
+c3 = circle(O3, R4)
+l2 = line(O3, G3)
+_, J2 = meet(l2, c2)           // J2(3.49, 4.57)
+assert tangent(top_o, c2)
+assert tangent(c2, c3)
 mirror(up) {
-  stroke arc(big, Q, T1)
-  stroke arc(mid, T1, T2)
-  mirror(ax) {
-    stroke arc(top, T2, G)
-  }
+  stroke arc(c3, R4, J2)
+  stroke arc(c2, J2, J1)
+  stroke arc(top_o, J1, T)
 }
 
-// ── 里边：同样的三段。大圆过第 6 份点，这次射线瞄准 N ──
-bigi = circle(D2, E6)              // 半径 31/4
-rayi = line(D2, N)
-_, U1 = meet(rayi, bigi)
-ki = circle(U1, dist(E1, M))
-Ki, _ = meet(rayi, ki)
-h2 = bisector(Ki, O)
-Ji = meet(h2, rayi)
-midi = circle(Ji, U1)
-l2 = line(Ji, O)
-_, U2 = meet(l2, thin)
-assert on(U2, midi)
-assert tangent(midi, bigi)
-assert tangent(midi, thin)
-S2 = reflect(F, G, U1)             // 里边第一个接点的对称点，中间竖柱要用
+// ── 外沿的内侧：照右拱中轴翻过来，一直走到标志中轴上的凹口 ──
+J1m = reflect(A0, T, J1)       // J1m(1.09, 6.70)
+c2m = circle(G3m, J1m)
+V0, _ = meet(up, c2m)          // V0(0, 4.53)，两道拱交出的凹口
 mirror(up) {
-  stroke segment(base, E6, Q)      // 腿脚
-  stroke arc(bigi, E6, U1)         // 外侧腿的里边
-  mirror(ax) {
-    stroke arc(midi, U1, U2)
-    stroke arc(thin, U2, Gi)       // 里边拱顶
-  }
+  stroke arc(top_o, T, J1m)
+  stroke arc(c2m, J1m, V0)
 }
 
-// ── 靠中间的两条边：把圆心沿这个拱的对称轴翻过去 ──
-f2 = circle(F, D2)
-_, D2m = meet(base, f2)            // D2m(7.875, 0)
-bigim = circle(D2m, E1)            // 里边的大圆，过第 1 份点
-Jm = reflect(F, G, J)              // 外边中间弧圆心的对称点
-S1 = reflect(F, G, T1)
-midm = circle(Jm, S1)
-
-// ── 中间的尖口：外边到这里时还在中间那段弧上，它碰到中轴的地方就是尖口 ──
-V, _ = meet(up, midm)
+// ── 内沿的外侧：同样三段弧，脚落在 E3 ──
+l3 = line(G5, C1)
+_, J3 = meet(l3, top_i)        // J3(2.08, 6.30)
+c4 = circle(G5, J3)
+f2 = circle(E3, dist(G5, J3))
+F2, _ = meet(base, f2)
+b2 = bisector(G5, F2)
+O5 = meet(b2, base)            // O5 约 (-30.02, 0)
+c5 = circle(O5, E3)
+l4 = line(O5, G5)
+_, J4 = meet(l4, c4)           // J4(2.72, 4.28)
+assert tangent(top_i, c4)
+assert tangent(c4, c5)
 mirror(up) {
-  stroke arc(midm, W2, V)          // 靠中间的外边，到尖口为止
+  stroke arc(c5, E3, J4)
+  stroke arc(c4, J4, J3)
+  stroke arc(top_i, J3, Ti)
+  stroke segment(base, E3, R4)     // 外腿的平底
 }
 
-// ── 中间竖柱的底比两腿高一份 ──
-e = circle(P, E1)
-B, _ = meet(up, e)                 // B(0, 0.125)
-floor = parallel_line(P, Q, B)
-X, _ = meet(floor, bigim)          // 竖柱的右下角
+// ── 内沿的内侧：翻过来，走到中柱的平底为止 ──
+J3m = reflect(A0, T, J3)       // J3m(1.42, 6.30)
+J4m = reflect(A0, T, J4)       // J4m(0.78, 4.28)
+c4m = circle(G5m, J3m)
+o5 = circle(A0, O5)
+_, O5m = meet(base, o5)        // O5m 约 (33.52, 0)
+c5m = circle(O5m, Hf)          // Hf 正是 E3 翻过来的点
+// 中柱底比外腿高半个单位
+s1 = circle(P, Hf)
+S, _ = meet(up, s1)            // S(0, 0.5)
+low = perp_at(P, S, S)         // 中柱底的横线，方向朝右
+V, _ = meet(low, c5m)          // V(0.50, 0.5)，中柱的下角
 mirror(up) {
-  stroke arc(bigim, S2, X)         // 中间竖柱的侧边
-  stroke segment(floor, B, X)      // 中间竖柱的底
+  stroke arc(top_i, Ti, J3m)
+  stroke arc(c4m, J3m, J4m)
+  stroke arc(c5m, J4m, V)
+  stroke segment(low, S, V)
 }

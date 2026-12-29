@@ -1,32 +1,31 @@
-// Chrome 标志：单位圆里的正三角形，内切圆就是白圈，三条边的各一半是三色分界
+// Chrome 标志：一个单位圆、一个半径一半的圆和三条切线，转三次就齐了
 // 参考 google.com/chrome 页面上的 chrome-logo-m100.svg。作法是照图形反推的，不是官方画法
-// 外圆：P 是圆心，PQ 取作外圆半径
+
+// 定单位：P 是圆心，PQ 是最外圈的半径。外圈现在就能描
 a = circle(P, Q)
-stroke a                       // 描外轮廓
+stroke a
 
-// 竖直对称轴：分界线的端点和切点都要靠它定位
-up = perp_at(P, Q, P)          // 过 P 的竖线，方向朝下
-N, _ = meet(up, a)             // N(0, 1)，外圆最高点
+// 找顶上那个点：过 P 作竖直的对称轴，和外圈交在最高处 N
+up = perp_at(P, Q, P)
+N, _ = meet(up, a)           // N(0, 1)
 
-// 以 N 为圆心过 P 画圆，和外圆交在左右 30 度处，是正三角形的两个角
+// 找红黄分界线：以 N 为圆心过 P 画圆，和外圈交出两点，连起来正好在半高处
 n = circle(N, P)
-V150, V30 = meet(a, n)         // V150(-0.866, 0.5)，V30(0.866, 0.5)
+V150, V30 = meet(a, n)       // V150(-0.866, 0.5)，V30(0.866, 0.5)
+top = line(V150, V30)
+T = meet(up, top)            // T(0, 0.5)，半径的正中间
 
-// 这两个角连成的边，就是红黄分界所在的水平线
-l = line(V150, V30)
+// 白环的外沿：量出来正好是外圈半径的一半，过 T 画圆，和刚才那条线相切
+ring = circle(P, T)
+assert tangent(top, ring)
+stroke ring
 
-// 边的中点离圆心正好半个单位：它是白圈的顶点，也是分界线的起点
-M = midpoint(V150, V30)        // M(0, 0.5)
-ring = circle(P, M)
-assert tangent(l, ring)        // 分界线和白圈相切
-stroke ring                    // 描白圈外沿
-
-// 三条色块分界一模一样：从切点沿切线走到外圆，描一条，转 120 度补齐
+// 三条分色线：都从内圈的切点出发，走到外圈。作出一条，每次转 120°（V30 转到 V150）
 rotate(P, V30, V150) {
-  stroke segment(l, M, V30)
+  stroke segment(top, T, V30)
 }
 
-// 蓝色圆：量图约为外圆半径的 0.395，取近似 2/5
-_, E2, _, _ = divide(P, Q, 5)  // E2(0.4, 0)
-blue = circle(P, E2)
-stroke blue                    // 描蓝色圆
+// 中间的蓝圆：量出来是外圈半径的 0.396 倍，取近似的 2/5。把 PQ 五等分，取第二个分点
+_, E2, _, _ = divide(P, Q, 5)    // E2(0.4, 0)
+core = circle(P, E2)
+stroke core

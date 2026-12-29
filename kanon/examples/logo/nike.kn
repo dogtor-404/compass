@@ -1,93 +1,84 @@
-// Nike 标志：两条直边在尖端相交，弯的一头是里外各三段相切的圆弧，圆心都落在把 PQ 十等分的格点上
+// Nike 标志：以里侧左下那段四分之一圆为单位，两条长边是从同一个尖点引出的切线，弯的地方用相切的圆弧一段接一段接起来
 // 参考 investors.nike.com 顶上的标志。作法是照图形反推的，不是官方画法
 
-// ── 一、十等分 PQ：量图发现六个圆心、尖端和两条直边都能对上 PQ/10 的格子（量图取的近似） ──
+// ── 单位圆：钩子里侧左下角那段弧正好是它的四分之一。P 是它的圆心，半径作单位（量图选定） ──
+a = circle(P, Q)
 base = line(P, Q)
-E1, E2, E3, E4, E5, _, E7, _, _ = divide(P, Q, 10)   // E1(0.1, 0) 到 E7(0.7, 0)
+W, _ = meet(base, a)           // W(-1, 0)，里侧最靠左的点
+up = perp_at(P, Q, P)          // 过 P 的竖线，方向朝下
+N, D = meet(up, a)             // N(0, 1)，D(0, -1)
+stroke arc(a, W, D)            // 从 W 逆时针到 D，四分之一圆
 
-// ── 二、横线上再往外取几处：后面各点的横坐标 ──
-X11 = translate_at(P, E1, Q)       // X11(1.1, 0)
-X13 = translate_at(P, E3, Q)       // X13(1.3, 0)
-k26 = circle(X13, P)
-_, X26 = meet(base, k26)           // X26(2.6, 0)，是 X13 的两倍，尖端的横坐标
-k1 = circle(P, dist(P, E1))
-M1, _ = meet(base, k1)             // M1(-0.1, 0)
+// ── 右边的尖点：量出来在右边 9 个单位、高 5/4 个单位处（取近似） ──
+q = circle(Q, P)
+_, R2 = meet(base, q)          // R2(2, 0)
+r2 = circle(R2, P)
+_, R4 = meet(base, r2)         // R4(4, 0)
+r4 = circle(R4, P)
+_, R8 = meet(base, r4)         // R8(8, 0)
+one = circle(R8, dist(P, Q))
+_, X9 = meet(base, one)        // X9(9, 0)
+// 后面几个量出来的长度都能用八分之几凑上，把单位一路对折
+E4 = midpoint(P, Q)            // E4(0.5, 0)
+E2 = midpoint(P, E4)           // E2(0.25, 0)
+E1 = midpoint(P, E2)           // E1(0.125, 0)
+E3 = midpoint(E2, E4)          // E3(0.375, 0)
+v9 = perp_at(P, Q, X9)
+h9 = circle(X9, dist(W, E2))   // 半径 5/4
+T, _ = meet(v9, h9)            // T(9, 1.25)
 
-// ── 三、尖端 T：横 2.6、纵 0.7（量图取近似） ──
-v26 = perp_at(P, Q, X26)
-g26 = circle(X26, dist(P, E7))
-T, _ = meet(v26, g26)              // T(2.6, 0.7)
+// ── 里侧上面那条长边：先接在单位圆底下的大弧，圆心在 P 正上方 2 处（取近似），和单位圆在 D 相切 ──
+n = circle(N, P)
+H, _ = meet(up, n)             // H(0, 2)
+c1 = circle(H, D)              // 半径 3
+assert tangent(a, c1)
 
-// ── 四、两条直边各再定一个点（量图取近似：上边斜率 5/19，下边斜率 3/7） ──
-v7 = perp_at(P, Q, E7)
-g7 = circle(E7, dist(P, E2))
-A, _ = meet(v7, g7)                // A(0.7, 0.2)
-v5 = perp_at(P, Q, E5)
-g5 = circle(E5, dist(P, E2))
-_, B = meet(v5, g5)                // B(0.5, -0.2)
-top = line(A, T)                   // 勾子上面那条直边
-bot = line(B, T)                   // 勾子下面那条直边
-
-// ── 五、里侧三段弧的圆心（量图取近似） ──
-v3 = perp_at(P, Q, E3)
-g3 = circle(E3, dist(P, E5))
-I1, _ = meet(v3, g3)               // I1(0.3, 0.5)
-h5 = circle(P, dist(P, E5))
-I2, _ = meet(v3, h5)               // I2(0.3, 0.4)，和 P 构成 3、4、5 直角三角形
-v13 = perp_at(P, Q, X13)
-g13 = circle(X13, dist(P, E2))
-I3, _ = meet(v13, g13)             // I3(1.3, 0.2)
-
-// ── 六、外侧三段弧的圆心：中间那个就是 P，另两个量图取近似 ──
-vm = perp_at(P, Q, M1)
-gm = circle(M1, dist(P, X11))
-O1, _ = meet(vm, gm)               // O1(-0.1, 1.1)
-v11 = perp_at(P, Q, X11)
-g11 = circle(X11, dist(P, E4))
-_, O3 = meet(v11, g11)             // O3(1.1, -0.4)
-
-// ── 七、里侧第一段弧：和上直边相切，从圆心向直边作垂线就得到切点 G，半径随之确定 ──
-f1 = perp_from(A, T, I1)
-G = meet(f1, top)
-c1 = circle(I1, G)
+// ── 长边就是从尖点 T 到这个大圆的切线：以 HT 为直径画圆，交点就是切点 ──
+Mt = midpoint(H, T)
+th = circle(Mt, T)
+A, _ = meet(th, c1)            // A(0.76, -0.90)，下面那个切点
+top = line(A, T)
 assert tangent(top, c1)
-stroke segment(top, G, T)          // 描上直边
+stroke arc(c1, D, A)
+stroke segment(top, A, T)
 
-// ── 八、里侧第二段弧：两段弧相切，接点在两圆心的连线上；I1、I2 同在竖线 v3 上，接点就是最低处 ──
-_, J1 = meet(v3, c1)
-c2 = circle(I2, J1)
-assert tangent(c1, c2)
-stroke arc(c1, J1, G)              // 描里侧第一段
+// ── 外侧最胖的地方是一个半径 5/4 的圆（和尖点的高度一样长），圆心在 W 正下方 11/8 处（取近似） ──
+vw = perp_at(P, Q, W)          // 过 W 的竖线，方向朝下
+s2 = circle(W, dist(W, E3))    // 半径 11/8
+_, M = meet(vw, s2)            // M(-1, -1.375)
+m = circle(M, dist(W, E2))     // 半径 5/4
+_, J1 = meet(vw, m)            // J1(-1, -2.625)，这个圆的最低点
 
-// ── 九、里侧第三段弧：接点在 I3、I2 的连线越过 I2 的那一头 ──
-m2 = line(I3, I2)
-_, J2 = meet(m2, c2)
-c3 = circle(I3, J2)
-assert tangent(c2, c3)
-stroke arc(c2, J2, J1)             // 描里侧第二段
+// ── 底边的弧：圆心放在 M 正上方、和 H 一样高的地方，过 J1，和小圆在 J1 相切 ──
+hw = circle(W, dist(P, H))
+G, _ = meet(vw, hw)            // G(-1, 2)
+c4 = circle(G, J1)
+assert tangent(m, c4)
 
-// ── 十、外侧第一段弧：和下直边相切，作法同上 ──
-f2 = perp_from(B, T, O1)
-H = meet(f2, bot)
-d1 = circle(O1, H)
-assert tangent(bot, d1)
-stroke segment(bot, H, T)          // 描下直边，尖端合上
+// ── 外侧下面那条长边：同样是从尖点 T 引出的切线 ──
+Mu = midpoint(G, T)
+th2 = circle(Mu, T)
+B, _ = meet(th2, c4)           // B(0.82, -2.25)
+bot = line(B, T)
+assert tangent(bot, c4)
+stroke segment(bot, B, T)
+stroke arc(c4, J1, B)
 
-// ── 十一、外侧第二段弧：圆心是 P，接点在 O1、P 的连线上 ──
-n1 = line(O1, P)
-_, J3 = meet(n1, d1)
-d2 = circle(P, J3)
-assert tangent(d1, d2)
-stroke arc(d1, J3, H)              // 描外侧第一段
+// ── 外侧左上的长弧：圆心取 (3, -3)（量图取近似），连到 M，延长线碰到小圆的地方就是接点 ──
+X3 = translate_at(P, Q, R2)    // X3(3, 0)
+v3 = perp_at(P, Q, X3)
+k3 = circle(X3, P)
+_, F = meet(v3, k3)            // F(3, -3)
+lm = line(F, M)
+_, J2 = meet(lm, m)            // J2(-2.16, -0.91)
+c5 = circle(F, J2)
+assert tangent(m, c5)
+stroke arc(m, J2, J1)
 
-// ── 十二、外侧第三段弧：接点在 O3、P 的连线上 ──
-n2 = line(O3, P)
-_, J4 = meet(n2, d2)
-d3 = circle(O3, J4)
-assert tangent(d2, d3)
-stroke arc(d2, J4, J3)             // 描外侧第二段
-
-// ── 十三、里外两段末弧相交，交点就是左上角的尖 ──
-_, K = meet(c3, d3)
-stroke arc(c3, K, J2)              // 描里侧第三段
-stroke arc(d3, K, J4)              // 描外侧第三段，整个勾合上
+// ── 左上的尖：里侧最后一段弧的圆心在 P 右边 9/8 处（取近似）、过 W，和单位圆在 W 相切；它和外侧长弧的交点就是尖 ──
+O = translate_at(P, E1, Q)     // O(1.125, 0)
+c3 = circle(O, W)              // 半径 17/8
+assert tangent(a, c3)
+_, Z = meet(c3, c5)            // Z(-0.59, 1.26)
+stroke arc(c3, Z, W)
+stroke arc(c5, Z, J2)

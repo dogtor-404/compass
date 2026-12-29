@@ -1,62 +1,60 @@
-// Google 标志：一个大圆和一个略靠右的小圆夹出字环，右下各接一段相切的弧，再用 45° 斜线切口、三条直线围出横杠
+// Google 标志：两个同心圆作圆环，右下换一个偏了一点的圆心收进去，再插一根横杠
 // 参考现行渐变色的 G：Google 给开发者的登录按钮素材包（signin-assets.zip）里的矢量图。作法是照图形反推的，不是官方画法
-// 长度单位 PQ 是外圆半径。下面的分数都是在原图上量出来后取的近似
+// 单位 PQ 取外圈半径。量图得：内圈约是外圈的 3/5，其余小长度都接近四十分之几
 
-// 找两条轴：过中心 P 的横线和竖线
-a = circle(P, Q)                 // 字母外沿的大圆
+a = circle(P, Q)                    // 外圈
 base = line(P, Q)
-up = perp_at(P, Q, P)            // 过 P 的竖线，方向朝下
+up = perp_at(P, Q, P)               // 过 P 的竖线，方向朝下
+N, _ = meet(up, a)                  // N(0, 1)
 
-// 把单位长度分成二十份，后面的尺寸大多从这里取
-E1, _, E3, E4, _, _, _, _, _, _, _, E12, _, _, _, _, _, _, _ = divide(P, Q, 20)
+// 内圈半径取 3/5（量图取近似）
+E1, _, E3, _ = divide(P, Q, 5)      // E1(0.2, 0)，E3(0.6, 0)
+inner = circle(P, E3)
 
-// 内圆的圆心：量出来比 P 偏右约百分之一，把第一份再分五份
-O2, _, _, _ = divide(P, E1, 5)
+// 四十分之一：把第一个五分之一再分八份，后面的切口、偏心、横杠都用它
+_, _, F3, _, _, _, F7 = divide(P, E1, 8)   // F3(0.075, 0)，F7(0.175, 0)
 
-// 内圆：半径量出来约 0.6，取五分之三
-c = circle(O2, dist(P, E12))
+// 右上的缺口：一条 45° 斜线，比过中心的斜线高 3/40（量图取近似）
+g3 = circle(P, F3)
+X3, _ = meet(base, g3)              // X3(-0.075, 0)
+Y3, _ = meet(up, g3)                // Y3(0, 0.075)
+cut = line(X3, Y3)
+_, A = meet(cut, a)                 // A(0.670, 0.745)，缺口外角
+_, B = meet(cut, inner)             // B(0.385, 0.460)，缺口内角
 
-// 找开口处的斜切线：量出来是 45°，在竖轴上的高度约 3/40（三份长度的一半）
-H2 = midpoint(P, E3)
-k = circle(P, H2)
-H, _ = meet(base, k)             // 横轴上往左 3/40
-M, _ = meet(up, k)               // 竖轴上往上 3/40
-cut = line(H, M)                 // 45° 斜线
-_, A = meet(cut, a)              // 切口的外端
-_, B = meet(cut, c)              // 切口的内端
-stroke segment(cut, B, A)        // 描切口
+// 圆环从缺口逆时针一直走到 300°（正六边形的一个角），之后要换圆心
+q = circle(Q, P)
+_, V300 = meet(a, q)                // V300(0.5, -0.866)
+ray = line(P, V300)
+_, T = meet(ray, inner)             // T(0.3, -0.520)
 
-// 找右下外沿的圆心：那里比大圆稍往里收，接一段相切的小一点的弧；圆心在 -60° 方向，离 P 3/40（量图取的近似）
-F = rotate60(H2, P)              // P 绕 H2 转 60°，正好落在 -60° 方向上
-ray = line(P, F)
-_, V = meet(ray, a)              // -60° 处的切点
-outer = circle(F, V)             // 和大圆内切，接得顺
-stroke arc(a, A, V)              // 描外沿的大半圈：从切口逆时针绕到 -60°
+stroke segment(cut, B, A)
+stroke arc(a, A, V300)
+stroke arc(inner, B, T)
 
-// 找右下内沿的圆心：同样在内圆 -60° 方向上，离内圆圆心 3/20（量图取的近似，正好是上面的两倍）
-X = translate_at(P, E3, O2)      // 从 O2 往右 3/20
-D = rotate60(X, O2)              // 转到 -60° 方向
-ray2 = line(O2, D)
-_, T = meet(ray2, c)             // 内沿的切点
-small = circle(D, T)             // 和内圆内切
-stroke arc(c, B, T)              // 描内沿的大半圈
+// 右边比正圆瘪一些：圆心沿 300° 方向挪 3/40（量图取近似），里外两圈共用
+// 圆心在接点和 P 的连线上，所以新弧和原来的圆相切，接得顺
+_, J = meet(ray, g3)                // J(0.0375, -0.065)
+outer2 = circle(J, V300)            // 半径 37/40
+inner2 = circle(J, T)               // 半径 21/40
+assert tangent(a, outer2)
+assert tangent(inner, inner2)
 
-// 找横杠的上边：高度量出来约 0.18，是 0.6 的十分之三
-_, _, G, _, _, _, _, _, _ = divide(P, E12, 10)
-g = circle(P, G)
-Yt, _ = meet(up, g)
-top = perp_at(P, Yt, Yt)         // 横杠上边，方向朝右
-_, R = meet(top, outer)          // 上边碰到外沿
-stroke arc(outer, V, R)          // 描外沿剩下的一段，一直到横杠上边
-stroke segment(top, Yt, R)       // 描横杠上边
+// 横杠上沿：高 7/40（量图取近似），向右碰到外圈
+g7 = circle(P, F7)
+Yt, _ = meet(up, g7)                // Yt(0, 0.175)
+top = perp_at(P, N, Yt)             // 方向朝右
+_, C = meet(top, outer2)            // C(0.931, 0.175)
 
-// 找横杠的下边：量出来约在中心下方五分之一
-h = circle(P, E4)
-_, Yb = meet(up, h)
-bottom = perp_at(P, Yb, Yb)      // 横杠下边，方向朝左
-N, _ = meet(bottom, small)       // 下边碰到内沿，是右下的拐角
+stroke arc(outer2, V300, C)
+stroke segment(top, Yt, C)
 
-// 描横杠的左边（在竖轴上）和下边，再描内沿剩下的一段，整个 G 合上
+// 横杠下沿：低 1/5（量图取近似），向右碰到内圈；左端正对圆心
+g8 = circle(P, E1)
+_, Yb = meet(up, g8)                // Yb(0, -0.2)
+bot = perp_at(P, N, Yb)             // 方向朝右
+_, D = meet(bot, inner2)            // D(0.545, -0.2)
+
 stroke segment(up, Yt, Yb)
-stroke segment(bottom, Yb, N)
-stroke arc(small, T, N)
+stroke segment(bot, Yb, D)
+stroke arc(inner2, T, D)
