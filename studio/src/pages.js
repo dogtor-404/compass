@@ -1,7 +1,7 @@
-/* 顶上的 Kanon、Studio、Skill 三页，以及 Kanon、Skill 两页上的拷贝。
- * 正文在 ../../skill/SKILL.md 和 ../../kanon/guide.md，打包时装进来。 */
+/* 顶上的 Kanon、Studio、Skill、About 四页，以及 Kanon、Skill 两页上的拷贝。
+ * 这两页的正文在 ../../skill/SKILL.md 和 ../../kanon/guide.md，打包时装进来；About 直接写在 index.html 里。 */
 import { $, app, copy, src } from './dom.js';
-import { GUIDE, SKILL } from './data.js';
+import { GUIDE, SKILL, LESSON } from './data.js';
 import { highlight } from './editor.js';
 import { stop } from './player.js';
 import { open } from './shelf.js';
@@ -14,7 +14,7 @@ const COPIES = { // 只有 Skill 没有语法，AI 写不出稿子，所以把�
 };
 
 function turnPage() { // 看网址里 # 后面写的是哪一页
-  const page = COPIES[location.hash.slice(1)] ? location.hash.slice(1) : 'studio';
+  const page = [...reading].find((main) => `#${main.id}` === location.hash)?.id ?? 'studio';
   if (page !== 'studio') stop();
   app.dataset.page = page;
   for (const main of reading) main.hidden = main.id !== page;
@@ -29,19 +29,20 @@ async function copyPage(main) {
   sent.textContent = ok ? done : '没能拷贝，选中全文再复制';
   later = setTimeout(() => { sent.textContent = ''; }, 6000);
 }
+function openIn(id) { location.hash = '#studio'; turnPage(); open(id); }
 function openBlank() { // 打开空白稿，全选好，直接粘贴或者动手写
-  location.hash = '#studio'; turnPage();
-  open('blank'); turnTo('code');
+  openIn('blank'); turnTo('code');
   src.focus(); src.select();
 }
 
 export function mountPages() {
   for (const main of reading) {
     for (const el of main.querySelectorAll('pre.kn')) el.innerHTML = highlight(el.textContent);
-    main.querySelector('.copy').onclick = () => copyPage(main);
+    main.querySelector('.copy')?.addEventListener('click', () => copyPage(main));
     main.querySelector('.blank')?.addEventListener('click', openBlank);
   }
   document.querySelector('#skill .new').onclick = () => $('pick').click();
+  document.querySelector('#about .first').onclick = () => openIn(LESSON.id);
   addEventListener('hashchange', turnPage);
   turnPage();
 }

@@ -282,10 +282,11 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .lead h2 { font:700 30px/1.3 var(--serif); margin:0 0 14px }
 .lead ol { margin:0; padding-left:1.5em }
 .lead p { margin:0 }
-.lead a { color:var(--green) }
+.lead p+p { margin-top:10px }
+.read a { color:var(--green) }
 .lead li { margin:8px 0; padding-left:.2em }
 .lead li::marker { color:var(--red); font-weight:700 }
-.lead .row { margin-top:20px }
+.read .row { margin-top:20px }
 .sent { align-self:center; color:var(--green); font-weight:650 }
 .sent.bad { color:var(--err) }
 .doc { margin-top:32px; padding-top:28px; border-top:1px solid var(--rule) }
@@ -396,6 +397,7 @@ dialog .x { right:12px; top:12px }
   .app[data-view=paper] .code,.app[data-view=code] .paper { visibility:hidden }
   header { flex-direction:column; align-items:stretch; gap:0 }
   .site { padding:0 12px; justify-content:space-between }
+  #pages a { padding:0 6px }
   .bar { padding:4px 10px 6px; gap:6px }
   h1 { font-size:18px; margin:0; gap:8px }
   h1 svg { width:24px; height:24px }
@@ -482,7 +484,7 @@ dialog .x { right:12px; top:12px }
 <div class="app" id="app" data-page="studio">
   <header>
     <div class="site"><h1><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="16" cy="16" r="14.5"/><circle cx="11" cy="16" r="9.5"/><circle cx="21" cy="16" r="9.5"/><path d="M1.5 16H30.5M16 1.5V30.5"/><circle cx="16" cy="7.9" r="2.4" fill="var(--red)" stroke="none"/></svg><span>尺规手记</span></h1>
-      <nav id="pages" aria-label="页面"><a href="#kanon">Kanon</a><a href="#studio">Studio</a><a href="#skill">Skill</a></nav></div>
+      <nav id="pages" aria-label="页面"><a href="#kanon">Kanon</a><a href="#studio">Studio</a><a href="#skill">Skill</a><a href="#about">About</a></nav></div>
     <div class="bar">
     <div id="tabs" role="group" aria-label="看哪一屏"><button data-view="code" aria-pressed="false">稿子<b id="mark" aria-hidden="true"></b></button><button data-view="paper" aria-pressed="true">画面</button></div>
     <button id="reset" hidden title="回到这份稿子原来的样子">还原</button>
@@ -798,6 +800,29 @@ stroke ground</pre>
 <ul><li>“重合”：两个图形叠起来，重合的面积除以合起来的面积。低了，先看大轮廓和主要比例对不对，有没有漏掉一整块。</li><li>“平均偏”“最多偏”：线条离原图多远，占图案对角线的比例。平均大，是主要比例不对；只有最多大，是某一段没画准。</li><li>“描边有多少在原图上找不到”：多画了线，或者那一段偏得太远。</li><li>“原图的边有多少没画到”：漏画了。</li><li>“轮廓还没闭合”：有一笔没接上，或者少描了一段，补上才算得了重合。</li><li>“还对不上”：先别管细节，回头看大轮廓。</li></ul>
 <p><strong>画歪了</strong>，从大到小查：单位取得对不对，关系是不是看错了，圆心该往哪边移。关系没错、只是偏胖或偏瘦，就把那段长度再等分一次，圆心挪一格。比如圆心在 10 格处偏胖，就试 11 格。</p>
 <p>光看数字找不到差在哪时，请用户发一张 Studio 画面的截图，原图会垫在线稿下面，一眼能看出哪一段偏了。<br>一次只改一个原因，说清楚改了什么、为什么。</p>
+    </article>
+  </main>
+
+  <main class="read" id="about" hidden>
+    <section class="lead">
+      <h2>谢谢盖工</h2>
+      <p>示例里有十张图，从三心拱到蝙蝠侠，作法都来自 B站 UP 主<a href="https://space.bilibili.com/3546846825810023" target="_blank" rel="noopener">盖工搞咒语去了</a>的《<a href="https://space.bilibili.com/3546846825810023/lists/9103752?type=season" target="_blank" rel="noopener">古法画图</a>》。看着很复杂的图，用直尺和圆规也能一步步拆明白。谢谢盖工把这些讲给大家看。</p>
+      <p>这些稿子开头都写着出自哪一集、从几分几秒开始画，推荐去看原视频。稿子是照着视频整理的，有出入的地方，以盖工的视频为准。</p>
+    </section>
+    <article class="doc">
+      <h3>为什么做尺规手记</h3>
+      <p>为了帮我自己学尺规作图。看别人推图很过瘾，轮到自己，却不知道第一笔该落在哪。所以我做了这个工具：作法一行一行写下来，每一步合不合法马上能验算，没看懂就退回去再放一遍。最后，还是要在纸上亲手画出来。</p>
+      <h3>Kanon 是什么</h3>
+      <p>写稿子用的语言，是我们自己想的。目的很简单：好写，而且能验证一份作法是不是合法的尺规作图。一行就是一步，只能过两点画直线、画圆、取交点，不能填坐标和长度。哪一步不合法，检查器会指出是哪一行。写法在 <a href="#kanon">Kanon</a> 那一页。</p>
+      <h3>你也来玩</h3>
+      <p>希望你也能在这里画出自己的第一张图。</p>
+      <ul>
+        <li><strong>没画过</strong>：从鱼膘形开始，照着灰字写五行，就画好了。</li>
+        <li><strong>想练手</strong>：在 <a href="#studio">Studio</a> 点画面右上角的小图，里面灰色的图案都可以自己去画。画好了，和原图重合 95% 以上，它就会变成彩色。</li>
+        <li><strong>想加自己的图案</strong>：在 <a href="#studio">Studio</a> 点“新建”，放上你的图。</li>
+      </ul>
+      <p>你也可以用 <a href="#skill">Skill</a> 让 AI 帮你，但是就像<a href="https://www.bilibili.com/video/BV1uQh463E8V/?t=136" target="_blank" rel="noopener">盖工说的</a>那样，推图这件事，AI 又不掉头发。</p>
+      <div class="row"><button class="first main">画第一张图</button></div>
     </article>
   </main>
 </div>
@@ -4520,7 +4545,7 @@ ${GUIDE}`, done: "已拷贝，和你的图一起发出去" },
     kanon: { text: GUIDE, done: "已拷贝" }
   };
   function turnPage() {
-    const page = COPIES[location.hash.slice(1)] ? location.hash.slice(1) : "studio";
+    const page = [...reading].find((main) => `#${main.id}` === location.hash)?.id ?? "studio";
     if (page !== "studio") stop();
     app.dataset.page = page;
     for (const main of reading) main.hidden = main.id !== page;
@@ -4537,10 +4562,13 @@ ${GUIDE}`, done: "已拷贝，和你的图一起发出去" },
       sent.textContent = "";
     }, 6e3);
   }
-  function openBlank() {
+  function openIn(id) {
     location.hash = "#studio";
     turnPage();
-    open("blank");
+    open(id);
+  }
+  function openBlank() {
+    openIn("blank");
     turnTo("code");
     src.focus();
     src.select();
@@ -4548,10 +4576,11 @@ ${GUIDE}`, done: "已拷贝，和你的图一起发出去" },
   function mountPages() {
     for (const main of reading) {
       for (const el of main.querySelectorAll("pre.kn")) el.innerHTML = highlight(el.textContent);
-      main.querySelector(".copy").onclick = () => copyPage(main);
+      main.querySelector(".copy")?.addEventListener("click", () => copyPage(main));
       main.querySelector(".blank")?.addEventListener("click", openBlank);
     }
     document.querySelector("#skill .new").onclick = () => $("pick").click();
+    document.querySelector("#about .first").onclick = () => openIn(LESSON.id);
     addEventListener("hashchange", turnPage);
     turnPage();
   }

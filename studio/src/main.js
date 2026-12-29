@@ -8,7 +8,7 @@
  *   shelf.js      打开和更换稿子              mine.js       自己新建的稿子和图，存在浏览器里
  *   export.js     导出图片
  *   lesson.js     教程，打开网页时带着写一遍
- *   pages.js      Kanon、Studio、Skill 三页，拷贝正文
+ *   pages.js      Kanon、Studio、Skill、About 四页，拷贝正文
  *   screen.js     页面布局、提示条            canvas/       镜头、画线、放名字、点选
  *
  * 组件之间可以互相引用。每个文件加载时只定义东西，挂事件都放在各自的 mount 函数里，
