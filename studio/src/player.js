@@ -1,5 +1,6 @@
 /* 逐步播放：走到第几步、放到几成，以及“说明、进度条、按钮”这一排。 */
 import { $, src, here, typing } from './dom.js';
+import { LESSON } from './data.js';
 import { doc, ref, shown, now, frames, at, goal, onward, progress, playing, deep, aux, hand, moveTo, setAux, setProgress, setPlaying, setDeep, setPicked } from './state.js';
 import { build, describe, lastStep, lineOf, codeAt } from './timeline.js';
 import { render, stale } from './canvas/render.js';
@@ -43,7 +44,7 @@ export function show() {
   $('fin').textContent = f?.final && !aux ? '看辅助线' : '看成图'; $('fin').disabled = !frames.at(-1)?.final;
   $('say').classList.toggle('coded', !!code); $('from').hidden = !code; $('from').textContent = code && `${f.line}　${code}`; $('from').title = '到稿子里看这一行';
   $('word').innerHTML = f ? describe(f) : '正在一步步验算，算完就能看图';
-  $('prev').disabled = at <= 0; $('next').disabled = at >= n; $('run').disabled = n < 0;
+  $('prev').disabled = at <= 0; $('next').disabled = at >= n; $('run').disabled = n < 1; $('try').classList.toggle('main', !n && doc !== LESSON); // 还没有作法：没什么可播放的，亮的是“动手画”。教程自己会说该做什么
   $('deep').hidden = !shown?.steps.some((s) => s.inner);
   draw(); markLines(); drawCard(); keep();
 }

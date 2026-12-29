@@ -4689,7 +4689,8 @@ onmessage = (e) => {
     $("word").innerHTML = f ? describe(f) : "正在一步步验算，算完就能看图";
     $("prev").disabled = at <= 0;
     $("next").disabled = at >= n;
-    $("run").disabled = n < 0;
+    $("run").disabled = n < 1;
+    $("try").classList.toggle("main", !n && doc !== LESSON);
     $("deep").hidden = !shown?.steps.some((s) => s.inner);
     draw2();
     markLines();
