@@ -1,5 +1,5 @@
-/* 整个页面的布局：手机上页名收进菜单、两屏切换、弹出键盘时让位、画面上的提示条、对话框的关闭。 */
-import { $, app, src, narrow } from './dom.js';
+/* 整个页面的布局：两屏切换、弹出键盘时让位、画面上的提示条、对话框的关闭。 */
+import { $, app, src, typing, narrow } from './dom.js';
 import { stop } from './player.js';
 
 /* 手机上稿子（code）和画面（paper）各占一屏；电脑上两边都在，切换不起作用 */
@@ -26,16 +26,12 @@ function closeOutside(d) { // 点对话框外面就关上
   });
 }
 
-function foldPages() { // 手机上四个页名收进菜单，点开才弹出来；电脑上平铺在顶上
-  $('pages').toggleAttribute('popover', narrow.matches);
-}
-
 export function mountScreen() {
-  foldPages(); narrow.addEventListener('change', foldPages);
-  $('pages').onclick = (e) => { if (narrow.matches && e.target.closest('a')) $('pages').hidePopover?.(); };
   $('tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) turnTo(b.dataset.view); };
-  window.visualViewport?.addEventListener('resize', makeRoom);
-  src.addEventListener('focus', makeRoom); src.addEventListener('blur', makeRoom);
+  if (typing) {
+    window.visualViewport?.addEventListener('resize', makeRoom);
+    src.addEventListener('focus', makeRoom); src.addEventListener('blur', makeRoom);
+  }
   for (const d of document.querySelectorAll('dialog')) {
     d.querySelector('[data-close]').onclick = () => d.close();
     if (!('closedBy' in HTMLDialogElement.prototype)) closeOutside(d); // Safari 还不认 closedby

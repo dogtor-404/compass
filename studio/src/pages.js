@@ -1,6 +1,6 @@
-/* 顶上的 Kanon、Studio、Skill、About 四页，以及 Kanon、Skill 两页上的拷贝。
+/* 顶上的 Kanon、Studio、Skill、About 四页，手机上收进菜单；以及 Kanon、Skill 两页上的拷贝。
  * 这两页的正文在 ../../skill/SKILL.md 和 ../../kanon/guide.md，打包时装进来；About 直接写在 index.html 里。 */
-import { $, app, copy, src } from './dom.js';
+import { $, app, copy, src, narrow } from './dom.js';
 import { GUIDE, SKILL, LESSON } from './data.js';
 import { highlight } from './editor.js';
 import { stop } from './player.js';
@@ -35,7 +35,13 @@ function openBlank() { // 打开空白稿，全选好，直接粘贴或者动手
   src.focus(); src.select();
 }
 
+function foldPages() { // 手机上四个页名收进菜单，点开才弹出来；电脑上平铺在顶上
+  $('pages').toggleAttribute('popover', narrow.matches);
+}
+
 export function mountPages() {
+  foldPages(); narrow.addEventListener('change', foldPages);
+  $('pages').onclick = (e) => { if (narrow.matches && e.target.closest('a')) $('pages').hidePopover?.(); };
   for (const main of reading) {
     for (const el of main.querySelectorAll('pre.kn')) el.innerHTML = highlight(el.textContent);
     main.querySelector('.copy')?.addEventListener('click', () => copyPage(main));

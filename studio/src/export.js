@@ -42,8 +42,7 @@ async function preview() {
   const png = await toPng(svgUrl, W, H), pngUrl = URL.createObjectURL(png);
   if (mine !== latest) return drop([svgUrl, pngUrl]); // 期间又换了样子
   $('shot').src = pngUrl;
-  $('png').href = pngUrl; $('png').download = `${name}.png`;
-  $('svg').href = svgUrl; $('svg').download = `${name}.svg`;
+  for (const [id, url] of [['png', pngUrl], ['svg', svgUrl]]) if ($(id)) { $(id).href = url; $(id).download = `${name}.${id}`; } // Toy 里只存 PNG
   tell(`${W} × ${H} 像素。按钮没反应时，长按或右键上面的图保存`);
   drop(urls); urls = [svgUrl, pngUrl]; files = { svg, png }; // 新的好了才作废旧的
 }
@@ -58,7 +57,8 @@ const tell = (text) => { $('told').textContent = text; };
 const refresh = () => preview().catch(() => tell('这张图没能生成出来，换一种样子试试'));
 
 /* ── 保存 ── */
-let saver = null; // 放在 claude.ai 上时，普通的下载会被拦住，要经过它的接口；自己电脑上打开就是普通下载
+let saver = null; // 有的地方普通的下载会被拦住，要经过它的接口，由入口交进来：claude.ai 见 main.js，B站 App 见 ../toy/sdk.js
+export function setSaver(s) { saver = s; }         // s.save({ filename, data })，返回 Promise
 function save(e) {
   const { id } = e.currentTarget, data = files[id];
   if (!saver || !data) return;
@@ -73,7 +73,6 @@ async function copyText() {
 export function mountExport() {
   $('save').onclick = () => { stop(); if (!shown.strokes.length) kind = 'aux'; $('out').showModal(); refresh(); };
   $('kinds').onclick = (e) => { if (e.target.dataset.kind) { kind = e.target.dataset.kind; refresh(); } };
-  $('png').onclick = $('svg').onclick = save;
+  for (const id of ['png', 'svg']) if ($(id)) $(id).onclick = save;
   $('copy').onclick = copyText;
-  window.claude?.use?.('downloads')?.then((d) => { saver = d; }, () => {});
 }

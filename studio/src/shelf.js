@@ -1,15 +1,15 @@
 /* 选图：打开一份稿子，连同它的原稿；和“换一张图”那一页。 */
-import { $, app, esc, src, store, narrow } from './dom.js';
+import { $, app, esc, src, store, here, narrow } from './dom.js';
 import { DOCS, EXAMPLES, LESSON } from './data.js';
 import { mine, create, discard, isEmpty } from './mine.js';
 import { doc, hand as drawing, openDoc, becomeDoc } from './state.js';
 import { anew } from './canvas/camera.js';
-import { stop, show } from './player.js';
+import { stop, show, setSpeed } from './player.js';
 import { setText, syncRows, syncScroll, drawReset, pickName } from './editor.js';
 import { check } from './verify.js';
 import { turnTo, note } from './screen.js';
 import { bring } from './reference.js';
-import { openLesson } from './lesson.js';
+import { openLesson, firstId } from './lesson.js';
 import { enter } from './hand/hand.js';
 
 export function lastId() { // 上次看的那一份，教程不算
@@ -39,6 +39,11 @@ export function open(id, text, step, run, hand) {
   turnTo(drawing || doc.ref || src.value.replace(/\/\/.*/g, '').trim() ? 'paper' : 'code'); // 有图的先看，动手画的先画，空白稿子先写
   bring(doc.ref); check();
   syncRows(); syncScroll(); openLesson(); show();
+}
+
+export function resume(last = JSON.parse(here.get('kanon.place')) || {}) { // 打开网页时：接着上次的。不给 last，就按标签页里记着的，见 player.js 的 place
+  setSpeed(last.speed || 1);
+  open(last.id || firstId(), last.text, last.at, last.playing, last.hand);
 }
 
 export function drawName() { // 画面右上角：现在是哪一份

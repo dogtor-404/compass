@@ -6,7 +6,7 @@
  *
  * 这里管的是：选了哪个动作、问到哪里、撤销，还有写进去以后的事。写进去照常验算，
  * 没通过就退回原样，所以稿子里不会留下画不出来的一步。 */
-import { $, app, src, narrow } from '../dom.js';
+import { $, app, src, typing, narrow } from '../dom.js';
 import { LESSON } from '../data.js';
 import { doc, now, shown, frames, hand, setHand, setQuiet, moveTo } from '../state.js';
 import { lastStep } from '../timeline.js';
@@ -144,7 +144,7 @@ export function drawPanel() {
   const bad = !!now && !sound(), row = asked?.go ? [{ label: asked.go, main: true, why: !chosen.size }] : asked?.keys?.map((k) => ({ ...k, why: whyNot(k.it) })) ?? [];
   const tip = nextTap(tool, said), best = tip?.rest && row.findIndex(({ it }) => it?.every?.((p) => tip.rest.some((q) => near(p, q)))); // 教程里接下来该点的
   beckon = tip?.rest && best < 0 && asked?.tap ? tip.rest[0] : null;
-  tell(bad ? `第 ${now.problems[0]?.line} 行有错，改好才能接着画` : told || asked?.text || (read(src.value).length || doc === LESSON ? '点下面一个动作，接着画' : `点一个动作开始画。有写好的稿子，${narrow.matches ? '到“稿子”里粘贴' : '粘贴到左边'}`));
+  tell(bad ? `第 ${now.problems[0]?.line} 行有错，改好才能接着画` : told || asked?.text || (read(src.value).length || doc === LESSON ? '点下面一个动作，接着画' : `点一个动作开始画${typing ? `。有写好的稿子，${narrow.matches ? '到“稿子”里粘贴' : '粘贴到左边'}` : ''}`));
   $('knobs').innerHTML = bad ? '<button type="button" data-knob="fix">去看看</button>' : asked?.side ? `<button type="button" data-knob="side">${asked.side.label}</button>` : '';
   $('undo').ariaLabel = $('undo').title = trail.length ? '退一步' : '撤销';
   $('undo').ariaDisabled = !(trail.length || past.length || (doc.mine && read(src.value).length)); $('undo').classList.toggle('next', !!tip?.undo);
@@ -183,7 +183,7 @@ function setUp(on) {
   clear(''); width = []; last = null; asked = null; hot = null; beckon = null; told = ''; waiting.length = 0;
   $('hand').hidden = !on; app.classList.toggle('hand', on);
 }
-export function enter(on = narrow.matches && (doc === LESSON || (!doc.ref && !read(src.value).length))) { // 换了稿子。手机上的教程和空白稿直接动手画
+export function enter(on = (narrow.matches || !typing) && (doc === LESSON || (!doc.ref && !read(src.value).length))) { // 换了稿子。手机上、不能打字的地方，教程和空白稿直接动手画
   past.length = 0; hope = null; before = src.value;
   setUp(on); drawPanel();
 }

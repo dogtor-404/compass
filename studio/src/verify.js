@@ -1,6 +1,6 @@
 /* 验算：把稿子交给检查器，再把结论和报错写到页面上。
  * 放在另一个线程里做，算得久也不耽误打字和播放。只有检查器能给出结论。 */
-import { $, esc, src } from './dom.js';
+import { $, esc, src, typing } from './dom.js';
 import { Kanon, LIB, LESSON, sourceOf } from './data.js';
 import { doc, now, shown, frames, at, deep, ref, goal, onward, opening, hand, forgetResult, setResult } from './state.js';
 import { build, lastStep } from './timeline.js';
@@ -118,5 +118,5 @@ let warned = null;                                 // 哪一份说过没存进�
 function notKept() { // 动手画的时候只说一次，画完下一笔就收起来，不然一直盖着要点的图
   if (hand && warned === doc) return '';
   warned = doc;
-  return '这份没能存进浏览器，关掉网页就没了。可能是存满了，到“换一张图”里删几份旧的';
+  return `这份没能存进浏览器，关掉网页就没了。${typing ? '可能是存满了，到“换一张图”里删几份旧的' : '登录 B站 以后会自动存'}`;
 }

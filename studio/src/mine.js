@@ -5,7 +5,7 @@
 import { esc, store } from './dom.js';
 import { BLANK } from './data.js';
 
-const STARTS = [BLANK.text, '// 从 P、Q 两个点开始\n']; // 新稿一打开就有的那一行，后一句是以前的
+const STARTS = [BLANK.text, '// 从 P、Q 两个点开始\n']; // 新稿一打开就有的那一行，后一句是以前的，也是 Toy 里的
 export const untouched = (text) => ['', ...STARTS].some((s) => s.trim() === (text ?? '').trim()); // 还什么都没写
 
 let list = null;                                   // 每份 { id, time, text 稿子, url 图, lost 没存进去 }

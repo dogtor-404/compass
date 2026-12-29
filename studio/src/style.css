@@ -17,6 +17,7 @@
   --hair:light-dark(rgb(24 61 54/.09),rgb(228 239 232/.1));
   --shade:0 1px 2px light-dark(rgb(24 61 54/.05),rgb(0 0 0/.3)),0 8px 28px light-dark(rgb(24 61 54/.09),rgb(0 0 0/.38));
   --target:36px;
+  --top:0px; --right:env(safe-area-inset-right,0px); --bottom:env(safe-area-inset-bottom,0px); --left:env(safe-area-inset-left,0px); /* 四边被刘海、底部横条占掉多少。B站 App 里由它告诉，见 ../toy/sdk.js */
   --serif:"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,serif;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,"PingFang SC",monospace;
 }
@@ -59,7 +60,7 @@ input[type=range] { accent-color:var(--green); min-height:var(--target); margin:
   display:grid;
   grid-template:"head head" auto "code paper" minmax(0,1fr)/minmax(320px,38%) minmax(0,1fr);
   gap:12px 14px;
-  padding:12px max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+  padding:calc(12px + var(--top)) max(18px,var(--right)) max(16px,var(--bottom)) max(18px,var(--left));
 }
 header { grid-area:head; display:flex; align-items:center; gap:22px }
 .site,.bar { display:flex; align-items:center; gap:10px }
@@ -365,8 +366,8 @@ dialog {
   box-shadow:var(--shade);
   padding:20px 22px 22px;
   width:min(860px,calc(100vw - 24px));
-  max-height:calc(100vh - 24px);
-  max-height:calc(100dvh - 24px);
+  max-height:calc(100vh - 24px - var(--top) - var(--bottom));
+  max-height:calc(100dvh - 24px - var(--top) - var(--bottom));
   overflow:auto;
   overscroll-behavior:contain;
 }
@@ -411,7 +412,7 @@ dialog .x { right:12px; top:12px }
 
 @media(max-width:760px) {
   /* 手机：稿子和画面各占一屏，顶上切换。看不见的那一屏只是藏起来，位置和滚动都留着 */
-  .app { grid-template:"head" auto "main" minmax(0,1fr)/minmax(0,1fr); gap:0; padding:0 0 env(safe-area-inset-bottom) }
+  .app { grid-template:"head" auto "main" minmax(0,1fr)/minmax(0,1fr); gap:0; padding:var(--top) var(--right) var(--bottom) var(--left) }
   .app.taught[data-page=studio] { grid-template:"head" auto "lesson" auto "main" minmax(0,1fr)/minmax(0,1fr) }
   #lesson { margin:0 10px 10px; padding:0 14px 10px }
   #task h2 { font-size:16px }
@@ -511,7 +512,7 @@ dialog .x { right:12px; top:12px }
     border-width:0;
     border-radius:22px 22px 0 0;
     z-index:5;
-    padding-bottom:max(12px,env(safe-area-inset-bottom));
+    padding-bottom:max(12px,var(--bottom));
   }
   #card .src { min-height:44px; color:var(--green) }
   .read { grid-row:auto; grid-area:main; padding:30px 18px 40px; border:0; border-radius:20px 20px 0 0; font-size:16px; line-height:1.65 }

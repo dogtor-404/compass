@@ -2,7 +2,7 @@
  *
  * 写到哪一步不另外记，每次都看稿子已经作出了什么，所以改稿、撤销、重新载入都对得上。
  * 名字随用户起，只看作出来的东西对不对。 */
-import { $, app, src, store, narrow } from './dom.js';
+import { $, app, src, store, typing, narrow } from './dom.js';
 import { Kanon, LIB, LESSON } from './data.js';
 import { doc, now, shown, hand, moveTo } from './state.js';
 import { lastStep } from './timeline.js';
@@ -10,11 +10,13 @@ import { go, play } from './player.js';
 import { turnTo } from './screen.js';
 import { insert } from './keys.js';
 import { open, lastId, showShelf } from './shelf.js';
-import { drawPanel } from './hand/hand.js';
+import { drawPanel, turnHand } from './hand/hand.js';
 import { near } from './hand/aim.js';
 
 let done = 0, all = 5;                             // 写好了几步，一共几步：两个圆、交点、两段弧。动手画少一步，交点自己就有
 let task = { code: '' };                           // 现在要做的：title、help，code 要写的那一行，line 要换掉的是第几行，tap 动手画时怎么做，有自己的 help，有的还有 title
+
+const tapping = () => hand || !typing;              // 按动手画的说法来教。不能打字的地方只有这一种
 
 /* ── 看稿子写到哪了 ── */
 function result() { // 有写错的行，就只看它前面的
@@ -46,13 +48,13 @@ function survey(r) {
     [left, `stroke arc(${b}, ${C}, ${D})`, `沿圆 <b>${b}</b> 描左边的弧，从 <b>${C}</b> 到 <b>${D}</b>`, '还是逆时针走，经过 P，和右边那段合上。',
       { act: 'ink', at: [left1], title: '再描左边这段弧', help: '点左边这段弧，和右边那段合上，就是鱼膘形。' }],
   ];
-  const todo = steps.filter(([, , , , tap]) => tap || !hand), all = todo.length, next = todo.find(([ok]) => !ok), count = todo.filter(([ok]) => ok).length;
+  const todo = steps.filter(([, , , , tap]) => tap || !tapping()), all = todo.length, next = todo.find(([ok]) => !ok), count = todo.filter(([ok]) => ok).length;
   const wrong = r.strokes.find((s) => !isRight(s) && !isLeft(s));
   if (wrong) return { all, count: Math.min(count, all - 1), ...amiss(wrong, next, on(as, wrong.on) ? steps[3] : steps[4], arc(wrong, [...as, ...bs], tips, tips)) };
   return next ? { all, count, code: next[1], title: next[2], help: next[3], tap: next[4] } : { all, count, code: '' };
 }
 function amiss({ shape, line }, next, [ok, code], turned) { // 描错了一笔。turned：两头对，方向反了
-  if (hand) return { line, code: '', title: '这一笔不在鱼膘上', tap: { help: '成品只要中间两段弧。再点它一下就擦掉，或者点右下角的撤销。' } };
+  if (tapping()) return { line, code: '', title: '这一笔不在鱼膘上', tap: { help: '成品只要中间两段弧。再点它一下就擦掉，或者点右下角的撤销。' } };
   if (!next || ok) return { line, code: '', title: '多描了一笔', help: `第 ${line} 行用不着，删掉它就好。` };
   if (turned) return { line, code, title: '描到外面那一大段了', help: `弧都按逆时针走，把第 ${line} 行的两个点换个次序。` };
   return { line, code, title: shape === 'circle' ? '整个圆都描上了' : '这一笔描错了地方', help: `成品只要中间这一段，第 ${line} 行改成这样。` };
@@ -75,6 +77,7 @@ export function whole(text) { // 照着灰字还没写完的那一行先不验�
   return half(lines.at(-1)) ? lines.slice(0, -1).join('\n') : text;
 }
 export function hint() {
+  if (!typing) return;
   const lines = src.value.split('\n'), last = lines.at(-1), left = rest(last);
   const below = left === null && !task.line && now?.status === 'pass'; // 最后一行写好了，灰字放到下一行
   $('ghost').hidden = doc !== LESSON || (left === null && !below);
@@ -104,7 +107,8 @@ const never = () => !!store.get('kanon.nolesson');  // 点过“下次不展示�
 export const firstId = () => (never() ? lastId() : LESSON.id); // 打开网页先看哪一份
 function toggleNever() { store.set('kanon.nolesson', never() ? null : '1'); draw(); }
 
-const BUTTONS = { never: toggleNever, skip: () => open(lastId()), mine, write, shelf: showShelf, blank: () => open('blank'), again: () => $('reset').click() };
+const goOn = () => { turnTo('paper'); turnHand(true); };
+const BUTTONS = { never: toggleNever, skip: () => open(lastId()), mine, write, hand: goOn, shelf: showShelf, blank: () => open('blank'), again: () => $('reset').click() };
 function draw() {
   const over = done === all, row = (html) => `<div class="row">${html}</div>`;
   $('nth').textContent = over ? '教程：画一个鱼膘形' : `教程 ${done + 1} / ${all}　画一个鱼膘形`;
@@ -112,8 +116,9 @@ function draw() {
   $('lesson').querySelector('[data-do=never]').ariaPressed = never();
   $('task').innerHTML = over
     ? '<h2>鱼膘形画好了</h2><p>按播放键从头看一遍。点图上任何一笔，能看到它是哪一行画的。</p>'
-    : `<h2>${(hand && task.tap.title) || task.title}</h2><p>${hand ? task.tap.help : task.help}</p>`;
+    : `<h2>${(tapping() && task.tap.title) || task.title}</h2><p>${tapping() ? task.tap.help : task.help}</p>`;
   $('todo').innerHTML = over ? `<button data-do="shelf" class="main">挑一张图</button><button data-do="blank">自己画一张</button><button data-do="again">再来一遍</button>`
+    : !typing ? (hand ? '' : '<button data-do="hand" class="main">接着画</button>')
     : task.code ? `<code>${task.code}</code><button data-do="mine">我来写</button><button data-do="write">替我写</button>` : '';
 }
 

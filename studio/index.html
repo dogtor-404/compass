@@ -25,6 +25,7 @@
   --hair:light-dark(rgb(24 61 54/.09),rgb(228 239 232/.1));
   --shade:0 1px 2px light-dark(rgb(24 61 54/.05),rgb(0 0 0/.3)),0 8px 28px light-dark(rgb(24 61 54/.09),rgb(0 0 0/.38));
   --target:36px;
+  --top:0px; --right:env(safe-area-inset-right,0px); --bottom:env(safe-area-inset-bottom,0px); --left:env(safe-area-inset-left,0px); /* 四边被刘海、底部横条占掉多少。B站 App 里由它告诉，见 ../toy/sdk.js */
   --serif:"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,serif;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,"PingFang SC",monospace;
 }
@@ -67,7 +68,7 @@ input[type=range] { accent-color:var(--green); min-height:var(--target); margin:
   display:grid;
   grid-template:"head head" auto "code paper" minmax(0,1fr)/minmax(320px,38%) minmax(0,1fr);
   gap:12px 14px;
-  padding:12px max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+  padding:calc(12px + var(--top)) max(18px,var(--right)) max(16px,var(--bottom)) max(18px,var(--left));
 }
 header { grid-area:head; display:flex; align-items:center; gap:22px }
 .site,.bar { display:flex; align-items:center; gap:10px }
@@ -373,8 +374,8 @@ dialog {
   box-shadow:var(--shade);
   padding:20px 22px 22px;
   width:min(860px,calc(100vw - 24px));
-  max-height:calc(100vh - 24px);
-  max-height:calc(100dvh - 24px);
+  max-height:calc(100vh - 24px - var(--top) - var(--bottom));
+  max-height:calc(100dvh - 24px - var(--top) - var(--bottom));
   overflow:auto;
   overscroll-behavior:contain;
 }
@@ -419,7 +420,7 @@ dialog .x { right:12px; top:12px }
 
 @media(max-width:760px) {
   /* 手机：稿子和画面各占一屏，顶上切换。看不见的那一屏只是藏起来，位置和滚动都留着 */
-  .app { grid-template:"head" auto "main" minmax(0,1fr)/minmax(0,1fr); gap:0; padding:0 0 env(safe-area-inset-bottom) }
+  .app { grid-template:"head" auto "main" minmax(0,1fr)/minmax(0,1fr); gap:0; padding:var(--top) var(--right) var(--bottom) var(--left) }
   .app.taught[data-page=studio] { grid-template:"head" auto "lesson" auto "main" minmax(0,1fr)/minmax(0,1fr) }
   #lesson { margin:0 10px 10px; padding:0 14px 10px }
   #task h2 { font-size:16px }
@@ -519,7 +520,7 @@ dialog .x { right:12px; top:12px }
     border-width:0;
     border-radius:22px 22px 0 0;
     z-index:5;
-    padding-bottom:max(12px,env(safe-area-inset-bottom));
+    padding-bottom:max(12px,var(--bottom));
   }
   #card .src { min-height:44px; color:var(--green) }
   .read { grid-row:auto; grid-area:main; padding:30px 18px 40px; border:0; border-radius:20px 20px 0 0; font-size:16px; line-height:1.65 }
@@ -663,6 +664,7 @@ dialog .x { right:12px; top:12px }
     <span class="gap"></span>
     <button id="save" class="ico" aria-label="导出"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 11.5V2M5.5 5L9 1.8 12.500 5M3 9.500V16H15V9.500"/></svg><span>导出</span></button>
     <button id="pick" class="ico main" aria-label="新建" title="选一张图，照着它画一张新的"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3V15M3 9H15"/></svg><span>新建</span></button>
+    <input id="file" type="file" accept="image/*" hidden>
     </div>
   </header>
 
@@ -714,7 +716,6 @@ dialog .x { right:12px; top:12px }
       <div id="acts" role="toolbar" focusgroup="toolbar wrap" aria-label="动作" aria-controls="fig"></div>
       <div id="picks" role="group" aria-labelledby="tell" hidden></div>
     </div>
-    <input id="file" type="file" accept="image/*" hidden>
   </section>
 
   <main class="read" id="kanon" hidden>
@@ -2547,6 +2548,7 @@ stroke ground</pre>
   var app = $("app");
   var src = $("src");
   var fig = $("fig");
+  var typing = src.matches("textarea");
   var narrow = matchMedia("(max-width:760px)");
   async function copy(text) {
     try {
@@ -2554,15 +2556,22 @@ stroke ground</pre>
       return true;
     } catch {
     }
-    const back2 = document.activeElement, box2 = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
-    box2.style.cssText = "position:fixed;top:0;opacity:0";
+    const back2 = document.activeElement, box2 = Object.assign(document.createElement("pre"), { textContent: text });
+    const give = (e) => {
+      e.clipboardData.setData("text/plain", text);
+      e.preventDefault();
+    };
+    box2.style.cssText = "position:fixed;top:0;opacity:0;-webkit-user-select:text;user-select:text";
     ([...document.querySelectorAll("dialog[open]")].pop() || document.body).append(box2);
-    box2.select();
+    getSelection().selectAllChildren(box2);
+    addEventListener("copy", give, true);
     try {
       return document.execCommand("copy");
     } catch {
       return false;
     } finally {
+      removeEventListener("copy", give, true);
+      getSelection().removeAllRanges();
       box2.remove();
       back2?.focus({ preventScroll: true });
     }
@@ -2596,8 +2605,8 @@ stroke ground</pre>
     id: "blank",
     group: EXAMPLES[0].group,
     title: "空白稿",
-    text: "// 给图形起个名字\n",
-    // 第一行就是名字，见 mine.js
+    text: typing ? "// 给图形起个名字\n" : "// 从 P、Q 两个点开始\n",
+    // 第一行就是名字，见 mine.js。不能打字的，写了也改不了
     pic: '<svg viewBox="-1 -1 3 2"><circle r=".07" fill="currentColor"/><circle cx="1" r=".07" fill="currentColor"/></svg>'
   };
   for (const d of EXAMPLES) d.pic ??= `<img src="${d.ref.url}" alt="">`;
@@ -3639,22 +3648,16 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
       if (e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)) d.close();
     });
   }
-  function foldPages() {
-    $("pages").toggleAttribute("popover", narrow.matches);
-  }
   function mountScreen() {
-    foldPages();
-    narrow.addEventListener("change", foldPages);
-    $("pages").onclick = (e) => {
-      if (narrow.matches && e.target.closest("a")) $("pages").hidePopover?.();
-    };
     $("tabs").onclick = (e) => {
       const b = e.target.closest("button");
       if (b) turnTo(b.dataset.view);
     };
-    window.visualViewport?.addEventListener("resize", makeRoom);
-    src.addEventListener("focus", makeRoom);
-    src.addEventListener("blur", makeRoom);
+    if (typing) {
+      window.visualViewport?.addEventListener("resize", makeRoom);
+      src.addEventListener("focus", makeRoom);
+      src.addEventListener("blur", makeRoom);
+    }
     for (const d of document.querySelectorAll("dialog")) {
       d.querySelector("[data-close]").onclick = () => d.close();
       if (!("closedBy" in HTMLDialogElement.prototype)) closeOutside(d);
@@ -3826,6 +3829,7 @@ ${pad}`);
   var done = 0;
   var all = 5;
   var task = { code: "" };
+  var tapping = () => hand || !typing;
   function result() {
     const text = src.value, r = now ?? Kanon.check(whole(text), LIB), bad = r.problems[0];
     return bad ? Kanon.check(text.split("\n").slice(0, bad.line - 1).join("\n"), LIB) : r;
@@ -3875,13 +3879,13 @@ ${pad}`);
         { act: "ink", at: [left1], title: "再描左边这段弧", help: "点左边这段弧，和右边那段合上，就是鱼膘形。" }
       ]
     ];
-    const todo = steps.filter(([, , , , tap]) => tap || !hand), all2 = todo.length, next = todo.find(([ok]) => !ok), count = todo.filter(([ok]) => ok).length;
+    const todo = steps.filter(([, , , , tap]) => tap || !tapping()), all2 = todo.length, next = todo.find(([ok]) => !ok), count = todo.filter(([ok]) => ok).length;
     const wrong = r.strokes.find((s) => !isRight(s) && !isLeft(s));
     if (wrong) return { all: all2, count: Math.min(count, all2 - 1), ...amiss(wrong, next, on2(as, wrong.on) ? steps[3] : steps[4], arc2(wrong, [...as, ...bs], tips, tips)) };
     return next ? { all: all2, count, code: next[1], title: next[2], help: next[3], tap: next[4] } : { all: all2, count, code: "" };
   }
   function amiss({ shape, line: line2 }, next, [ok, code], turned) {
-    if (hand) return { line: line2, code: "", title: "这一笔不在鱼膘上", tap: { help: "成品只要中间两段弧。再点它一下就擦掉，或者点右下角的撤销。" } };
+    if (tapping()) return { line: line2, code: "", title: "这一笔不在鱼膘上", tap: { help: "成品只要中间两段弧。再点它一下就擦掉，或者点右下角的撤销。" } };
     if (!next || ok) return { line: line2, code: "", title: "多描了一笔", help: `第 ${line2} 行用不着，删掉它就好。` };
     if (turned) return { line: line2, code, title: "描到外面那一大段了", help: `弧都按逆时针走，把第 ${line2} 行的两个点换个次序。` };
     return { line: line2, code, title: shape === "circle" ? "整个圆都描上了" : "这一笔描错了地方", help: `成品只要中间这一段，第 ${line2} 行改成这样。` };
@@ -3901,6 +3905,7 @@ ${pad}`);
     return half(lines.at(-1)) ? lines.slice(0, -1).join("\n") : text;
   }
   function hint() {
+    if (!typing) return;
     const lines = src.value.split("\n"), last3 = lines.at(-1), left = rest(last3);
     const below = left === null && !task.line && now?.status === "pass";
     $("ghost").hidden = doc !== LESSON || left === null && !below;
@@ -3933,14 +3938,18 @@ ${task.code}`, end, end);
     store.set("kanon.nolesson", never() ? null : "1");
     draw();
   }
-  var BUTTONS = { never: toggleNever, skip: () => open(lastId()), mine: mine2, write: write2, shelf: showShelf, blank: () => open("blank"), again: () => $("reset").click() };
+  var goOn = () => {
+    turnTo("paper");
+    turnHand(true);
+  };
+  var BUTTONS = { never: toggleNever, skip: () => open(lastId()), mine: mine2, write: write2, hand: goOn, shelf: showShelf, blank: () => open("blank"), again: () => $("reset").click() };
   function draw() {
     const over2 = done === all, row = (html) => `<div class="row">${html}</div>`;
     $("nth").textContent = over2 ? "教程：画一个鱼膘形" : `教程 ${done + 1} / ${all}　画一个鱼膘形`;
     $("lesson").querySelector("[data-do=skip]").hidden = over2;
     $("lesson").querySelector("[data-do=never]").ariaPressed = never();
-    $("task").innerHTML = over2 ? "<h2>鱼膘形画好了</h2><p>按播放键从头看一遍。点图上任何一笔，能看到它是哪一行画的。</p>" : `<h2>${hand && task.tap.title || task.title}</h2><p>${hand ? task.tap.help : task.help}</p>`;
-    $("todo").innerHTML = over2 ? `<button data-do="shelf" class="main">挑一张图</button><button data-do="blank">自己画一张</button><button data-do="again">再来一遍</button>` : task.code ? `<code>${task.code}</code><button data-do="mine">我来写</button><button data-do="write">替我写</button>` : "";
+    $("task").innerHTML = over2 ? "<h2>鱼膘形画好了</h2><p>按播放键从头看一遍。点图上任何一笔，能看到它是哪一行画的。</p>" : `<h2>${tapping() && task.tap.title || task.title}</h2><p>${tapping() ? task.tap.help : task.help}</p>`;
+    $("todo").innerHTML = over2 ? `<button data-do="shelf" class="main">挑一张图</button><button data-do="blank">自己画一张</button><button data-do="again">再来一遍</button>` : !typing ? hand ? "" : '<button data-do="hand" class="main">接着画</button>' : task.code ? `<code>${task.code}</code><button data-do="mine">我来写</button><button data-do="write">替我写</button>` : "";
   }
   function look2() {
     task = survey2(result());
@@ -4028,6 +4037,10 @@ ${task.code}`, end, end);
     openLesson();
     show();
   }
+  function resume(last3 = JSON.parse(here.get("kanon.place")) || {}) {
+    setSpeed(last3.speed || 1);
+    open(last3.id || firstId(), last3.text, last3.at, last3.playing, last3.hand);
+  }
   function drawName() {
     if (doc !== LESSON) store.set("kanon.doc", doc.id);
     if ($("docth").innerHTML !== doc.pic) $("docth").innerHTML = doc.pic;
@@ -4101,7 +4114,7 @@ ${task.code}`, end, end);
 
   // src/reference.js
   var loads = 0;
-  function load2({ url, ...given2 }) {
+  function load2({ url, ...given2 }, again2) {
     const img = new Image(), mine4 = ++loads;
     img.onload = () => {
       if (mine4 !== loads) return;
@@ -4116,6 +4129,13 @@ ${task.code}`, end, end);
       if (ref.note) match();
       else findEdge();
     };
+    img.onerror = () => {
+      if (mine4 !== loads) return;
+      if (again2) note("参考图没能载入，看看网络，再点开一次");
+      else setTimeout(() => {
+        if (mine4 === loads) load2({ url, ...given2 }, true);
+      }, 1500);
+    };
     img.src = url;
   }
   function remove() {
@@ -4128,47 +4148,6 @@ ${task.code}`, end, end);
   function bring(original) {
     if (ref) remove();
     if (original) load2(original);
-  }
-  async function take(file, here3) {
-    if (!file?.type.startsWith("image/")) return;
-    const url = await shrink2(file).catch(() => null);
-    if (!url) return note("这个文件打不开，换一张 PNG 或 JPG 试试");
-    if (app.dataset.page !== "studio") location.hash = "#studio";
-    if (here3 && doc.mine && !doc.mine.url) {
-      givePicture(doc, url);
-      drawName();
-      bring(doc.ref);
-      return turnTo("paper");
-    }
-    open(create(url).id);
-    if (!narrow.matches) pickName();
-  }
-  var SMALL = 4e5;
-  async function shrink2(file) {
-    const raw = await new Promise((ok, no) => {
-      const r = new FileReader();
-      r.onload = () => ok(r.result);
-      r.onerror = no;
-      r.readAsDataURL(file);
-    });
-    const img = await new Promise((ok, no) => {
-      const i = new Image();
-      i.onload = () => ok(i);
-      i.onerror = no;
-      i.src = raw;
-    });
-    if (raw.length <= SMALL) return raw;
-    const w = img.naturalWidth || 1e3, h = img.naturalHeight || 1e3, k = Math.min(1, 1e3 / Math.max(w, h));
-    const c = document.createElement("canvas"), g = c.getContext("2d");
-    c.width = Math.round(w * k);
-    c.height = Math.round(h * k);
-    g.drawImage(img, 0, 0, c.width, c.height);
-    const png = c.toDataURL("image/png");
-    if (png.length <= SMALL) return png;
-    g.globalCompositeOperation = "destination-over";
-    g.fillStyle = "#fff";
-    g.fillRect(0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", 0.9);
   }
   function drawRow() {
     $("drop").hidden = $("refimg").hidden = $("aside").hidden = !ref;
@@ -4230,7 +4209,7 @@ ${task.code}`, end, end);
     if (!ref.edge) return "正在找参考图的边缘…";
     if (!ref.edge.at.length) return "参考图上找不到边缘";
     if (now.status !== "pass" || shown !== now) return "改好了再和原图比";
-    if (!shown.steps.length) return "写出作法，就自动和这张图比";
+    if (!shown.steps.length) return "有了作法，就自动和这张图比";
     return shown.strokes.length ? "" : "没有描边，没有轮廓可比";
   }
   function compare(mine4, again2, first = ref.fresh) {
@@ -4305,7 +4284,7 @@ ${task.code}`, end, end);
     putRate(lack ? `<b>未通过</b> ${lost2 ? "还对不上" : LACK[lack](r)}` : "<b>✓ 通过</b>", lack ? "bad" : "good");
     settle(!lack);
     el.title = `该画的都画到，没有多画，轮廓接上，每条线离原图不超过图案对角线的 2%，就算通过。重合：两个图形叠起来，重合的面积除以合起来的面积。参考图按 ${ref.w} × ${ref.h} 像素比对`;
-    $("tip").textContent = lost2 ? "接着改稿子，会自动重新比" : [
+    $("tip").textContent = lost2 ? "接着改，会自动重新比" : [
       `${r.area === null ? "" : `重合 ${percent(r.area)}，`}${/missed|extra|off/.test(lack) ? "其余" : ""}线条平均偏 ${fine(r.mean)}，最多偏 ${fine(r.most)}`,
       lack !== "extra" && r.extra >= 5e-3 && `${lack ? "" : "另外"}描边有 ${percent(r.extra)} 对不上原图`,
       lack !== "missed" && r.missed >= 5e-3 && `原图还有 ${percent(r.missed)} 没画到`,
@@ -4314,30 +4293,7 @@ ${task.code}`, end, end);
     ].filter(Boolean).join("；");
   }
   function mountReference() {
-    const paper = $("paper");
-    $("pick").onclick = () => $("file").click();
-    $("file").onchange = (e) => {
-      take(e.target.files[0]);
-      e.target.value = "";
-    };
     $("drop").onclick = remove;
-    paper.ondragover = (e) => {
-      e.preventDefault();
-      paper.classList.add("drop");
-    };
-    paper.ondragleave = () => paper.classList.remove("drop");
-    paper.ondrop = (e) => {
-      e.preventDefault();
-      paper.classList.remove("drop");
-      take(e.dataTransfer.files[0], true);
-    };
-    addEventListener("paste", (e) => {
-      const file = e.clipboardData?.files[0];
-      if (file) {
-        e.preventDefault();
-        take(file, true);
-      }
-    });
     whenLost(() => {
       working = false;
       if (ref && !ref.note) findEdge();
@@ -4488,7 +4444,7 @@ onmessage = (e) => {
   function notKept() {
     if (hand && warned === doc) return "";
     warned = doc;
-    return "这份没能存进浏览器，关掉网页就没了。可能是存满了，到“换一张图”里删几份旧的";
+    return `这份没能存进浏览器，关掉网页就没了。${typing ? "可能是存满了，到“换一张图”里删几份旧的" : "登录 B站 以后会自动存"}`;
   }
 
   // src/editor.js
@@ -4599,7 +4555,7 @@ onmessage = (e) => {
     checkSoon();
   }
   function pickName() {
-    if (!untouched(src.value) || !src.value.startsWith("// ")) return;
+    if (!typing || !untouched(src.value) || !src.value.startsWith("// ")) return;
     src.focus();
     src.setSelectionRange(3, src.value.indexOf("\n"));
   }
@@ -4615,8 +4571,8 @@ onmessage = (e) => {
   }
   function mountEditor() {
     src.oninput = edited;
-    src.onpaste = pasteWhole;
-    src.onclick = () => {
+    if (typing) src.onpaste = pasteWhole;
+    if (typing) src.onclick = () => {
       if (src.selectionStart === src.selectionEnd && src.selectionEnd <= src.value.indexOf("\n")) pickName();
     };
     src.onscroll = syncScroll;
@@ -4801,7 +4757,7 @@ onmessage = (e) => {
       draw2();
     };
     addEventListener("keydown", (e) => {
-      if (e.target.matches("textarea,select,input") || e.metaKey || e.ctrlKey || document.querySelector("dialog[open],.app:not([data-page=studio])")) return;
+      if (typing && e.target === src || e.target.matches("select,input") || e.metaKey || e.ctrlKey || document.querySelector("dialog[open],.app:not([data-page=studio])")) return;
       if (hand) {
         if (e.key === "Escape") cancel();
         return;
@@ -5403,9 +5359,9 @@ onmessage = (e) => {
     if (!next) return write3();
     trail.push(was2);
     if (next.go) chosen = new Set(act().choose(facts()));
-    goOn();
+    goOn2();
   }
-  function goOn() {
+  function goOn2() {
     say2("");
     if (asked2?.look) closeUp(asked2.look);
   }
@@ -5507,7 +5463,7 @@ onmessage = (e) => {
     if (trail.length) {
       said = trail.pop();
       chosen = null;
-      return goOn();
+      return goOn2();
     }
     const text = past.pop()?.text ?? (doc.mine ? dropLast(src.value) : null);
     if (text !== null) {
@@ -5527,7 +5483,7 @@ onmessage = (e) => {
     const bad = !!now && !sound(), row = asked2?.go ? [{ label: asked2.go, main: true, why: !chosen.size }] : asked2?.keys?.map((k) => ({ ...k, why: whyNot2(k.it) })) ?? [];
     const tip = nextTap(tool, said), best = tip?.rest && row.findIndex(({ it }) => it?.every?.((p) => tip.rest.some((q) => near(p, q))));
     beckon = tip?.rest && best < 0 && asked2?.tap ? tip.rest[0] : null;
-    tell2(bad ? `第 ${now.problems[0]?.line} 行有错，改好才能接着画` : told || asked2?.text || (read(src.value).length || doc === LESSON ? "点下面一个动作，接着画" : `点一个动作开始画。有写好的稿子，${narrow.matches ? "到“稿子”里粘贴" : "粘贴到左边"}`));
+    tell2(bad ? `第 ${now.problems[0]?.line} 行有错，改好才能接着画` : told || asked2?.text || (read(src.value).length || doc === LESSON ? "点下面一个动作，接着画" : `点一个动作开始画${typing ? `。有写好的稿子，${narrow.matches ? "到“稿子”里粘贴" : "粘贴到左边"}` : ""}`));
     $("knobs").innerHTML = bad ? '<button type="button" data-knob="fix">去看看</button>' : asked2?.side ? `<button type="button" data-knob="side">${asked2.side.label}</button>` : "";
     $("undo").ariaLabel = $("undo").title = trail.length ? "退一步" : "撤销";
     $("undo").ariaDisabled = !(trail.length || past.length || doc.mine && read(src.value).length);
@@ -5541,13 +5497,13 @@ onmessage = (e) => {
   }
   var whyNot2 = (it) => asked2.why?.(it) || !act().ask(facts(it)) && act().refuse?.(facts(it)) || "";
   function drawRow2(row, best) {
-    const bar = $("picks"), typing = $("hand").contains(document.activeElement) && document.activeElement;
+    const bar = $("picks"), typing2 = $("hand").contains(document.activeElement) && document.activeElement;
     if (!$("acts").hidden) rolled = $("acts").scrollLeft;
     $("acts").hidden = !!row.length;
     bar.hidden = !row.length;
     if (!row.length) $("acts").scrollLeft = rolled;
     bar.innerHTML = row.map(({ label, main, why }, i) => `<button type="button" data-i="${i}" class="${main ? "main" : ""}${i === best ? " next" : ""}"${why ? ' aria-disabled="true"' : ""}>${label}</button>`).join("");
-    if (typing && !typing.getClientRects().length) (row.length ? bar : $("acts")).querySelector("button:not([aria-disabled=true])")?.focus({ preventScroll: true });
+    if (typing2 && !typing2.getClientRects().length) (row.length ? bar : $("acts")).querySelector("button:not([aria-disabled=true])")?.focus({ preventScroll: true });
   }
   function drawActs(bad, tip) {
     for (const b of $("acts").children) {
@@ -5584,7 +5540,7 @@ onmessage = (e) => {
     $("hand").hidden = !on2;
     app.classList.toggle("hand", on2);
   }
-  function enter(on2 = narrow.matches && (doc === LESSON || !doc.ref && !read(src.value).length)) {
+  function enter(on2 = (narrow.matches || !typing) && (doc === LESSON || !doc.ref && !read(src.value).length)) {
     past.length = 0;
     hope = null;
     before = src.value;
@@ -5724,7 +5680,7 @@ onmessage = (e) => {
   }
   var spot = (p) => [sx(p.x, p.y), sy(p.x, p.y)];
   var ROOM = 17;
-  var SMALL2 = 9;
+  var SMALL = 9;
   var DOT = 7;
   var memo2 = {};
   function spots(s) {
@@ -5746,7 +5702,7 @@ onmessage = (e) => {
     };
     for (const q of list2) {
       q.tight = close(q, ROOM, () => true);
-      q.packed = q.tight && close(q, SMALL2, () => true);
+      q.packed = q.tight && close(q, SMALL, () => true);
     }
     return list2.filter((q) => {
       q.kept = q.p.name || !q.tight || !close(q, DOT, (o) => o.kept || o.p.name);
@@ -6036,6 +5992,74 @@ onmessage = (e) => {
     new ResizeObserver(measure2).observe(fig);
   }
 
+  // src/upload.js
+  async function take(file, here3) {
+    if (!file?.type.startsWith("image/")) return;
+    const url = await shrink2(file).catch(() => null);
+    if (!url) return note("这个文件打不开，换一张 PNG 或 JPG 试试");
+    if (app.dataset.page !== "studio") location.hash = "#studio";
+    if (here3 && doc.mine && !doc.mine.url) {
+      givePicture(doc, url);
+      drawName();
+      bring(doc.ref);
+      return turnTo("paper");
+    }
+    open(create(url).id);
+    if (!narrow.matches) pickName();
+  }
+  var SMALL2 = 4e5;
+  async function shrink2(file) {
+    const raw = await new Promise((ok, no) => {
+      const r = new FileReader();
+      r.onload = () => ok(r.result);
+      r.onerror = no;
+      r.readAsDataURL(file);
+    });
+    const img = await new Promise((ok, no) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = no;
+      i.src = raw;
+    });
+    if (raw.length <= SMALL2) return raw;
+    const w = img.naturalWidth || 1e3, h = img.naturalHeight || 1e3, k = Math.min(1, 1e3 / Math.max(w, h));
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    c.width = Math.round(w * k);
+    c.height = Math.round(h * k);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const png = c.toDataURL("image/png");
+    if (png.length <= SMALL2) return png;
+    g.globalCompositeOperation = "destination-over";
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.9);
+  }
+  function mountUpload() {
+    const paper = $("paper");
+    $("pick").onclick = () => $("file").click();
+    $("file").onchange = (e) => {
+      take(e.target.files[0]);
+      e.target.value = "";
+    };
+    paper.ondragover = (e) => {
+      e.preventDefault();
+      paper.classList.add("drop");
+    };
+    paper.ondragleave = () => paper.classList.remove("drop");
+    paper.ondrop = (e) => {
+      e.preventDefault();
+      paper.classList.remove("drop");
+      take(e.dataTransfer.files[0], true);
+    };
+    addEventListener("paste", (e) => {
+      const file = e.clipboardData?.files[0];
+      if (file) {
+        e.preventDefault();
+        take(file, true);
+      }
+    });
+  }
+
   // src/export.js
   var import_outline2 = __toESM(require_outline());
   var INK2 = "rgb(24,61,54)";
@@ -6078,10 +6102,10 @@ onmessage = (e) => {
     const png = await toPng(svgUrl, W, H), pngUrl = URL.createObjectURL(png);
     if (mine4 !== latest) return drop([svgUrl, pngUrl]);
     $("shot").src = pngUrl;
-    $("png").href = pngUrl;
-    $("png").download = `${name}.png`;
-    $("svg").href = svgUrl;
-    $("svg").download = `${name}.svg`;
+    for (const [id, url] of [["png", pngUrl], ["svg", svgUrl]]) if ($(id)) {
+      $(id).href = url;
+      $(id).download = `${name}.${id}`;
+    }
     tell3(`${W} × ${H} 像素。按钮没反应时，长按或右键上面的图保存`);
     drop(urls);
     urls = [svgUrl, pngUrl];
@@ -6102,6 +6126,9 @@ onmessage = (e) => {
   };
   var refresh = () => preview().catch(() => tell3("这张图没能生成出来，换一种样子试试"));
   var saver = null;
+  function setSaver(s) {
+    saver = s;
+  }
   function save(e) {
     const { id } = e.currentTarget, data = files[id];
     if (!saver || !data) return;
@@ -6124,12 +6151,8 @@ onmessage = (e) => {
         refresh();
       }
     };
-    $("png").onclick = $("svg").onclick = save;
+    for (const id of ["png", "svg"]) if ($(id)) $(id).onclick = save;
     $("copy").onclick = copyText;
-    window.claude?.use?.("downloads")?.then((d) => {
-      saver = d;
-    }, () => {
-    });
   }
 
   // src/pages.js
@@ -6175,7 +6198,15 @@ ${GUIDE}`, done: "已拷贝，和你的图一起发出去" },
     src.focus();
     src.select();
   }
+  function foldPages() {
+    $("pages").toggleAttribute("popover", narrow.matches);
+  }
   function mountPages() {
+    foldPages();
+    narrow.addEventListener("change", foldPages);
+    $("pages").onclick = (e) => {
+      if (narrow.matches && e.target.closest("a")) $("pages").hidePopover?.();
+    };
     for (const main of reading) {
       for (const el of main.querySelectorAll("pre.kn")) el.innerHTML = highlight(el.textContent);
       main.querySelector(".copy")?.addEventListener("click", () => copyPage(main));
@@ -6203,20 +6234,19 @@ ${GUIDE}`, done: "已拷贝，和你的图一起发出去" },
   mountCard();
   mountGestures();
   mountReference();
+  mountUpload();
   mountExport();
   mountShelf();
   mountPages();
   mountLesson();
   mountHand();
-  function start3(d) {
-    const last3 = d.id ? d : JSON.parse(here.get("kanon.place")) || {};
-    setSpeed(last3.speed || 1);
-    open(last3.id || firstId(), last3.text, last3.at, last3.playing, last3.hand);
-  }
+  var start3 = (d) => resume(d.id ? d : void 0);
   var hot2 = window.claude?.hot;
   hot2?.snapshot?.(() => ({ ...place2(), text: src.value }));
   if (hot2?.ready) hot2.ready(start3);
   else start3(hot2?.data ?? {});
+  window.claude?.use?.("downloads")?.then(setSaver, () => {
+  });
 })();
 </script>
 </body>
