@@ -153,6 +153,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
   color:var(--err);
   width:100%;
 }
+#msg #tellai { color:var(--green); font-weight:650 }
 .keys { background:var(--paper); display:flex; gap:6px; overflow-x:auto; padding:0 16px 12px; scrollbar-width:none; scroll-padding:16px }
 .keys button { flex:none }
 .keys .sym { display:none; font-family:var(--mono) }
@@ -1761,6 +1762,25 @@ dialog .x { right:12px; top:12px }
   var src = $("src");
   var fig = $("fig");
   var narrow = matchMedia("(max-width:760px)");
+  async function copy(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+    }
+    const back = document.activeElement, box = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
+    box.style.cssText = "position:fixed;top:0;opacity:0";
+    (document.querySelector("dialog[open]") || document.body).append(box);
+    box.select();
+    try {
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    } finally {
+      box.remove();
+      back?.focus({ preventScroll: true });
+    }
+  }
   var store = {
     get(k) {
       try {
@@ -2909,7 +2929,7 @@ onmessage = (e) => {
     setResult(r, view, list, stepFor(list));
     $("save").disabled = r.status !== "pass" || !r.steps.length;
     tell(r.status, r.status === "pass" && !r.steps.length ? "还没有步骤" : { pass: "✓ 通过", reject: "✕ 拒绝", undecided: "? 无法判定" }[r.status]);
-    $("msg").innerHTML = r.problems.length ? r.problems.map(problemRow).join("") : r.stats ? statsRow(r.stats) : "";
+    $("msg").innerHTML = r.problems.length ? `${r.problems.map(problemRow).join("")}<button id="tellai">拷贝报错，发给 AI 改</button>` : r.stats ? statsRow(r.stats) : "";
     note(noteFor(r, view));
     $("pic").classList.toggle("stale", view !== r);
     $("say").classList.toggle("old", view !== r);
@@ -3026,6 +3046,11 @@ onmessage = (e) => {
     turnTo("code");
     reveal(line2);
   }
+  async function copyProblems(b) {
+    const text = now.problems.map(({ line: line2, message, inner }) => `第 ${line2} 行　${message}${inner ? `（在 ${inner.fn} 里）` : ""}
+    ${now.lines?.[line2 - 1] ?? src.value.split("\n")[line2 - 1] ?? ""}`).join("\n");
+    b.textContent = await copy(text) ? "已拷贝" : "没能拷贝";
+  }
   function jump(e) {
     const b = e.target.closest("[data-line]");
     if (!b) return false;
@@ -3051,7 +3076,10 @@ onmessage = (e) => {
   function mountEditor() {
     src.oninput = edited;
     src.onscroll = syncScroll;
-    $("msg").onclick = jump;
+    $("msg").onclick = (e) => {
+      if (e.target.id === "tellai") copyProblems(e.target);
+      else jump(e);
+    };
     $("gut").onclick = (e) => {
       if (jump(e)) turnTo("paper");
     };
@@ -3461,12 +3489,7 @@ ${pad}`);
     saver.save({ filename: $(id).download, data }).then(() => tell2("已保存"), (x) => tell2(x?.code === "declined" ? "没有保存" : "没能保存，长按或右键上面的图保存"));
   }
   async function copyText() {
-    try {
-      await navigator.clipboard.writeText(src.value);
-      tell2("稿子已复制");
-    } catch {
-      tell2("没能复制，回到稿子里全选再复制");
-    }
+    tell2(await copy(src.value) ? "稿子已复制" : "没能复制，回到稿子里全选再复制");
   }
   function mountExport() {
     $("save").onclick = () => {

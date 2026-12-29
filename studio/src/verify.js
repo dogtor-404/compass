@@ -67,7 +67,7 @@ function finish(r, error) {
   setResult(r, view, list, stepFor(list));
   $('save').disabled = r.status !== 'pass' || !r.steps.length;
   tell(r.status, r.status === 'pass' && !r.steps.length ? '还没有步骤' : { pass: '✓ 通过', reject: '✕ 拒绝', undecided: '? 无法判定' }[r.status]);
-  $('msg').innerHTML = r.problems.length ? r.problems.map(problemRow).join('') : r.stats ? statsRow(r.stats) : '';
+  $('msg').innerHTML = r.problems.length ? `${r.problems.map(problemRow).join('')}<button id="tellai">拷贝报错，发给 AI 改</button>` : r.stats ? statsRow(r.stats) : '';
   note(noteFor(r, view));
   $('pic').classList.toggle('stale', view !== r); $('say').classList.toggle('old', view !== r);
   refit();

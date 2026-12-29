@@ -1,6 +1,6 @@
 /* 导出图片：和画面用同一份验算结果，重新画成 SVG，再转成 PNG。 */
 import outline from '../outline.js';
-import { $, src } from './dom.js';
+import { $, copy, src } from './dom.js';
 import { doc, shown } from './state.js';
 import { bounds, finished, reach } from './canvas/geometry.js';
 import { stop } from './player.js';
@@ -67,7 +67,7 @@ function save(e) {
     .then(() => tell('已保存'), (x) => tell(x?.code === 'declined' ? '没有保存' : '没能保存，长按或右键上面的图保存'));
 }
 async function copyText() {
-  try { await navigator.clipboard.writeText(src.value); tell('稿子已复制'); } catch { tell('没能复制，回到稿子里全选再复制'); }
+  tell(await copy(src.value) ? '稿子已复制' : '没能复制，回到稿子里全选再复制');
 }
 
 export function mountExport() {

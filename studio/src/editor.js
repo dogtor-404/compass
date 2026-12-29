@@ -1,6 +1,6 @@
 /* 代码区：高亮、行号、错误和当前行的记号，以及在行和画面之间跳转。
  * 文本框（#src）本身是透明的，看到的字是垫在下面的 #hl，行号在 #gut。 */
-import { $, esc, src, store } from './dom.js';
+import { $, copy, esc, src, store } from './dom.js';
 import { doc, now, shown, frames, at, picked } from './state.js';
 import { lineOf } from './timeline.js';
 import { go, stop } from './player.js';
@@ -77,6 +77,11 @@ export function reveal(line) { // 看不见时才滚过去
 }
 export function visit(line) { turnTo('code'); reveal(line); } // 到稿子里看这一行
 
+async function copyProblems(b) { // 报错连同那一行原文，一起发回给写稿子的 AI
+  const text = now.problems.map(({ line, message, inner }) => `第 ${line} 行　${message}${inner ? `（在 ${inner.fn} 里）` : ''}\n    ${now.lines?.[line - 1] ?? src.value.split('\n')[line - 1] ?? ''}`).join('\n');
+  b.textContent = await copy(text) ? '已拷贝' : '没能拷贝';
+}
+
 function jump(e) { // 点了行号或错误：画面走到这一行。返回有没有走成
   const b = e.target.closest('[data-line]');
   if (!b) return false;
@@ -99,7 +104,7 @@ function edited() {
 export function mountEditor() {
   src.oninput = edited;
   src.onscroll = syncScroll;
-  $('msg').onclick = jump;
+  $('msg').onclick = (e) => { if (e.target.id === 'tellai') copyProblems(e.target); else jump(e); };
   $('gut').onclick = (e) => { if (jump(e)) turnTo('paper'); }; // 点行号，看这一行画了什么
   $('from').onclick = () => visit(shown === now ? frames[at]?.line : 0);
   $('note').onclick = () => visit(now?.problems[0]?.line);

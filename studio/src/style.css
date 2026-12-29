@@ -145,6 +145,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
   color:var(--err);
   width:100%;
 }
+#msg #tellai { color:var(--green); font-weight:650 }
 .keys { background:var(--paper); display:flex; gap:6px; overflow-x:auto; padding:0 16px 12px; scrollbar-width:none; scroll-padding:16px }
 .keys button { flex:none }
 .keys .sym { display:none; font-family:var(--mono) }
