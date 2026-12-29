@@ -82,8 +82,7 @@ export function mountPlayer() {
   $('fin').onclick = () => walk(frames[at].final ? lastStep() : frames.length - 1);
   $('speed').value = 1; $('speed').onchange = () => { speed = +$('speed').value; };
   $('deep').onclick = toggleDeep;
-  $('lab').onclick = () => { $('lab').ariaPressed = $('lab').ariaPressed !== 'true'; draw(); };
-  $('aux').value = 'auto'; $('aux').onchange = draw;
+  for (const b of [$('aux'), $('lab')]) b.onclick = () => { b.ariaPressed = b.ariaPressed !== 'true'; draw(); };
   addEventListener('keydown', (e) => {
     if (e.target.matches('textarea,select,input') || e.metaKey || e.ctrlKey || document.querySelector('dialog[open]')) return;
     if (e.key === 'ArrowLeft') walk(at - 1); else if (e.key === 'ArrowRight') walk(at + 1); else if (e.key === 'Escape') select(null);

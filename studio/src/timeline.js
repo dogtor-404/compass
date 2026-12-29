@@ -7,6 +7,7 @@ import { finished } from './canvas/geometry.js';
 
 export const COPY = { mirror: '对称', rotate: '旋转' };
 export const FADE = 280;                           // 明暗变化用多少毫秒
+export const LEAVE = 360;                          // 库函数里面的线画完后，用多少毫秒消失
 
 // 最后一步作图。有描边时它后面还有一帧成图
 export const lastStep = (list = frames) => list.length - (list.at(-1)?.final ? 2 : 1);
@@ -20,24 +21,44 @@ export function lineOf(thing) { // 搬来的一笔追到原来那一笔所在的
 }
 
 /* 每一步：line 稿子第几行，inner 在哪个库函数里，copy 是不是对称或旋转搬来的，steps 检查器的步骤，
- * made 作出了什么，uses 用到了什么，strokes 描了哪几笔，parts 动画分几小段，final 是不是成图 */
-const blankFrame = (line, inner) => ({ line, inner, copy: '', steps: [], made: new Set(), uses: new Set(), all: [], strokes: [], parts: [] });
+ * made 作出了什么，uses 用到了什么，passing 库函数里面画一遍就消失的东西，strokes 描了哪几笔，
+ * parts 动画分几小段，keep 见 keepUntilInked，final 是不是成图 */
+const blankFrame = (line, inner) => ({ line, inner, copy: '', steps: [], made: new Set(), uses: new Set(), passing: new Set(), all: [], strokes: [], parts: [], keep: null });
 const given = (r, f) => (r.lines[f.line - 1] || '').replace(/\/\/.*/, '').match(/[A-Za-z]\w*/g).slice(1); // 块开头括号里的名字
 
-/* 顺便在 r 上记下：own 稿子里有名字的东西；born、last、strokeAt 每样东西在第几步作出、最后用到、描出 */
+/* 顺便在 r 上记下：own 稿子里有名字的东西；born、strokeAt 每样东西在第几步作出、描出；needs 在哪几步用到 */
 export function build(r, deep) {
   r.own = new Set(Object.values(r.names));
-  r.born = []; r.last = []; r.strokeAt = []; r.mid = null;
+  r.born = []; r.needs = r.objects.map(() => []); r.strokeAt = []; r.mid = null;
   const list = collect(r, deep);
   if (r.strokes.length) list.push({ ...blankFrame(0), final: true });
   list.forEach((f, i) => {
-    f.uses = new Set(f.copy ? given(r, f).map((n) => r.names[n]) : f.all.filter((id) => !f.made.has(id)));
+    f.uses = new Set(f.copy ? given(r, f).map((n) => r.names[n]).filter((id) => id !== undefined) : f.all.filter((id) => !f.made.has(id)));
     f.made.forEach((id) => { r.born[id] = i; });
-    f.all.forEach((id) => { if (!f.made.has(id)) r.last[id] = i; });
+    f.uses.forEach((id) => r.needs[id].push(i));
+    if (!deep && !f.copy) f.passing = new Set(f.steps.flatMap((s) => (s.inner ? s.made : [])).filter((id) => !r.own.has(id)));
     f.strokes.forEach((k) => { r.strokeAt[k] = i; });
     setTimes(r, f);
   });
+  keepUntilInked(r, list);
   return list;
+}
+
+/* 描边把稿子分成一段一段，每段从上一次描完到这一次描完，同一段的 keep 是同一个 Set。
+ * 里面是直接决定这次描边的线和圆：描边所在的，和交出描边端点的。它们留到描完才收。
+ * 最后一次描完以后没有下一段了，keep 是 null。 */
+function keepUntilInked(r, list) {
+  let keep = null, inking = false;                 // 从后往前走。inking：正在连着的一串描边里，中间可以夹着验算和搬来的几笔
+  for (const f of list.toReversed()) {
+    if (f.strokes.length && !f.copy) {
+      if (!inking) { keep = new Set(); inking = true; }
+      for (const s of f.strokes.map((k) => r.strokes[k])) {
+        for (const id of [s.on, ...s.ends.flatMap((end) => r.objects[end].from)]) if (r.objects[id].type !== 'point') keep.add(id);
+      }
+    } else if (f.made.size && !f.copy) inking = false;
+    f.keep = keep;
+  }
+  r.most = Math.max(1, ...list.map((f) => f.keep?.size || 0)); // 一段里最多留几条，留得越多画得越淡
 }
 
 function collect(r, deep) { // 把检查器的步骤归到各自的那一步里
@@ -65,11 +86,12 @@ function collect(r, deep) { // 把检查器的步骤归到各自的那一步里
 
 function setTimes(r, f) { // 一行里有好几步时错开画：每一小段从 from 毫秒画到 to 毫秒
   const n = f.parts.length, quick = f.parts.every((x) => x.stroke < 0 && x.made.every((id) => r.objects[id].type === 'point'));
-  const total = !n ? 0 : quick ? 320 : 600 + Math.min(900, 90 * (n - 1));
+  const total = !n ? 0 : quick ? 320 : 600 + Math.min(f.passing.size ? 600 : 900, 90 * (n - 1));
   const each = n < 2 ? total : Math.min(total, Math.max(280, (total / n) * 1.5));
   f.parts.forEach((x, i) => { x.from = n < 2 ? 0 : ((total - each) * i) / (n - 1); x.to = x.from + each; });
-  f.draw = f.final ? 1000 : Math.max(total, FADE);        // 画多久
-  f.dur = f.final ? 1400 : Math.max(1000, total + 400);   // 连停顿一共多久
+  f.leave = total;                                        // passing 从这时开始消失
+  f.draw = f.final ? 1000 : Math.max(total + (f.passing.size ? LEAVE : 0), FADE); // 画多久
+  f.dur = f.final ? 1400 : Math.max(1000, f.draw + 400);  // 连停顿一共多久
 }
 
 /* ── 每一步的说明（HTML） ── */

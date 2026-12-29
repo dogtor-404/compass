@@ -5,10 +5,10 @@
  * 播放时每一帧都会走到这里，不要读布局尺寸。 */
 import { $ } from '../dom.js';
 import { shown, frames, at, progress, playing, picked } from '../state.js';
-import { FADE } from '../timeline.js';
+import { FADE, LEAVE } from '../timeline.js';
 import { mix, ease, finished } from './geometry.js';
 import { size, cam, moved, eye, look, refit, fit, fitPart } from './camera.js';
-import { theme, rgb, blend, states, curveStyle, inkStyle, dotStyle, between } from './appearance.js';
+import { theme, rgb, blend, states, curveStyle, inkStyle, dotStyle, passingStyle, between } from './appearance.js';
 import { CURVE, CURVE_LIVE, FINAL, TOP, TOP_LIVE, wipe, resize } from './layers.js';
 import { drawCurve, drawInk, drawDot, drawText } from './draw.js';
 import { labels } from './labels.js';
@@ -47,7 +47,7 @@ export function render() {
 const memo = new Map();
 let memoKey = '', memoOf = null;
 function prepared(i) {
-  const key = [cam.x, cam.y, cam.k, size.W, size.H, $('aux').value, $('lab').ariaPressed, theme.ink].join();
+  const key = [cam.x, cam.y, cam.k, size.W, size.H, $('aux').ariaPressed, $('lab').ariaPressed, theme.ink].join();
   if (key !== memoKey || memoOf !== frames) { memo.clear(); memoKey = key; memoOf = frames; }
   if (!memo.has(i)) {
     const st = states(i);
@@ -88,6 +88,10 @@ function paintBack() { // 要动了：画好不变的，挑出在变的
     const x = a[i] ? null : when.get(i);           // 新画的有自己的时段，其余只是明暗变化
     list.push({ thing, x, from: style(a[i]), to: style(b[i]) });
   };
+  for (const id of frames[at].passing) {           // 库函数里面的：停下来以后不显示，只在动画里画一遍
+    const thing = shown.objects[id];
+    if (thing.x !== undefined) plan[thing.type === 'point' ? 'dots' : 'curves'].push({ thing, x: when.get(id), passing: true, to: passingStyle(thing) });
+  }
   for (const ob of shown.objects) if (ob.type !== 'point') sort(ob.id, ob, plan.curves, curveStyle, CURVE, drawCurve);
   shown.strokes.forEach((s, k) => sort(n + k, s, plan.inks, inkStyle, TOP, drawInk));
   for (const ob of shown.objects) if (ob.type === 'point') sort(ob.id, ob, plan.dots, dotStyle, TOP, drawDot);
@@ -98,8 +102,11 @@ function paintBack() { // 要动了：画好不变的，挑出在变的
 }
 function paintLive(ms) {
   const e = ease(ms / FADE), part = (x) => ease((ms - x.from) / (x.to - x.from));
+  const left = 1 - ease((ms - frames[at].leave) / LEAVE); // 画一遍就消失的还剩几成
   const each = (list, g, put) => {
-    for (const { thing, x, from, to } of list) if (x) put(g, thing, to, part(x)); else put(g, thing, between(from, to, e));
+    for (const { thing, x, passing, from, to } of list) {
+      if (x) put(g, thing, passing ? { ...to, a: to.a * left } : to, part(x)); else put(g, thing, between(from, to, e));
+    }
   };
   wipe(CURVE_LIVE, TOP_LIVE);
   each(plan.curves, CURVE_LIVE, drawCurve); each(plan.inks, TOP_LIVE, drawInk); each(plan.dots, TOP_LIVE, drawDot);

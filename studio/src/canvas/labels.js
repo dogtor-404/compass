@@ -1,9 +1,9 @@
-/* 名字放哪里。先放正在用的，再按作出来的先后放其余的；挤不下或者会盖住描边的先不写，放大或点中就会出现。 */
+/* 名字放哪里。先放正在用的；要求全部显示时，再按作出来的先后放其余的，挤不下或者会盖住描边的先不写，放大或点中就会出现。 */
 import { $ } from '../dom.js';
 import { shown, frames, deep } from '../state.js';
 import { TAU, mix, sweepOf, bounds } from './geometry.js';
 import { size, eye, sx, sy } from './camera.js';
-import { theme, faint, DONE, WAIT, NOW, KIN } from './appearance.js';
+import { theme, REST, USE, NOW, KIN } from './appearance.js';
 import { TOP } from './layers.js';
 
 const HALF = 9;                                    // 名字的一半高
@@ -27,16 +27,13 @@ export function labels(st, i) {
     if (!spot) return;
     room.take(box(spot));
     const c = s === NOW ? theme.red : ob.type === 'point' ? theme.ink : theme.pencil;
-    out.set(ob.id, { name: ob.name, x: spot[0], y: spot[1], c, a: s === DONE || s === WAIT ? 0.7 : 1 });
+    out.set(ob.id, { name: ob.name, x: spot[0], y: spot[1], c, a: s === REST ? 0.7 : 1 });
   };
   const inside = (ob) => shown.own.has(ob.id) || (f.inner && deep) || st[ob.id] >= KIN; // 库函数里的临时名字不写，免得和稿子里的混
-  const strong = shown.objects.filter((ob) => st[ob.id] > WAIT && inside(ob));
+  const strong = shown.objects.filter((ob) => st[ob.id] >= USE && inside(ob));
   for (const ob of strong) if (ob.type === 'point') put(ob, true);
   for (const ob of strong) if (ob.type !== 'point') put(ob, true);
-  const calmly = $('aux').value === 'auto' && faint(DONE) < 0.34; // 图很复杂时，用完的点不再写名字
-  for (const ob of shown.objects) {
-    if (ob.type === 'point' && (st[ob.id] === WAIT || (st[ob.id] === DONE && !calmly)) && shown.own.has(ob.id)) put(ob, false);
-  }
+  for (const ob of shown.objects) if (ob.type === 'point' && st[ob.id] === REST && shown.own.has(ob.id)) put(ob, false); // 等着用的点（WAIT）不写名字
   return out;
 }
 
