@@ -39,8 +39,9 @@ export function mountPages() {
   for (const main of reading) {
     for (const el of main.querySelectorAll('pre.kn')) el.innerHTML = highlight(el.textContent);
     main.querySelector('.copy').onclick = () => copyPage(main);
-    main.querySelector('.blank').onclick = openBlank;
+    main.querySelector('.blank')?.addEventListener('click', openBlank);
   }
+  document.querySelector('#skill .new').onclick = () => $('pick').click();
   addEventListener('hashchange', turnPage);
   turnPage();
 }

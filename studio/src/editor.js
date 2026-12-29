@@ -6,7 +6,8 @@ import { lineOf } from './timeline.js';
 import { go, stop } from './player.js';
 import { waiting, checkSoon } from './verify.js';
 import { turnTo } from './screen.js';
-import { settle } from './shelf.js';
+import { settle, adopt, drawName } from './shelf.js';
+import { write } from './mine.js';
 import { hint } from './lesson.js';
 
 export const KEYWORDS = new Set(['line', 'circle', 'meet', 'divide', 'dist', 'stroke', 'segment', 'arc', 'assert', 'perp', 'parallel', 'tangent', 'on', 'def', 'return', 'mirror', 'rotate']);
@@ -94,10 +95,11 @@ function jump(e) { // 点了行号或错误：画面走到这一行。返回有�
   return i > 0;
 }
 
-export function drawReset() { $('reset').hidden = src.value === doc.text; }
+export function drawReset() { $('reset').hidden = !!doc.mine || src.value === doc.text; } // 自己写的没有原稿可还原
 
 function edited() {
-  store.set(`kanon.${doc.id}`, src.value === doc.text ? null : src.value);
+  if (doc.id === 'blank') adopt();
+  if (doc.mine) { write(doc, src.value); drawName(); } else store.set(`kanon.${doc.id}`, src.value === doc.text ? null : src.value);
   drawReset(); settle(false); stop(); waiting();
   syncRows(); markLines(); syncScroll(); hint();
   checkSoon();

@@ -1,49 +1,70 @@
-/* 参考图：示例自带原稿，选了哪张图就带出哪张；也可以换成自己的。稿子或图变了就自动贴合、打分。
+/* 参考图：每份稿子带着自己的那张，选了哪份就带出哪张；“新建”时放自己的。稿子或图变了就自动贴合、打分。
  * 图摆在哪里、什么时候垫到作图下面，见 canvas/underlay.js。
  *
  * ref（见 state.js）里有：url、img，own 是不是用户自己放的，w × h 比对时用的像素大小，k、a、x、y 摆放位置，
  * edge 图上的边缘（undefined 还在找，null 读不出来），some 边缘的取样，fresh 换了图还没贴合过。
  * 有些原稿是照片，认不准边缘，在 originals/index.json 里另外写明：P、Q 是这两个点在图上的位置，
  * beside 是叠不上、只放在旁边看，note 是为什么不打分。 */
-import { $ } from './dom.js';
-import { now, shown, ref, setRef } from './state.js';
+import { $, app, src, narrow } from './dom.js';
+import { doc, now, shown, ref, setRef } from './state.js';
 import { TAU, mix, sweepOf } from './canvas/geometry.js';
 import { unit, toCanvas, follow, refit } from './canvas/camera.js';
 import { onRef, place, shift } from './canvas/underlay.js';
 import { draw, show } from './player.js';
 import { ask, whenLost } from './judge.js';
 import { turnTo, note } from './screen.js';
-import { settle } from './shelf.js';
+import { settle, drawName, open } from './shelf.js';
+import { create, givePicture } from './mine.js';
 
 /* ── 换图 ── */
 let loads = 0;                                     // 第几次换图，慢回来的旧图不算
-function load(url, own, given) {
+function load({ url, ...given }) {
   const img = new Image(), mine = ++loads;
   img.onload = () => {
     if (mine !== loads) return;
     const w = img.naturalWidth || 1000, h = img.naturalHeight || 1000, long = Math.max(w, h), s = Math.max(600, Math.min(1000, long)) / long;
     const on = (p) => p?.map((v) => v * s);
-    if (ref?.own) URL.revokeObjectURL(ref.url);
-    setRef({ ...given, url, img, own, w: Math.round(w * s), h: Math.round(h * s), P: on(given?.P), Q: on(given?.Q) });
+    setRef({ ...given, url, img, w: Math.round(w * s), h: Math.round(h * s), P: on(given.P), Q: on(given.Q) });
     $('refimg').src = $('aside').src = url; $('refimg').width = ref.w; $('refimg').height = ref.h;
     if (shown) place();
-    if (own) turnTo('paper');
     drawRow();
     if (ref.note) match(); else findEdge();
   };
-  img.onerror = () => note('这个文件打不开，换一张 PNG 或 JPG 试试');
   img.src = url;
 }
-const take = (file) => file?.type.startsWith('image/') && load(URL.createObjectURL(file), true);
 function remove() { loads++; setRef(null); $('under').style.clipPath = ''; match(); drawRow(); }
-export function bring(original) { // 换了稿子：带出它的原稿。没有原稿的，留着用户自己放的图，别的收掉
-  if (ref && (original || !ref.own)) remove();
-  if (original) load(original.url, false, original);
+export function bring(original) { // 换了稿子：带出它的那张图
+  if (ref) remove();
+  if (original) load(original);
+}
+
+/* ── 新建：照着自己的一张图画 ── */
+async function take(file, here) { // here：拖进来、粘贴进来的，现在这份是自己写的又还没有图，就放进这一份
+  if (!file?.type.startsWith('image/')) return;
+  const url = await shrink(file).catch(() => null);
+  if (!url) return note('这个文件打不开，换一张 PNG 或 JPG 试试');
+  if (app.dataset.page !== 'studio') location.hash = '#studio'; // 从 Skill 页点的
+  if (here && doc.mine && !doc.mine.url) { givePicture(doc, url); drawName(); bring(doc.ref); return turnTo('paper'); }
+  open(create(url).id);
+  if (!narrow.matches) { src.focus(); src.select(); } // 接着就能写，或者整份贴进来
+}
+const SMALL = 400_000;                             // 网址这么长以内算小图，照原样存
+async function shrink(file) { // 要存进浏览器，地方有限：大图缩到长边 1000 像素，比对也只用这么大
+  const raw = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); });
+  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = raw; });
+  if (raw.length <= SMALL) return raw;
+  const w = img.naturalWidth || 1000, h = img.naturalHeight || 1000, k = Math.min(1, 1000 / Math.max(w, h));
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  g.drawImage(img, 0, 0, c.width, c.height);
+  const png = c.toDataURL('image/png');
+  if (png.length <= SMALL) return png;
+  g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); // 照片存 JPG，透明的地方垫白
+  return c.toDataURL('image/jpeg', 0.9);
 }
 
 function drawRow() { // 画面下面那一条：最左边是验算结论（见 verify.js），后面是和参考图比的结果
   $('drop').hidden = $('refimg').hidden = $('aside').hidden = !ref;
-  $('pickt').textContent = ref ? '换参考图' : '参考图'; $('pick').ariaLabel = $('pickt').textContent;
   $('rate').textContent = $('tip').textContent = $('rate').className = '';
   follow(); refit(); show();
 }
@@ -114,7 +135,7 @@ const percent = (v) => `${(Math.floor(v * 1000) / 10).toFixed(1)}%`; // 只舍�
 function drawScore(r, first) { // hit：描边有多少落在原图边缘上；cover：原图边缘有多少被画到
   const el = $('rate'), good = r.score >= 0.95;
   el.innerHTML = `<b>${percent(r.score)}</b>边缘相似`; el.className = good ? 'good' : '';
-  if (!ref.own) settle(good);
+  settle(good);
   el.title = `参考图按 ${ref.w} × ${ref.h} 像素比对，相差 ${r.tol.toFixed(1)} 像素以内算对上（图案对角线的 0.75%）`;
   const extra = first && ref.own && r.hit > 0.9 && r.cover < 0.9 ? '。没画到的要是文字、边框，裁掉更准' : '';
   $('tip').textContent = r.hit < 0.5 && r.cover < 0.5 ? '还对不上，接着改稿子，会自动重新比'
@@ -128,7 +149,7 @@ export function mountReference() {
   $('drop').onclick = remove;
   paper.ondragover = (e) => { e.preventDefault(); paper.classList.add('drop'); };
   paper.ondragleave = () => paper.classList.remove('drop');
-  paper.ondrop = (e) => { e.preventDefault(); paper.classList.remove('drop'); take(e.dataTransfer.files[0]); };
-  addEventListener('paste', (e) => { const file = e.clipboardData?.files[0]; if (file) { e.preventDefault(); take(file); } });
+  paper.ondrop = (e) => { e.preventDefault(); paper.classList.remove('drop'); take(e.dataTransfer.files[0], true); };
+  addEventListener('paste', (e) => { const file = e.clipboardData?.files[0]; if (file) { e.preventDefault(); take(file, true); } });
   whenLost(() => { working = false; if (ref && !ref.note) findEdge(); });
 }

@@ -36,7 +36,7 @@ function auxiliary(all) { // 辅助的直线和圆，直线和画面上一样长
 let latest = 0, urls = [], files = {};             // 第几次生成；正在用的网址；能存的文件
 async function preview() {
   for (const b of $('kinds').children) { b.ariaPressed = b.dataset.kind === kind; b.disabled = !shown.strokes.length && b.dataset.kind !== 'aux'; }
-  const mine = ++latest, name = `${doc.title}${SUFFIX[kind]}`, { W, H, text } = sheet();
+  const mine = ++latest, name = `${doc.title.replace(/[:/\\]/g, '.')}${SUFFIX[kind]}`, { W, H, text } = sheet();
   tell('正在生成…');
   const svg = new Blob([text], { type: 'image/svg+xml' }), svgUrl = URL.createObjectURL(svg);
   const png = await toPng(svgUrl, W, H), pngUrl = URL.createObjectURL(png);

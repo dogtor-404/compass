@@ -24,6 +24,7 @@ export function openDoc(next, step, run = false) {
   doc = next; goal = step; onward = run; opening = true;
   shown = null; frames = []; at = 0; progress = 1; picked = null; aux = false;
 }
+export function becomeDoc(next) { doc = next; }  // 空白稿动笔以后另存成一份，画面和验算都接着用
 export function forgetResult() { now = null; }
 export function setResult(result, view, list, step) { // result：这次的结果；view：拿来显示的那次
   if (view !== shown) picked = null;

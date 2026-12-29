@@ -19,7 +19,7 @@
     <button id="reset" hidden title="回到这份稿子原来的样子">还原</button>
     <span class="gap"></span>
     <button id="save" class="ico" aria-label="导出"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 11.5V2M5.5 5L9 1.8 12.500 5M3 9.500V16H15V9.500"/></svg><span>导出</span></button>
-    <button id="pick" class="ico main" aria-label="参考图"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.500" y="2.500" width="15" height="13" rx="2"/><circle cx="6" cy="7" r="1.400"/><path d="M2 13.500L7 10l3 2.500L13 9l3.500 3.500"/></svg><span id="pickt">参考图</span></button>
+    <button id="pick" class="ico main" aria-label="新建" title="选一张图，照着它画一张新的"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3V15M3 9H15"/></svg><span>新建</span></button>
     </div>
   </header>
 
@@ -46,7 +46,7 @@
       <output id="state"></output>
       <output id="rate"></output>
       <p id="tip"></p>
-      <button id="drop" hidden class="x" aria-label="移除参考图" title="移除参考图">×</button>
+      <button id="drop" hidden class="x" aria-label="收起参考图" title="收起参考图">×</button>
     </div>
     <div class="tools" role="group" aria-label="看图">
       <button id="dots" aria-pressed="false">显示所有点</button>
@@ -83,10 +83,10 @@
       <h2>让 AI 照着你的图写作图稿</h2>
       <ol>
         <li>拷贝下面这份 Skill，和你的图一起发给能看图的 AI 聊天窗口。拷贝时会带上 <a href="#kanon">Kanon 写法</a>，它才知道稿子怎么写。</li>
-        <li>它会回一份作图稿，整份复制，贴进空白稿。</li>
-        <li>放上同一张图当参考图，看哪里没对上。有报错或者不像，就发回去让它改。</li>
+        <li>它会回一份作图稿，整份复制。点“新建”，选同一张图，再把作图稿贴进去。</li>
+        <li>画完看哪里没对上。有报错或者不像，就发回去让它改。</li>
       </ol>
-      <div class="row"><button class="copy main">拷贝 Skill</button><button class="blank">打开空白稿，贴作图稿</button><span class="sent" role="status"></span></div>
+      <div class="row"><button class="copy main">拷贝 Skill</button><button class="new">新建，放上同一张图</button><span class="sent" role="status"></span></div>
     </section>
     <article class="doc">
 <!--@skill-->

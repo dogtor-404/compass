@@ -1,7 +1,8 @@
 /* 选图：打开一份稿子，连同它的原稿；和“换一张图”那一页。 */
 import { $, esc, src, store } from './dom.js';
 import { DOCS, EXAMPLES, LESSON } from './data.js';
-import { doc, openDoc } from './state.js';
+import { mine, create, discard, isEmpty } from './mine.js';
+import { doc, openDoc, becomeDoc } from './state.js';
 import { follow } from './canvas/camera.js';
 import { stop, show } from './player.js';
 import { setText, syncRows, syncScroll, drawReset } from './editor.js';
@@ -14,7 +15,7 @@ export function lastId() { // 上次看的那一份，教程不算
   const id = store.get('kanon.doc');
   return id && id !== LESSON.id ? id : 'flower';
 }
-const saved = (d) => store.get(`kanon.${d.id}`);   // 用户改过的稿子
+const saved = (d) => (d.mine ? d.mine.text : store.get(`kanon.${d.id}`)); // 用户改过的稿子
 
 /* 还没有作法的图（bare）蒙成灰色。用户自己推出来了，检查通过、和原图也够像，就变回彩色 */
 const grey = (d) => !!d.bare && !store.get(`kanon.done.${d.id}`);
@@ -26,11 +27,11 @@ export function settle(done) {
 
 /* text：不给就用改过的那份，没改过用原稿；step：停在第几步，不给就停在开头；run：从那一步接着播放 */
 export function open(id, text, step, run) {
-  const found = DOCS.find((d) => d.id === id);
-  if (!found) return open(EXAMPLES[0].id);         // 上次看的那份已经不在示例里了
+  const found = DOCS.find((d) => d.id === id) ?? mine().find((d) => d.id === id);
+  if (!found) return text ? open('blank', text) : open(EXAMPLES[0].id); // 上次看的那份已经不在了。手上还有稿子就放进空白稿
+  if (doc.mine && doc !== found && isEmpty(doc)) discard(doc); // 什么都没写的不留
   openDoc(found, step, run);
-  if (doc !== LESSON) store.set('kanon.doc', doc.id);
-  $('docth').innerHTML = doc.pic; $('docth').classList.toggle('grey', grey(doc)); $('doct').textContent = doc.title; $('docs').ariaLabel = `换一张图，现在是${doc.title}`;
+  drawName();
   setText(text ?? saved(doc) ?? doc.text); drawReset();
   follow(); stop();
   note(''); $('msg').textContent = ''; $('pic').classList.remove('stale'); $('say').classList.remove('old');
@@ -39,16 +40,40 @@ export function open(id, text, step, run) {
   syncRows(); syncScroll(); openLesson(); show();
 }
 
+export function drawName() { // 画面右上角：现在是哪一份
+  if (doc !== LESSON) store.set('kanon.doc', doc.id);
+  if ($('docth').innerHTML !== doc.pic) $('docth').innerHTML = doc.pic;
+  $('docth').classList.toggle('grey', grey(doc)); $('doct').textContent = doc.title; $('docs').ariaLabel = `换一张图，现在是${doc.title}`;
+}
+export function adopt() { becomeDoc(create()); drawName(); } // 空白稿动笔了，另存成“我的”里的一份
+
 export function showShelf() {
-  const item = (d) => `<button data-doc="${d.id}" aria-current="${d === doc}"${grey(d) ? ' title="还没有作法"' : ''}><span class="pic${grey(d) ? ' grey' : ''}">${d.pic}</span><span>${esc(d.title)}</span>${saved(d) && d !== LESSON ? '<span class="mine">改过</span>' : ''}</button>`;
-  $('shelfs').innerHTML = [...new Set(DOCS.map((d) => d.group))]
-    .map((g) => `<h2>${esc(g)}</h2><div class="shelf">${DOCS.filter((d) => d.group === g).map(item).join('')}</div>`).join('');
+  drawShelf();
   $('shelf').showModal();
   $('shelfs').querySelector('[aria-current=true]')?.focus();
 }
+function drawShelf() {
+  const item = (d) => `<button data-doc="${d.id}" aria-current="${d === doc}"${grey(d) ? ' title="还没有作法"' : ''}><span class="pic${grey(d) ? ' grey' : ''}">${d.pic}</span><span>${esc(d.title)}</span>${saved(d) && d !== LESSON && !d.mine ? '<span class="mine">改过</span>' : ''}</button>`;
+  const own = (d) => `<div class="own">${item(d)}<button class="x" data-del="${d.id}" aria-label="删掉${esc(d.title)}" title="删掉">×</button></div>`;
+  const all = [...mine(), ...DOCS];
+  $('shelfs').innerHTML = [...new Set(all.map((d) => d.group))]
+    .map((g) => `<h2>${esc(g)}</h2><div class="shelf">${all.filter((d) => d.group === g).map((d) => (d.mine ? own(d) : item(d))).join('')}</div>`).join('');
+}
+function askDelete(b) { // 点一下先问，再点一下才删
+  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '删掉？'; return; }
+  const gone = mine().find((d) => d.id === b.dataset.del);
+  discard(gone);
+  if (doc === gone) open(EXAMPLES[0].id);
+  drawShelf(); $('shelfs').querySelector('button').focus();
+}
 
 export function mountShelf() {
+  mine();                                          // 以前的空白稿先搬好
   $('docs').onclick = showShelf;
-  $('shelfs').onclick = (e) => { const b = e.target.closest('[data-doc]'); if (b) { $('shelf').close(); open(b.dataset.doc); } };
+  $('shelfs').onclick = (e) => {
+    const b = e.target.closest('button');
+    for (const x of $('shelfs').querySelectorAll('.sure')) if (x !== b) { x.classList.remove('sure'); x.textContent = '×'; }
+    if (b?.dataset.del) askDelete(b); else if (b) { $('shelf').close(); open(b.dataset.doc); }
+  };
   $('reset').onclick = () => { store.set(`kanon.${doc.id}`, null); settle(false); open(doc.id, doc.text); };
 }

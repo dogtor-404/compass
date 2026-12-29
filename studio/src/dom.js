@@ -17,6 +17,6 @@ export async function copy(text) {
 // 有的浏览器不让用本地存储，存不了就算了。store 一直留着；here 只管这一个标签页，关掉就没了
 const box = (area) => ({
   get(k) { try { return window[area].getItem(k); } catch { return null; } },
-  set(k, v) { try { v === null ? window[area].removeItem(k) : window[area].setItem(k, v); } catch {} },
+  set(k, v) { try { v === null ? window[area].removeItem(k) : window[area].setItem(k, v); return true; } catch { return false; } }, // 存没存进去
 });
 export const store = box('localStorage'), here = box('sessionStorage');

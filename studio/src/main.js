@@ -5,7 +5,8 @@
  *   editor.js     代码区                      keys.js       代码区下面“加一步”的按钮
  *   player.js     播放，走到哪一步            card.js       点选图形后追到源码的卡片
  *   reference.js  参考图                      judge.js      边缘相似度的后台计算
- *   shelf.js      打开和更换稿子              export.js     导出图片
+ *   shelf.js      打开和更换稿子              mine.js       自己新建的稿子和图，存在浏览器里
+ *   export.js     导出图片
  *   lesson.js     教程，打开网页时带着写一遍
  *   pages.js      Kanon、Studio、Skill 三页，拷贝正文
  *   screen.js     页面布局、提示条            canvas/       镜头、画线、放名字、点选

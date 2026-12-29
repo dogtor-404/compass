@@ -363,6 +363,9 @@ dialog .x { right:12px; top:12px }
 .shelf .pic { width:100%; aspect-ratio:1.25; border-radius:8px; overflow:hidden }
 .shelf [aria-current=true] { border-color:var(--green); background:var(--tint2) }
 .shelf .mine { position:absolute; right:8px; top:6px; font-size:12px; color:var(--red) }
+.own { position:relative; display:grid }
+.own .x { position:absolute; right:0; top:0; display:block; padding:0; font-size:20px; color:var(--mute) }
+.own .x.sure { width:auto; padding:0 10px; font-size:14px; font-weight:650; background:var(--err); color:var(--on) }
 #out { width:min(560px,calc(100vw - 24px)) }
 #shot {
   display:block;
@@ -485,7 +488,7 @@ dialog .x { right:12px; top:12px }
     <button id="reset" hidden title="回到这份稿子原来的样子">还原</button>
     <span class="gap"></span>
     <button id="save" class="ico" aria-label="导出"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 11.5V2M5.5 5L9 1.8 12.500 5M3 9.500V16H15V9.500"/></svg><span>导出</span></button>
-    <button id="pick" class="ico main" aria-label="参考图"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.500" y="2.500" width="15" height="13" rx="2"/><circle cx="6" cy="7" r="1.400"/><path d="M2 13.500L7 10l3 2.500L13 9l3.500 3.500"/></svg><span id="pickt">参考图</span></button>
+    <button id="pick" class="ico main" aria-label="新建" title="选一张图，照着它画一张新的"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3V15M3 9H15"/></svg><span>新建</span></button>
     </div>
   </header>
 
@@ -512,7 +515,7 @@ dialog .x { right:12px; top:12px }
       <output id="state"></output>
       <output id="rate"></output>
       <p id="tip"></p>
-      <button id="drop" hidden class="x" aria-label="移除参考图" title="移除参考图">×</button>
+      <button id="drop" hidden class="x" aria-label="收起参考图" title="收起参考图">×</button>
     </div>
     <div class="tools" role="group" aria-label="看图">
       <button id="dots" aria-pressed="false">显示所有点</button>
@@ -622,10 +625,10 @@ stroke d</pre>
       <h2>让 AI 照着你的图写作图稿</h2>
       <ol>
         <li>拷贝下面这份 Skill，和你的图一起发给能看图的 AI 聊天窗口。拷贝时会带上 <a href="#kanon">Kanon 写法</a>，它才知道稿子怎么写。</li>
-        <li>它会回一份作图稿，整份复制，贴进空白稿。</li>
-        <li>放上同一张图当参考图，看哪里没对上。有报错或者不像，就发回去让它改。</li>
+        <li>它会回一份作图稿，整份复制。点“新建”，选同一张图，再把作图稿贴进去。</li>
+        <li>画完看哪里没对上。有报错或者不像，就发回去让它改。</li>
       </ol>
-      <div class="row"><button class="copy main">拷贝 Skill</button><button class="blank">打开空白稿，贴作图稿</button><span class="sent" role="status"></span></div>
+      <div class="row"><button class="copy main">拷贝 Skill</button><button class="new">新建，放上同一张图</button><span class="sent" role="status"></span></div>
     </section>
     <article class="doc">
 <h2>尺规推图</h2>
@@ -2163,9 +2166,12 @@ stroke ground</pre>
     set(k, v) {
       try {
         v === null ? window[area].removeItem(k) : window[area].setItem(k, v);
+        return true;
       } catch {
+        return false;
       }
     }
+    // 存没存进去
   });
   var store = box("localStorage");
   var here = box("sessionStorage");
@@ -2218,14 +2224,17 @@ stroke ground</pre>
     picked = null;
     aux = false;
   }
+  function becomeDoc(next) {
+    doc = next;
+  }
   function forgetResult() {
     now = null;
   }
-  function setResult(result2, view, list, step) {
+  function setResult(result2, view, list2, step) {
     if (view !== shown) picked = null;
     now = result2;
     shown = view;
-    frames = list;
+    frames = list2;
     at = step;
     progress = 1;
     aux = false;
@@ -2250,9 +2259,9 @@ stroke ground</pre>
   function setPlaying(on) {
     playing = on;
   }
-  function setDeep(on, list, step) {
+  function setDeep(on, list2, step) {
     deep = on;
-    frames = list;
+    frames = list2;
     at = step;
     progress = 1;
     picked = null;
@@ -2569,7 +2578,7 @@ stroke ground</pre>
   var COPY = { mirror: "对称", rotate: "旋转" };
   var FADE = 280;
   var LEAVE = 360;
-  var lastStep = (list = frames) => list.length - (list.at(-1)?.final ? 2 : 1);
+  var lastStep = (list2 = frames) => list2.length - (list2.at(-1)?.final ? 2 : 1);
   var nameOf = (id) => shown.objects[id].name;
   var codeAt = (line2) => (shown.lines[line2 - 1] || "").replace(/\/\/.*/, "").trim();
   function lineOf(thing) {
@@ -2587,9 +2596,9 @@ stroke ground</pre>
     r.strokeAt = [];
     r.tick = [];
     r.mid = null;
-    const list = collect(r, deep2);
-    if (r.strokes.length) list.push({ ...blankFrame(0), final: true });
-    list.forEach((f, i) => {
+    const list2 = collect(r, deep2);
+    if (r.strokes.length) list2.push({ ...blankFrame(0), final: true });
+    list2.forEach((f, i) => {
       f.uses = new Set(f.copy ? given(r, f).map((n) => r.names[n]).filter((id) => id !== void 0) : f.all.filter((id) => !f.made.has(id)));
       f.made.forEach((id) => {
         r.born[id] = i;
@@ -2608,16 +2617,16 @@ stroke ground</pre>
       if (!MEASURES.has(s.inner?.fn)) continue;
       for (const id of s.made) if (r.own.has(id) && r.objects[id].type === "point") r.tick[id] = r.objects[id].from.find((x) => r.objects[x].type === "line");
     }
-    return list;
+    return list2;
   }
   function collect(r, deep2) {
-    const list = [blankFrame(0)];
-    list[0].made = /* @__PURE__ */ new Set([0, 1]);
+    const list2 = [blankFrame(0)];
+    list2[0].made = /* @__PURE__ */ new Set([0, 1]);
     let stroke = 0;
     for (const s of r.steps) {
-      let f = list.at(-1);
+      let f = list2.at(-1);
       if (f.line !== s.line || deep2 && s.inner) {
-        list.push(f = blankFrame(s.line, s.inner));
+        list2.push(f = blankFrame(s.line, s.inner));
         if (!deep2 && COPY[s.inner?.fn]) f.copy = s.inner.fn;
       }
       f.steps.push(s);
@@ -2628,7 +2637,7 @@ stroke ground</pre>
       const named = s.op === "assert" && !s.inner ? (s.text.match(/[A-Za-z]\w*/g) || []).map((n) => r.names[n]).filter((id) => id !== void 0) : s.uses;
       f.all.push(...named);
     }
-    return list;
+    return list2;
   }
   function setTimes(r, f) {
     const n = f.parts.length, quick = f.parts.every((x) => x.stroke < 0 && x.made.every((id) => r.objects[id].type === "point"));
@@ -2943,11 +2952,11 @@ stroke ground</pre>
     wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
     const was = compass(at - 1), now2 = compass(at);
     plan = { curves: [], inks: [], dots: [], names: [], was, now: now2, pen: now2 && when.get(now2.id) };
-    const sort = (i, thing, list, style, g, put2) => {
+    const sort = (i, thing, list2, style, g, put2) => {
       if (!a[i] && !b[i]) return;
       if (a[i] === b[i]) return put2(g, thing, style(b[i], thing));
       const x = a[i] ? null : when.get(i);
-      list.push({ thing, x, from: style(a[i], thing), to: style(b[i], thing) });
+      list2.push({ thing, x, from: style(a[i], thing), to: style(b[i], thing) });
     };
     for (const id of frames[at].passing) {
       const thing = shown.objects[id];
@@ -2965,8 +2974,8 @@ stroke ground</pre>
   function paintLive(ms) {
     const e = ease(ms / FADE), part = (x) => ease((ms - x.from) / (x.to - x.from));
     const left = 1 - ease((ms - frames[at].leave) / LEAVE);
-    const each = (list, g, put2) => {
-      for (const { thing, x, passing, from, to } of list) {
+    const each = (list2, g, put2) => {
+      for (const { thing, x, passing, from, to } of list2) {
         if (x) put2(g, thing, passing ? { ...to, a: to.a * left } : to, part(x));
         else put2(g, thing, between(from, to, e));
       }
@@ -3086,6 +3095,81 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     }
   }
 
+  // src/mine.js
+  var list = null;
+  function mine() {
+    list ??= load();
+    return list.map(asDoc);
+  }
+  function load() {
+    let kept = [];
+    try {
+      kept = JSON.parse(store.get("kanon.mine")) || [];
+    } catch {
+    }
+    const all = kept.map(({ id, time }) => ({ id, time, text: store.get(`kanon.${id}`), url: store.get(`kanon.${id}.pic`) }));
+    const old = store.get("kanon.blank");
+    if (old?.trim() && old !== BLANK.text) {
+      const one = { id: "my-0", time: Date.now(), text: old, url: null };
+      all.unshift(one);
+      if (store.set("kanon.my-0", old) && index(all)) store.set("kanon.blank", null);
+    }
+    return all;
+  }
+  function keep(one) {
+    one.lost = !(index(list) && (!one.url || store.set(`kanon.${one.id}.pic`, one.url)) && (one.text === null || store.set(`kanon.${one.id}`, one.text)));
+  }
+  var index = (all) => store.set("kanon.mine", JSON.stringify(all.map(({ id, time }) => ({ id, time }))));
+  var docs = /* @__PURE__ */ new Map();
+  function asDoc(one) {
+    if (!docs.has(one.id)) {
+      docs.set(one.id, {
+        id: one.id,
+        group: "我的",
+        mine: one,
+        text: BLANK.text,
+        get title() {
+          return titleOf(one);
+        },
+        get pic() {
+          return one.url ? `<img src="${esc(one.url)}" alt="">` : BLANK.pic;
+        },
+        get ref() {
+          return one.url ? { url: one.url, own: true } : void 0;
+        }
+      });
+    }
+    return docs.get(one.id);
+  }
+  function titleOf({ text, time }) {
+    const first = (text || "").replace(BLANK.text, "").trimStart().match(/^\/\/[\s─—=-]*(.+)/)?.[1].split(/[：:，,。]/)[0].trim(), t = new Date(time);
+    return first ? first.slice(0, 16) : `${t.getMonth() + 1} 月 ${t.getDate()} 日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, "0")}`;
+  }
+  function create(url = null) {
+    mine();
+    const time = Date.now(), one = { id: `my-${time.toString(36)}`, time, text: null, url };
+    list.unshift(one);
+    keep(one);
+    return asDoc(one);
+  }
+  function givePicture(d, url) {
+    d.mine.url = url;
+    keep(d.mine);
+  }
+  function write(d, text) {
+    d.mine.text = text;
+    if (d.mine.lost || !store.set(`kanon.${d.id}`, text)) keep(d.mine);
+  }
+  function discard(d) {
+    list = list.filter((one) => one !== d.mine);
+    docs.delete(d.id);
+    store.set(`kanon.${d.id}`, null);
+    store.set(`kanon.${d.id}.pic`, null);
+    index(list);
+    list.filter((one) => one.lost).forEach(keep);
+  }
+  var isEmpty = (d) => !d.mine.url && [void 0, "", BLANK.text.trim()].includes(d.mine.text?.trim());
+
   // src/keys.js
   var SYMBOLS = ["(", ")", ",", "=", "_", "dist("];
   var STEPS = {
@@ -3120,7 +3204,7 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     const known = now || shown, have = Object.keys(known?.names || {}), text = src.value.replace(/\s/g, "");
     const curves = have.filter((n) => /^[a-z]/.test(n)), points = have.filter((n) => /^[A-Z]/.test(n));
     const pairs = [[points.at(-2), points.at(-1)], [points.at(-1), "P"], [points.at(-1), "Q"]];
-    const unusedPair = (fn, list) => (list.find(([a, b]) => a && b && a !== b && !text.includes(`${fn}(${a},${b})`)) || list[0]).join(", ");
+    const unusedPair = (fn, list2) => (list2.find(([a, b]) => a && b && a !== b && !text.includes(`${fn}(${a},${b})`)) || list2[0]).join(", ");
     return {
       newLine: () => unusedName("abcdefghijklmnrstuvwxyz"),
       newPoint: () => unusedName("ABCDEFGHIJKLMNRSTUVWXYZ"),
@@ -3174,7 +3258,7 @@ ${pad}`);
   function survey(r) {
     const named = new Set(Object.values(r.names)), name = (o) => r.objects[o.id].name;
     const round = (O, A) => r.objects.filter((o) => o.type === "circle" && o.from[0] === O && o.from.includes(A) && o.from.every((id) => id < 2));
-    const as = round(0, 1), bs = round(1, 0), on = (list, id) => list.some((o) => o.id === id);
+    const as = round(0, 1), bs = round(1, 0), on = (list2, id) => list2.some((o) => o.id === id);
     const tips = r.objects.filter((o) => o.type === "point" && named.has(o.id) && o.from.some((id) => on(as, id)) && o.from.some((id) => on(bs, id)));
     const tops = tips.filter((o) => o.y > 0), lows = tips.filter((o) => o.y < 0);
     const arc2 = (s, circles, from, to) => s.shape === "arc" && on(circles, s.on) && on(from, s.ends[0]) && on(to, s.ends[1]);
@@ -3227,14 +3311,14 @@ ${pad}`);
     src.setRangeText(text, from, to, "end");
     src.dispatchEvent(new Event("input"));
   }
-  function write() {
+  function write2() {
     const lines = src.value.split("\n"), end = src.value.length, last2 = lines.at(-1), bad = now?.problems[0]?.line ?? task.line;
     if (!bad && last2.trim() && !half(last2)) return put(`
 ${task.code}`, end, end);
     const i = bad ? bad - 1 : lines.length - 1, from = lines.slice(0, i).join("\n").length + (i ? 1 : 0);
     put(task.code, from, from + lines[i].length);
   }
-  function mine() {
+  function mine2() {
     const last2 = src.value.split("\n").at(-1), end = src.value.length;
     if (last2.trim() && !half(last2) && !task.line) put("\n", end, end);
     turnTo("code");
@@ -3247,7 +3331,7 @@ ${task.code}`, end, end);
     store.set("kanon.nolesson", never() ? null : "1");
     draw();
   }
-  var BUTTONS = { never: toggleNever, skip: () => open(lastId()), mine, write, shelf: showShelf, again: () => $("reset").click() };
+  var BUTTONS = { never: toggleNever, skip: () => open(lastId()), mine: mine2, write: write2, shelf: showShelf, again: () => $("reset").click() };
   function draw() {
     const over = done === ALL2, row = (html) => `<div class="row">${html}</div>`;
     $("nth").textContent = over ? "教程：画一个鱼膘形" : `教程 ${done + 1} / ${ALL2}　画一个鱼膘形`;
@@ -3289,7 +3373,7 @@ ${task.code}`, end, end);
     const id = store.get("kanon.doc");
     return id && id !== LESSON.id ? id : "flower";
   }
-  var saved = (d) => store.get(`kanon.${d.id}`);
+  var saved = (d) => d.mine ? d.mine.text : store.get(`kanon.${d.id}`);
   var grey = (d) => !!d.bare && !store.get(`kanon.done.${d.id}`);
   function settle(done2) {
     if (!doc.bare) return;
@@ -3297,14 +3381,11 @@ ${task.code}`, end, end);
     $("docth").classList.toggle("grey", grey(doc));
   }
   function open(id, text, step, run) {
-    const found = DOCS.find((d) => d.id === id);
-    if (!found) return open(EXAMPLES[0].id);
+    const found = DOCS.find((d) => d.id === id) ?? mine().find((d) => d.id === id);
+    if (!found) return text ? open("blank", text) : open(EXAMPLES[0].id);
+    if (doc.mine && doc !== found && isEmpty(doc)) discard(doc);
     openDoc(found, step, run);
-    if (doc !== LESSON) store.set("kanon.doc", doc.id);
-    $("docth").innerHTML = doc.pic;
-    $("docth").classList.toggle("grey", grey(doc));
-    $("doct").textContent = doc.title;
-    $("docs").ariaLabel = `换一张图，现在是${doc.title}`;
+    drawName();
     setText(text ?? saved(doc) ?? doc.text);
     drawReset();
     follow();
@@ -3321,17 +3402,51 @@ ${task.code}`, end, end);
     openLesson();
     show();
   }
+  function drawName() {
+    if (doc !== LESSON) store.set("kanon.doc", doc.id);
+    if ($("docth").innerHTML !== doc.pic) $("docth").innerHTML = doc.pic;
+    $("docth").classList.toggle("grey", grey(doc));
+    $("doct").textContent = doc.title;
+    $("docs").ariaLabel = `换一张图，现在是${doc.title}`;
+  }
+  function adopt() {
+    becomeDoc(create());
+    drawName();
+  }
   function showShelf() {
-    const item = (d) => `<button data-doc="${d.id}" aria-current="${d === doc}"${grey(d) ? ' title="还没有作法"' : ""}><span class="pic${grey(d) ? " grey" : ""}">${d.pic}</span><span>${esc(d.title)}</span>${saved(d) && d !== LESSON ? '<span class="mine">改过</span>' : ""}</button>`;
-    $("shelfs").innerHTML = [...new Set(DOCS.map((d) => d.group))].map((g) => `<h2>${esc(g)}</h2><div class="shelf">${DOCS.filter((d) => d.group === g).map(item).join("")}</div>`).join("");
+    drawShelf();
     $("shelf").showModal();
     $("shelfs").querySelector("[aria-current=true]")?.focus();
   }
+  function drawShelf() {
+    const item = (d) => `<button data-doc="${d.id}" aria-current="${d === doc}"${grey(d) ? ' title="还没有作法"' : ""}><span class="pic${grey(d) ? " grey" : ""}">${d.pic}</span><span>${esc(d.title)}</span>${saved(d) && d !== LESSON && !d.mine ? '<span class="mine">改过</span>' : ""}</button>`;
+    const own = (d) => `<div class="own">${item(d)}<button class="x" data-del="${d.id}" aria-label="删掉${esc(d.title)}" title="删掉">×</button></div>`;
+    const all = [...mine(), ...DOCS];
+    $("shelfs").innerHTML = [...new Set(all.map((d) => d.group))].map((g) => `<h2>${esc(g)}</h2><div class="shelf">${all.filter((d) => d.group === g).map((d) => d.mine ? own(d) : item(d)).join("")}</div>`).join("");
+  }
+  function askDelete(b) {
+    if (!b.classList.contains("sure")) {
+      b.classList.add("sure");
+      b.textContent = "删掉？";
+      return;
+    }
+    const gone2 = mine().find((d) => d.id === b.dataset.del);
+    discard(gone2);
+    if (doc === gone2) open(EXAMPLES[0].id);
+    drawShelf();
+    $("shelfs").querySelector("button").focus();
+  }
   function mountShelf() {
+    mine();
     $("docs").onclick = showShelf;
     $("shelfs").onclick = (e) => {
-      const b = e.target.closest("[data-doc]");
-      if (b) {
+      const b = e.target.closest("button");
+      for (const x of $("shelfs").querySelectorAll(".sure")) if (x !== b) {
+        x.classList.remove("sure");
+        x.textContent = "×";
+      }
+      if (b?.dataset.del) askDelete(b);
+      else if (b) {
         $("shelf").close();
         open(b.dataset.doc);
       }
@@ -3345,27 +3460,23 @@ ${task.code}`, end, end);
 
   // src/reference.js
   var loads = 0;
-  function load(url, own, given2) {
-    const img = new Image(), mine2 = ++loads;
+  function load2({ url, ...given2 }) {
+    const img = new Image(), mine3 = ++loads;
     img.onload = () => {
-      if (mine2 !== loads) return;
+      if (mine3 !== loads) return;
       const w = img.naturalWidth || 1e3, h = img.naturalHeight || 1e3, long = Math.max(w, h), s = Math.max(600, Math.min(1e3, long)) / long;
       const on = (p) => p?.map((v) => v * s);
-      if (ref?.own) URL.revokeObjectURL(ref.url);
-      setRef({ ...given2, url, img, own, w: Math.round(w * s), h: Math.round(h * s), P: on(given2?.P), Q: on(given2?.Q) });
+      setRef({ ...given2, url, img, w: Math.round(w * s), h: Math.round(h * s), P: on(given2.P), Q: on(given2.Q) });
       $("refimg").src = $("aside").src = url;
       $("refimg").width = ref.w;
       $("refimg").height = ref.h;
       if (shown) place();
-      if (own) turnTo("paper");
       drawRow();
       if (ref.note) match();
       else findEdge();
     };
-    img.onerror = () => note("这个文件打不开，换一张 PNG 或 JPG 试试");
     img.src = url;
   }
-  var take = (file) => file?.type.startsWith("image/") && load(URL.createObjectURL(file), true);
   function remove() {
     loads++;
     setRef(null);
@@ -3374,34 +3485,76 @@ ${task.code}`, end, end);
     drawRow();
   }
   function bring(original) {
-    if (ref && (original || !ref.own)) remove();
-    if (original) load(original.url, false, original);
+    if (ref) remove();
+    if (original) load2(original);
+  }
+  async function take(file, here3) {
+    if (!file?.type.startsWith("image/")) return;
+    const url = await shrink2(file).catch(() => null);
+    if (!url) return note("这个文件打不开，换一张 PNG 或 JPG 试试");
+    if (app.dataset.page !== "studio") location.hash = "#studio";
+    if (here3 && doc.mine && !doc.mine.url) {
+      givePicture(doc, url);
+      drawName();
+      bring(doc.ref);
+      return turnTo("paper");
+    }
+    open(create(url).id);
+    if (!narrow.matches) {
+      src.focus();
+      src.select();
+    }
+  }
+  var SMALL = 4e5;
+  async function shrink2(file) {
+    const raw = await new Promise((ok, no) => {
+      const r = new FileReader();
+      r.onload = () => ok(r.result);
+      r.onerror = no;
+      r.readAsDataURL(file);
+    });
+    const img = await new Promise((ok, no) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = no;
+      i.src = raw;
+    });
+    if (raw.length <= SMALL) return raw;
+    const w = img.naturalWidth || 1e3, h = img.naturalHeight || 1e3, k = Math.min(1, 1e3 / Math.max(w, h));
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    c.width = Math.round(w * k);
+    c.height = Math.round(h * k);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const png = c.toDataURL("image/png");
+    if (png.length <= SMALL) return png;
+    g.globalCompositeOperation = "destination-over";
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.9);
   }
   function drawRow() {
     $("drop").hidden = $("refimg").hidden = $("aside").hidden = !ref;
-    $("pickt").textContent = ref ? "换参考图" : "参考图";
-    $("pick").ariaLabel = $("pickt").textContent;
     $("rate").textContent = $("tip").textContent = $("rate").className = "";
     follow();
     refit();
     show();
   }
   function findEdge() {
-    const mine2 = ref, c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
-    c.width = mine2.w;
-    c.height = mine2.h;
+    const mine3 = ref, c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
+    c.width = mine3.w;
+    c.height = mine3.h;
     g.fillStyle = "#fff";
     g.fillRect(0, 0, c.width, c.height);
     try {
-      g.drawImage(mine2.img, 0, 0, c.width, c.height);
+      g.drawImage(mine3.img, 0, 0, c.width, c.height);
       ask({ px: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }, (edge) => {
-        if (ref === mine2) {
-          mine2.edge = edge;
+        if (ref === mine3) {
+          mine3.edge = edge;
           match(true);
         }
       });
     } catch {
-      mine2.edge = null;
+      mine3.edge = null;
     }
     match(true);
   }
@@ -3441,13 +3594,13 @@ ${task.code}`, end, end);
     if (!shown.steps.length) return "写出作法，就自动和这张图比";
     return shown.strokes.length ? "" : "没有描边，没有轮廓可比";
   }
-  function compare(mine2) {
+  function compare(mine3) {
     if (working) return;
     working = true;
     const first = ref.fresh;
     ask({ pts: trace(), lean: -ref.a, keep: !first }, ({ best, here: here3 }) => {
       working = false;
-      if (mine2 !== turn) return match();
+      if (mine3 !== turn) return match();
       const move2 = ref.fresh || best.score * best.hit > here3.score * here3.hit + 5e-3;
       if (move2) {
         shift(best);
@@ -3480,7 +3633,7 @@ ${task.code}`, end, end);
     const el = $("rate"), good = r.score >= 0.95;
     el.innerHTML = `<b>${percent(r.score)}</b>边缘相似`;
     el.className = good ? "good" : "";
-    if (!ref.own) settle(good);
+    settle(good);
     el.title = `参考图按 ${ref.w} × ${ref.h} 像素比对，相差 ${r.tol.toFixed(1)} 像素以内算对上（图案对角线的 0.75%）`;
     const extra = first && ref.own && r.hit > 0.9 && r.cover < 0.9 ? "。没画到的要是文字、边框，裁掉更准" : "";
     $("tip").textContent = r.hit < 0.5 && r.cover < 0.5 ? "还对不上，接着改稿子，会自动重新比" : `描边 ${percent(r.hit)} 落在原图边缘上，原图边缘 ${percent(r.cover)} 被画到${extra}`;
@@ -3501,13 +3654,13 @@ ${task.code}`, end, end);
     paper.ondrop = (e) => {
       e.preventDefault();
       paper.classList.remove("drop");
-      take(e.dataTransfer.files[0]);
+      take(e.dataTransfer.files[0], true);
     };
     addEventListener("paste", (e) => {
       const file = e.clipboardData?.files[0];
       if (file) {
         e.preventDefault();
-        take(file);
+        take(file, true);
       }
     });
     whenLost(() => {
@@ -3602,8 +3755,8 @@ onmessage = (e) => {
       note("");
       return;
     }
-    const view = viewOf(r), list = build(view, deep), newRef = ref && (opening || !ref.k), run = onward;
-    setResult(r, view, list, stepFor(list));
+    const view = viewOf(r), list2 = build(view, deep), newRef = ref && (opening || !ref.k), run = onward;
+    setResult(r, view, list2, stepFor(list2));
     $("save").disabled = r.status !== "pass" || !r.steps.length;
     tell(r.status, r.status === "pass" && !r.steps.length ? "还没有步骤" : { pass: "✓ 作法通过", reject: "✕ 拒绝", undecided: "? 无法判定" }[r.status]);
     $("msg").innerHTML = r.problems.length ? `${r.problems.map(problemRow).join("")}<button id="tellai">拷贝报错，发给 AI 改</button>` : r.stats ? statsRow(r.stats) : "";
@@ -3625,11 +3778,11 @@ onmessage = (e) => {
     if (shown) return shown;
     return Object.assign(Kanon.check("", LIB), { lines: [], blank: true });
   }
-  function stepFor(list) {
-    const end = list.length - 1;
+  function stepFor(list2) {
+    const end = list2.length - 1;
     if (goal !== void 0) return Math.max(0, Math.min(goal, end));
     if (opening && doc !== LESSON) return 0;
-    return !at || at >= lastStep(frames) ? lastStep(list) : Math.min(at, lastStep(list));
+    return !at || at >= lastStep(frames) ? lastStep(list2) : Math.min(at, lastStep(list2));
   }
   var MEANING = { pass: "每一步都作得出来，断言也都成立。像不像原图，看旁边的相似度", reject: "有地方写错或作不出来，看稿子下面的说明", undecided: "算式太大，下不了结论，不算通过" };
   function tell(cls, text) {
@@ -3650,7 +3803,7 @@ onmessage = (e) => {
     const first = r.problems[0], line2 = first?.line;
     if (view.blank) return `第 ${line2} 行有错，改好就能出图`;
     if (view !== r) return `这是上一次能画出来的图。现在的稿子第 ${line2} 行有错`;
-    return !r.complete && first ? `第 ${line2} 行作不出来，图只画到它前面` : "";
+    return !r.complete && first ? `第 ${line2} 行作不出来，图只画到它前面` : doc.mine?.lost ? "这份没能存进浏览器，关掉网页就没了。可能是存满了，到“换一张图”里删几份旧的" : "";
   }
 
   // src/editor.js
@@ -3743,10 +3896,14 @@ onmessage = (e) => {
     return i > 0;
   }
   function drawReset() {
-    $("reset").hidden = src.value === doc.text;
+    $("reset").hidden = !!doc.mine || src.value === doc.text;
   }
   function edited() {
-    store.set(`kanon.${doc.id}`, src.value === doc.text ? null : src.value);
+    if (doc.id === "blank") adopt();
+    if (doc.mine) {
+      write(doc, src.value);
+      drawName();
+    } else store.set(`kanon.${doc.id}`, src.value === doc.text ? null : src.value);
     drawReset();
     settle(false);
     stop();
@@ -3859,10 +4016,10 @@ onmessage = (e) => {
     draw2();
     markLines();
     drawCard();
-    keep();
+    keep2();
   }
   var place2 = () => ({ id: doc.id, at: goal ?? (frames.length ? at : void 0), playing: playing || onward, speed });
-  function keep() {
+  function keep2() {
     if (frames.length) here.set("kanon.place", JSON.stringify(place2()));
   }
   function setSpeed(v) {
@@ -3879,7 +4036,7 @@ onmessage = (e) => {
   function stop() {
     setPlaying(false);
     drawRun("播放", ICON.play);
-    keep();
+    keep2();
   }
   function play() {
     if (playing) return stop();
@@ -3903,8 +4060,8 @@ onmessage = (e) => {
   function toggleDeep() {
     if (!frames.length) return;
     stop();
-    const { line: line2 } = frames[at], end = at === frames.length - 1, list = build(shown, !deep);
-    setDeep(!deep, list, end ? list.length - 1 : Math.max(0, list.findIndex((f) => f.line === line2)));
+    const { line: line2 } = frames[at], end = at === frames.length - 1, list2 = build(shown, !deep);
+    setDeep(!deep, list2, end ? list2.length - 1 : Math.max(0, list2.findIndex((f) => f.line === line2)));
     $("deep").ariaPressed = deep;
     show();
   }
@@ -3927,7 +4084,7 @@ onmessage = (e) => {
     setSpeed(1);
     $("speed").onchange = () => {
       setSpeed($("speed").value);
-      keep();
+      keep2();
     };
     $("deep").onclick = toggleDeep;
     for (const b of [$("dots"), $("lab")]) b.onclick = () => {
@@ -3950,7 +4107,7 @@ onmessage = (e) => {
     const inks = shown.strokes.map((s, k) => ({ s, k })).filter(({ k }) => st[n + k] || frames[at].final);
     return nearest(dots.map((ob) => [{ id: ob.id }, toPoint(ob, x, y)]), 12) || nearest(inks.map(({ s, k }) => [{ k }, toInk(s, x, y)]), 8) || nearest(curves.map((ob) => [{ id: ob.id }, toCurve(ob, x, y)]), 8);
   }
-  var nearest = (list, reach2) => list.reduce((best, [hit, d]) => d <= best[1] ? [hit, d] : best, [null, reach2])[0];
+  var nearest = (list2, reach2) => list2.reduce((best, [hit, d]) => d <= best[1] ? [hit, d] : best, [null, reach2])[0];
   var toPoint = (ob, x, y) => Math.hypot(x - sx(ob.x, ob.y), y - sy(ob.x, ob.y));
   function toCurve(ob, x, y) {
     if (ob.type === "circle") return Math.abs(toPoint(ob, x, y) - ob.r * eye.s);
@@ -4078,11 +4235,11 @@ onmessage = (e) => {
       b.ariaPressed = b.dataset.kind === kind;
       b.disabled = !shown.strokes.length && b.dataset.kind !== "aux";
     }
-    const mine2 = ++latest, name = `${doc.title}${SUFFIX[kind]}`, { W, H, text } = sheet();
+    const mine3 = ++latest, name = `${doc.title.replace(/[:/\\]/g, ".")}${SUFFIX[kind]}`, { W, H, text } = sheet();
     tell2("正在生成…");
     const svg = new Blob([text], { type: "image/svg+xml" }), svgUrl = URL.createObjectURL(svg);
     const png = await toPng(svgUrl, W, H), pngUrl = URL.createObjectURL(png);
-    if (mine2 !== latest) return drop([svgUrl, pngUrl]);
+    if (mine3 !== latest) return drop([svgUrl, pngUrl]);
     $("shot").src = pngUrl;
     $("png").href = pngUrl;
     $("png").download = `${name}.png`;
@@ -4102,7 +4259,7 @@ onmessage = (e) => {
     c.getContext("2d").drawImage(img, 0, 0, W, H);
     return new Promise((ok) => c.toBlob(ok, "image/png"));
   }
-  var drop = (list) => list.forEach((url) => URL.revokeObjectURL(url));
+  var drop = (list2) => list2.forEach((url) => URL.revokeObjectURL(url));
   var tell2 = (text) => {
     $("told").textContent = text;
   };
@@ -4179,8 +4336,9 @@ ${GUIDE}`, done: "已拷贝，和你的图一起发出去" },
     for (const main of reading) {
       for (const el of main.querySelectorAll("pre.kn")) el.innerHTML = highlight(el.textContent);
       main.querySelector(".copy").onclick = () => copyPage(main);
-      main.querySelector(".blank").onclick = openBlank;
+      main.querySelector(".blank")?.addEventListener("click", openBlank);
     }
+    document.querySelector("#skill .new").onclick = () => $("pick").click();
     addEventListener("hashchange", turnPage);
     turnPage();
   }

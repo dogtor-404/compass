@@ -355,6 +355,9 @@ dialog .x { right:12px; top:12px }
 .shelf .pic { width:100%; aspect-ratio:1.25; border-radius:8px; overflow:hidden }
 .shelf [aria-current=true] { border-color:var(--green); background:var(--tint2) }
 .shelf .mine { position:absolute; right:8px; top:6px; font-size:12px; color:var(--red) }
+.own { position:relative; display:grid }
+.own .x { position:absolute; right:0; top:0; display:block; padding:0; font-size:20px; color:var(--mute) }
+.own .x.sure { width:auto; padding:0 10px; font-size:14px; font-weight:650; background:var(--err); color:var(--on) }
 #out { width:min(560px,calc(100vw - 24px)) }
 #shot {
   display:block;

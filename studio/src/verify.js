@@ -108,5 +108,5 @@ function noteFor(r, view) { // 画面和当前稿对不上时，说清楚是怎�
   const first = r.problems[0], line = first?.line;
   if (view.blank) return `第 ${line} 行有错，改好就能出图`;
   if (view !== r) return `这是上一次能画出来的图。现在的稿子第 ${line} 行有错`;
-  return !r.complete && first ? `第 ${line} 行作不出来，图只画到它前面` : '';
+  return !r.complete && first ? `第 ${line} 行作不出来，图只画到它前面` : doc.mine?.lost ? '这份没能存进浏览器，关掉网页就没了。可能是存满了，到“换一张图”里删几份旧的' : '';
 }
