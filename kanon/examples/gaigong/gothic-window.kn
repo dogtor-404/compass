@@ -20,6 +20,7 @@ vP = perp_at(P, Q, P)
 rose = circle(A, dist(P, M))
 L = meet(vP, rose)
 assert tangent(vP, rose)
+stroke rose                // 描圆花窗的圈
 level = line(L, A)         // 过上顶点的水平线
 assert parallel(level, base)
 _, R = meet(level, rose)
@@ -28,12 +29,22 @@ _, R = meet(level, rose)
 archR = circle(R, L)
 _, Top = meet(axis, archR)
 assert dist(Top, L) == dist(L, R)
+// 描左半边的大尖拱和竖框，沿中轴线对称出右半边
+mirror(axis) {
+  stroke arc(archR, Top, L)
+  stroke segment(vP, P, L)
+}
 
 // 小尖拱：半径是窗宽的一半
 lowP = circle(P, M)
 lowM = circle(M, P)
 E, _ = meet(lowP, lowM)    // 左边小尖拱的尖
 assert on(E, rose)         // 尖正好顶在圆花窗上
+// 描左边的小尖拱，右边那个同样对称出来
+mirror(axis) {
+  stroke arc(lowM, E, P)
+  stroke arc(lowP, M, E)
+}
 
 // 六边形：从大圆和中轴线的上交点起，画等圆，交出左右两个角
 // 他接着画，六个角都画全了；这里只画一片花瓣，三个角就够
@@ -70,16 +81,7 @@ assert tangent(s1, sideQ)
 T61 = meet(sideP, s1)
 T12 = meet(sideQ, s1)
 
-// 描成品：左半边的大尖拱、竖框和小尖拱，沿中轴线对称出右半边
-mirror(axis) {
-  stroke arc(archR, Top, L)
-  stroke segment(vP, P, L)
-  stroke arc(lowM, E, P)
-  stroke arc(lowP, M, E)
-}
-
-// 圆花窗的圈，和绕 A 每次把 V1 转到 V2（六分之一圈）的花瓣
-stroke rose
+// 描花瓣：绕 A 每次把 V1 转到 V2（六分之一圈）
 rotate(A, V1, V2) {
   stroke arc(s1, T61, T12)
 }

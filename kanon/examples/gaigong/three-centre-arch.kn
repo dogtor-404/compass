@@ -4,6 +4,7 @@
 
 // 宽度 L 就是 PQ。先画底边，两端各立一条竖线
 base = line(P, Q)
+stroke segment(base, P, Q)            // 描底边
 left = perp_at(P, Q, P)
 right = perp_at(P, Q, Q)
 
@@ -75,9 +76,8 @@ W1 = meet(left, s1)                   // 小圆和竖边相切的点
 kt = circle(T, T1)
 _, T2 = meet(big, kt)
 
-// 描成品：中间大弧和底边是整条
+// 描拱：中间大弧是整条
 stroke arc(big, T2, T1)
-stroke segment(base, P, Q)
 // 小弧和竖边只描左边，沿中轴线对称出右边
 mirror(axis) {
   stroke arc(s1, T1, W1)

@@ -59,7 +59,7 @@ assert 10 * dist(O, C11) == 11 * dist(O, V1)
 assert 2 * dist(O, C15) == 3 * dist(O, V1)
 
 // 五、大圆：圆心在 11 格，半径 15 格
-// 他实际画了三个大圆、三个内圆；这里只作朝上的那一瓣，另外两瓣最后用 rotate 转出来
+// 他实际画了三个大圆、三个内圆；这里只作朝上的那一瓣，另外两瓣描的时候用 rotate 转出来
 k11 = circle(O, C11)
 _, E = meet(up, k11)
 big = circle(E, dist(O, C15))
@@ -77,33 +77,33 @@ R135 = midpoint(C13, C14)
 ring = circle(O, dist(O, R135))
 // 环带两头用比内圆小一格的圆收口
 clip = circle(I, dist(O, T95))
+NL, NR = meet(a, clip)
+FL, FR = meet(ring, clip)
+// 描环带。只描这一瓣的，绕 O 每次把 N 转到 V1（三分之一圈），后面都一样
+rotate(O, N, V1) {
+  stroke arc(a, NR, NL)
+  stroke arc(ring, FR, FL)
+  stroke arc(clip, FL, NL)
+  stroke arc(clip, NR, FR)
+}
 
 // 八、细节：缺口宽 4 格（离轴 2 格），辐条宽 1 格（离轴半格）
 gl, gr = rails(O, I, V1, T8)
 sl, sr = rails(O, I, T95, V1)
 
-// 这一瓣的描边端点
+// 缺口和辐条在大圆、内圆上切出的端点
 _, GL = meet(gl, hole)
 _, BL = meet(gl, big)
 _, GR = meet(gr, hole)
 _, BR = meet(gr, big)
-_, CL = meet(sl, core)
 HL, _ = meet(sl, hole)
-_, CR = meet(sr, core)
 HR, _ = meet(sr, hole)
-NL, NR = meet(a, clip)
-FL, FR = meet(ring, clip)
 
 // 大圆和左右两个邻居在外面的交点，正好在另两条轴线的反向延长线上
 JL, _ = meet(ax2, big)
 JR, _ = meet(ax1, big)
-
-// 中心圆的弧要接到左边邻瓣的辐条上：那个端点是 CL 关于轴线 OV2 的对称点
-CN = reflect(O, V2, CL)
-
-// 九、描边：只描一瓣，绕 O 每次把 N 转到 V1（三分之一圈）
 rotate(O, N, V1) {
-  // 外轮廓
+  // 描外轮廓
   stroke arc(big, JR, BR)
   stroke arc(big, BL, JL)
   // 缺口两边的小尖
@@ -112,14 +112,17 @@ rotate(O, N, V1) {
   // 内圆
   stroke arc(hole, GL, HL)
   stroke arc(hole, HR, GR)
-  // 辐条
+}
+
+// 九、中间：辐条接到中心圆上
+_, CL = meet(sl, core)
+_, CR = meet(sr, core)
+// 中心圆的弧要接到左边邻瓣的辐条上：那个端点是 CL 关于轴线 OV2 的对称点
+CN = reflect(O, V2, CL)
+rotate(O, N, V1) {
+  // 描辐条
   stroke segment(sl, CL, HL)
   stroke segment(sr, CR, HR)
-  // 中心圆
+  // 描中心圆
   stroke arc(core, CL, CN)
-  // 环带
-  stroke arc(a, NR, NL)
-  stroke arc(ring, FR, FL)
-  stroke arc(clip, FL, NL)
-  stroke arc(clip, NR, FR)
 }

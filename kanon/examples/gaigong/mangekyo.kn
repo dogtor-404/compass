@@ -11,7 +11,7 @@ c0 = circle(V0, P)
 c3 = circle(V3, P)
 V1, V5 = meet(a, c0)
 _, V2 = meet(a, c3)
-// 他把六条边、六条大弧都画了；这里只画一条边和它对应的弧，最后用 rotate 转出来
+// 他把六条边、六条大弧都画了；这里只画一条边和它对应的弧，描的时候用 rotate 转出来
 s01 = line(V0, V1)
 
 // 作这条边的垂直平分线：圆规扎在两个角上，各画一下，交出一个叉
@@ -27,22 +27,21 @@ _, D30 = meet(m30, a)
 // 大弧经过六边形的两个对角
 k30 = circle(D30, V5)
 assert on(V2, k30)
+// 描大弧，绕 P 每次把 V0 转到 V1（六分之一圈）
+rotate(P, V0, V1) {
+  stroke arc(k30, V2, V5)
+}
 
 // 他取水平线上夹在两条弧中间的一段，三分之一做瞳孔直径
 // 这一段的正中是圆心，所以取半段 PL 的三分之一做瞳孔半径，一样大
 L, _ = meet(base, k30)
 G, _ = divide(P, L, 3)
 pupil = circle(P, G)
+stroke pupil               // 描瞳孔
 
 // 外面那圈黑底。盖工没有画它；这里照原稿补上
 // 在原稿上量，它的半径约是大圆的 1.125 倍，这里取八分之九：大圆半径分八份，往外再加一份
 E1, _, _, _, _, _, _ = divide(P, V0, 8)
 E9 = translate_at(P, E1, V0)
 ground = circle(P, E9)
-
-// 成品：黑底和瞳孔是整圆；大弧绕 P 每次把 V0 转到 V1（六分之一圈）
 stroke ground
-stroke pupil
-rotate(P, V0, V1) {
-  stroke arc(k30, V2, V5)
-}

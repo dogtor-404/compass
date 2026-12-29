@@ -28,6 +28,7 @@ def magatama(O, H, U5, U1, U2, U3, B) {
 // 随便画条线，以线上一点为圆心画大圆，再竖着来一条线
 base = line(P, Q)
 rim = circle(P, Q)
+stroke rim                 // 描外圈
 W, _ = meet(base, rim)
 v = bisector(W, Q)
 N, S = meet(v, rim)
@@ -46,6 +47,7 @@ _, _, _, _, U5, _, U1, U2, U3, _, _ = divide(W3, R3, 12)
 // 瞳孔直径取三份。视频里没细讲半径怎么量，这里取三份线段的中点
 H = midpoint(P, U3)
 pupil = circle(P, H)
+stroke pupil               // 描瞳孔
 
 // 外圈黑边的里沿。盖工只把大圆描粗，没有单独作它；这里照原稿补上
 // 在原稿上量，黑边宽约是半径的 3.6%，这里取三分之一份，也就是 3.3%
@@ -53,6 +55,7 @@ G, _ = divide(P, U1, 3)
 edge = circle(Q, dist(P, G))
 In, _ = meet(base, edge)
 inner = circle(P, In)
+stroke inner
 
 // 轴和轨道的交点是勾玉的位置：最下面一个，和逆时针转过去的下一个
 _, B270 = meet(v, track)
@@ -60,20 +63,17 @@ _, B30 = meet(axis30, track)
 
 // 只画最下面这个勾玉
 body, outer, small, T1, T2, T3 = magatama(P, H, U5, U1, U2, U3, B270)
+// 描勾玉，绕 P 每次把 B270 转到 B30（三分之一圈）
+rotate(P, B270, B30) {
+  stroke arc(body, T1, T2)
+  stroke arc(small, T3, T2)
+  stroke arc(outer, T3, T1)
+}
 
 // 轨道只描勾玉之间的部分：从这个勾玉的身体，到下一个勾玉的身体
 L1, _ = meet(track, body)
 next = circle(B30, dist(P, H))
 _, K2 = meet(track, next)
-
-// 成品：外圈黑边的两条边和瞳孔是整圆
-stroke rim
-stroke inner
-stroke pupil
-// 勾玉和一段轨道，绕 P 每次把 B270 转到 B30（三分之一圈）
 rotate(P, B270, B30) {
-  stroke arc(body, T1, T2)
-  stroke arc(small, T3, T2)
-  stroke arc(outer, T3, T1)
   stroke arc(track, L1, K2)
 }
