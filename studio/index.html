@@ -3322,7 +3322,7 @@ stroke ground</pre>
     return ref.some.map(onCanvas);
   }
   function overlay() {
-    const view = $("fig").parentNode.classList, first = !!ref && !at && !hand, last3 = !!ref?.k && !first && at >= lastStep() && (!hand || !!shown.strokes.length);
+    const view = $("fig").parentNode.classList, first = !!ref && !at && !hand, last3 = !!ref?.k && !first && at >= lastStep() && (!hand || !!shown.strokes.length && !!(ref.P || ref.sure));
     const from2 = ref && view.contains("target") && !first && !last3 && picture();
     view.toggle("target", first);
     view.toggle("laid", last3);
@@ -4173,7 +4173,9 @@ ${task.code}`, end, end);
         ref.fresh = false;
       }
       if (move2 && !again2 && Math.abs(Math.log(best.zoom)) > 0.1) return compare(mine4, true, first);
-      drawScore(move2 ? best : here3, first);
+      const r = move2 ? best : here3;
+      ref.sure = r.hit >= 0.5 && r.cover >= 0.5;
+      drawScore(r, first);
       refit();
       draw2();
     });
