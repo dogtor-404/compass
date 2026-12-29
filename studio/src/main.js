@@ -6,6 +6,7 @@
  *   player.js     播放，走到哪一步            card.js       点选图形后追到源码的卡片
  *   reference.js  参考图                      judge.js      边缘相似度的后台计算
  *   shelf.js      打开和更换稿子              export.js     导出图片
+ *   pages.js      Kanon、Studio、Skill 三页，拷贝正文
  *   screen.js     页面布局、提示条            canvas/       镜头、画线、放名字、点选
  *
  * 组件之间可以互相引用。每个文件加载时只定义东西，挂事件都放在各自的 mount 函数里，
@@ -23,6 +24,7 @@ import { mountCard } from './card.js';
 import { mountReference } from './reference.js';
 import { mountExport } from './export.js';
 import { mountShelf, open } from './shelf.js';
+import { mountPages } from './pages.js';
 
 readTheme();
 const recolor = () => { readTheme(); forgetWidths(); draw(); };
@@ -30,7 +32,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
 new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 mountScreen(); mountEditor(); mountKeys(); mountPlayer(); mountCard();
-mountGestures(); mountReference(); mountExport(); mountShelf();
+mountGestures(); mountReference(); mountExport(); mountShelf(); mountPages();
 
 // 网页版更新页面时，用 hot 把正在写的稿子带过去；自己电脑上打开时没有它
 const start = (d) => open(d.id || store.get('kanon.doc') || 'flower', d.text, d.at);

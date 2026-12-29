@@ -84,7 +84,7 @@ export function mountPlayer() {
   $('deep').onclick = toggleDeep;
   for (const b of [$('dots'), $('lab')]) b.onclick = () => { b.ariaPressed = b.ariaPressed !== 'true'; draw(); };
   addEventListener('keydown', (e) => {
-    if (e.target.matches('textarea,select,input') || e.metaKey || e.ctrlKey || document.querySelector('dialog[open]')) return;
+    if (e.target.matches('textarea,select,input') || e.metaKey || e.ctrlKey || document.querySelector('dialog[open],.app:not([data-page=studio])')) return;
     if (e.key === 'ArrowLeft') walk(at - 1); else if (e.key === 'ArrowRight') walk(at + 1); else if (e.key === 'Escape') select(null);
   });
 }

@@ -1,9 +1,9 @@
-/* 把检查器、作图库、示例和界面装进一个网页：node studio/build.cjs → studio/index.html
+/* 把检查器、作图库、示例、Skill、Kanon 写法和界面装进一个网页：node studio/build.cjs → studio/index.html
  * 装成一个文件，双击就能开，发到手机上也能用，不需要服务器。
  * 界面的源码在 src/，从 src/main.js 开始看。第一次用先在 studio 里 npm install。 */
 'use strict';
 const fs = require('fs'), path = require('path');
-const esbuild = require('esbuild'), thumbnail = require('./thumbnail.cjs');
+const esbuild = require('esbuild'), thumbnail = require('./thumbnail.cjs'), markdown = require('./markdown.cjs');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const inScript = (text) => text.replace(/<\/script/g, '<\\/script');
@@ -28,6 +28,10 @@ const EXAMPLES = GROUPS.flatMap(([group, dir, ids]) => ids.map((id) => {
   return { id, group, title: text.match(/^\/\/ (.*?)(?:：|，|$)/m)[1], pic: thumbnail(id, text, LIB), ref: original(id), text };
 }));
 
+const SKILL = read('skill/SKILL.md').replace(/^---\n[\s\S]*?\n---\n+/, ''); // 开头那段是给 Skill 目录看的，聊天窗口用不上
+const GUIDE = read('kanon/guide.md');
+const [guideIntro, guideBody] = markdown(GUIDE).split(/\n(?=<h3>)([\s\S]*)/); // 开头的标题和一句话放在按钮上面
+
 const app = esbuild.buildSync({
   absWorkingDir: __dirname, entryPoints: ['src/main.js'], bundle: true, format: 'iife', charset: 'utf8', write: false,
 }).outputFiles[0].text;
@@ -36,8 +40,11 @@ const parts = {
   '/*@style*/': read('studio/src/style.css'),
   '/*@checker*/': inScript(read('kanon/checker.js')),
   '/*@score*/': inScript(read('studio/score.js')),
-  '/*@data*/': JSON.stringify({ LIB, EXAMPLES }).replace(/</g, '\\u003c'),
+  '/*@data*/': JSON.stringify({ LIB, EXAMPLES, SKILL, GUIDE }).replace(/</g, '\\u003c'),
   '/*@app*/': inScript(app),
+  '<!--@skill-->': markdown(SKILL),
+  '<!--@guide-intro-->': guideIntro,
+  '<!--@guide-->': guideBody,
 };
 let html = read('studio/src/index.html');
 for (const [mark, text] of Object.entries(parts)) {

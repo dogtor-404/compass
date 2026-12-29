@@ -9,7 +9,7 @@ import { turnTo } from './screen.js';
 
 export const KEYWORDS = new Set(['line', 'circle', 'meet', 'divide', 'dist', 'stroke', 'segment', 'arc', 'assert', 'perp', 'parallel', 'tangent', 'on', 'def', 'return', 'mirror', 'rotate']);
 
-function highlight(text) { // c 注释，k 关键字，p 大写开头的点名，n 数字
+export function highlight(text) { // c 注释，k 关键字，p 大写开头的点名，n 数字
   return text.replace(/(\/\/.*)|([A-Za-z_]\w*)|(\d+)|([^A-Za-z_\d/]+|\/)/g, (all, comment, word, number) => {
     if (comment) return `<i class="c" style="font-style:normal">${esc(comment)}</i>`;
     if (number) return `<i class="n" style="font-style:normal">${number}</i>`;
