@@ -18,7 +18,7 @@ export function lastId() { // 上次看的那一份，教程不算
 }
 const saved = (d) => (d.mine ? d.mine.text : store.get(`kanon.${d.id}`)); // 用户改过的稿子
 
-/* 还没有作法的图（bare）蒙成灰色。用户自己画过了（见 ../score.js 的 lack），就变回彩色 */
+/* 还没有作法的图（bare）蒙成灰色。用户自己画通过了（见 ../score.js 的 lack），就变回彩色 */
 const grey = (d) => !!d.bare && !store.get(`kanon.done.${d.id}`);
 export function settle(done) {
   if (!doc.bare) return;
@@ -48,33 +48,39 @@ export function drawName() { // 画面右上角：现在是哪一份
 }
 export function adopt() { becomeDoc(create()); drawName(); } // 空白稿动笔了，另存成“我的”里的一份
 
-export function showShelf() {
+/* 换一张图。电脑上是盖在中间的对话框；手机上只盖住稿子、画面那一屏，顶上的照样能点，点“稿子”“画面”就收起来 */
+const aim = (b, e) => b?.focus({ focusVisible: e?.detail === 0 }); // 用键盘打开的才亮框，点开的不亮
+export function showShelf(e) {
+  const d = $('shelf');
   drawShelf();
-  $('shelf').showModal();
-  $('shelfs').querySelector('[aria-current=true]')?.focus();
+  d.setAttribute('closedby', narrow.matches ? 'closerequest' : 'any'); // 手机上点顶栏，不算点在外面
+  if (narrow.matches) { stop(); d.show(); } else d.showModal();
+  aim($('shelfs').querySelector('[aria-current=true]'), e);
 }
 function drawShelf() {
-  const item = (d) => `<button data-doc="${d.id}" aria-current="${d === doc}"${grey(d) ? ' title="还没有作法"' : ''}><span class="pic${grey(d) ? ' grey' : ''}">${d.pic}</span><span>${esc(d.title)}</span>${saved(d) && d !== LESSON && !d.mine ? '<span class="mine">改过</span>' : ''}</button>`;
+  const item = (d) => `<button data-doc="${d.id}" aria-current="${d === doc}"${grey(d) ? ' title="还没有作法"' : ''}><span class="pic${grey(d) ? ' grey' : ''}">${d.pic}</span><span>${esc(d.title)}</span>${saved(d) && d !== LESSON && !d.mine ? '<span class="mine">我的</span>' : ''}</button>`;
   const own = (d) => `<div class="own">${item(d)}<button class="x" data-del="${d.id}" aria-label="删掉${esc(d.title)}" title="删掉">×</button></div>`;
   const all = [...mine(), ...DOCS];
   $('shelfs').innerHTML = [...new Set(all.map((d) => d.group))]
     .map((g) => `<h2>${esc(g)}</h2><div class="shelf">${all.filter((d) => d.group === g).map((d) => (d.mine ? own(d) : item(d))).join('')}</div>`).join('');
 }
-function askDelete(b) { // 点一下先问，再点一下才删
+function askDelete(b, e) { // 点一下先问，再点一下才删
   if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '删掉？'; return; }
   const gone = mine().find((d) => d.id === b.dataset.del);
   discard(gone);
   if (doc === gone) open(EXAMPLES[0].id);
-  drawShelf(); $('shelfs').querySelector('button').focus();
+  if ($('shelf').open) drawShelf(); else showShelf(); // 手机上换了稿子会收起来，接着挑
+  aim($('shelfs').querySelector('button'), e);
 }
 
 export function mountShelf() {
   mine();                                          // 以前的空白稿先搬好
   $('docs').onclick = showShelf;
+  narrow.addEventListener('change', () => { if ($('shelf').open) { $('shelf').close(); showShelf(); } }); // 手机横过来
   $('shelfs').onclick = (e) => {
     const b = e.target.closest('button');
     for (const x of $('shelfs').querySelectorAll('.sure')) if (x !== b) { x.classList.remove('sure'); x.textContent = '×'; }
-    if (b?.dataset.del) askDelete(b); else if (b) { $('shelf').close(); open(b.dataset.doc); if (doc.id === 'blank' && !narrow.matches) pickName(); }
+    if (b?.dataset.del) askDelete(b, e); else if (b) { $('shelf').close(); if (b.dataset.doc !== doc.id) open(b.dataset.doc); if (doc.id === 'blank' && !narrow.matches) pickName(); } // 点的就是这一张，原样回去
   };
   $('reset').onclick = () => { store.set(`kanon.${doc.id}`, null); settle(false); open(doc.id, doc.text); };
 }

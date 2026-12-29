@@ -6,6 +6,7 @@ import { stop } from './player.js';
 export function turnTo(v) {
   if (v === 'code' && narrow.matches) stop();
   if (v === 'paper' && narrow.matches && document.activeElement === src) src.blur(); // 收起键盘
+  if (narrow.matches) $('shelf').close();           // 换图那一页就盖在这一屏上
   app.dataset.view = v;
   for (const b of $('tabs').children) b.ariaPressed = b.dataset.view === v;
 }

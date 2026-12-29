@@ -388,8 +388,8 @@ dialog .x { right:12px; top:12px }
 }
 .shelf button:not(.x) { border-radius:16px }
 .shelf .pic { width:100%; aspect-ratio:1.25; border-radius:9px; overflow:hidden }
-.shelf [aria-current=true]:not(.x) { border-color:var(--green); background:var(--tint2) }
-.shelf .mine { position:absolute; right:8px; top:6px; font-size:12px; color:var(--red) }
+.shelf [aria-current=true]:not(.x) { background:var(--tint2); box-shadow:0 0 0 2.5px var(--green) } /* 正在看的这一张 */
+.shelf .mine { position:absolute; right:-3px; top:-6px; padding:0 7px; border-radius:99px; font-size:11px; font-weight:650; line-height:18px; background:var(--red); color:var(--on) }
 .own { position:relative; display:grid }
 .own .x { position:absolute; right:0; top:0; display:block; padding:0; font-size:20px; color:var(--mute) }
 .own .x.sure { width:auto; padding:0 10px; font-size:14px; font-weight:650; background:var(--err); color:var(--on) }
@@ -422,9 +422,9 @@ dialog .x { right:12px; top:12px }
   .app[data-view=paper] .code,.app[data-view=code] .paper { visibility:hidden }
   header { gap:6px; padding:6px 10px }
   .site,.bar { gap:6px }
-  h1 { font-size:18px; margin:0; gap:8px; order:1 }
-  h1 svg { width:24px; height:24px }
-  .app[data-page=studio] h1 { display:none }       /* 这一页要给“稿子、画面”留地方，名字在菜单里 */
+  header h1 { font-size:18px; margin:0; gap:8px; order:1 }
+  header h1 svg { width:24px; height:24px }
+  .app[data-page=studio] header h1 { display:none } /* 这一页要给“稿子、画面”留地方，名字在菜单里 */
   header button.ico span,#doct { display:none }
   header button.ico { padding:0 }
   header button.main { border-radius:99px }
@@ -538,6 +538,27 @@ dialog .x { right:12px; top:12px }
   .app.typing #msg:has(dl) { padding:0; box-shadow:none }
   .app.typing .keys { padding-top:6px }
   dialog { padding:16px 16px 20px }
+  /* 换图：正好盖住稿子、画面那一屏，左右到边，顶上的都还在。正在上教程，连教程一起盖住。
+     点一张就换过去，点“稿子”“画面”就回来，所以不放标题和 × */
+  #shelf {
+    grid-area:main;
+    position:relative;
+    z-index:6;
+    width:auto;
+    height:auto;
+    max-height:none;
+    margin:0;
+    padding:0 12px 16px;
+    background:var(--paper);
+    border-radius:20px 20px 0 0;
+    box-shadow:none;
+  }
+  #shelf>:is(h1,.x) { display:none }
+  #shelfs h2:first-child { margin-top:14px }
+  .app:has(>#lesson:not([hidden]))>#shelf { grid-area:lesson-start/lesson-start/main-end/main-end }
+  .app:has(>#shelf[open]) :is(.code,.paper,#lesson) { visibility:hidden }
+  .app:has(>#shelf[open]) #tabs button { font-weight:400; color:var(--mute); background:none; box-shadow:none } /* 这时哪一屏都不是 */
+  #shelf .shelf button:not(.x,[aria-current=true]) { background:var(--chip) }
   .shelf { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
   .shelf button { font-size:13px; padding:8px 4px }
   .shelf .pic { width:auto; margin-inline:3px }
@@ -553,4 +574,5 @@ dialog .x { right:12px; top:12px }
   .app[data-page=studio][data-view=paper]:has(>#lesson:not([hidden])) { grid-template:"head head" auto "lesson main" minmax(0,1fr)/36% minmax(0,1fr) }
   .app[data-view=paper] #lesson { overflow:auto }
   .app[data-view=paper] #todo { flex-wrap:wrap }
+  .shelf { grid-template-columns:repeat(6,minmax(0,1fr)) }
 }

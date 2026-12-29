@@ -396,8 +396,8 @@ dialog .x { right:12px; top:12px }
 }
 .shelf button:not(.x) { border-radius:16px }
 .shelf .pic { width:100%; aspect-ratio:1.25; border-radius:9px; overflow:hidden }
-.shelf [aria-current=true]:not(.x) { border-color:var(--green); background:var(--tint2) }
-.shelf .mine { position:absolute; right:8px; top:6px; font-size:12px; color:var(--red) }
+.shelf [aria-current=true]:not(.x) { background:var(--tint2); box-shadow:0 0 0 2.5px var(--green) } /* 正在看的这一张 */
+.shelf .mine { position:absolute; right:-3px; top:-6px; padding:0 7px; border-radius:99px; font-size:11px; font-weight:650; line-height:18px; background:var(--red); color:var(--on) }
 .own { position:relative; display:grid }
 .own .x { position:absolute; right:0; top:0; display:block; padding:0; font-size:20px; color:var(--mute) }
 .own .x.sure { width:auto; padding:0 10px; font-size:14px; font-weight:650; background:var(--err); color:var(--on) }
@@ -430,9 +430,9 @@ dialog .x { right:12px; top:12px }
   .app[data-view=paper] .code,.app[data-view=code] .paper { visibility:hidden }
   header { gap:6px; padding:6px 10px }
   .site,.bar { gap:6px }
-  h1 { font-size:18px; margin:0; gap:8px; order:1 }
-  h1 svg { width:24px; height:24px }
-  .app[data-page=studio] h1 { display:none }       /* 这一页要给“稿子、画面”留地方，名字在菜单里 */
+  header h1 { font-size:18px; margin:0; gap:8px; order:1 }
+  header h1 svg { width:24px; height:24px }
+  .app[data-page=studio] header h1 { display:none } /* 这一页要给“稿子、画面”留地方，名字在菜单里 */
   header button.ico span,#doct { display:none }
   header button.ico { padding:0 }
   header button.main { border-radius:99px }
@@ -546,6 +546,27 @@ dialog .x { right:12px; top:12px }
   .app.typing #msg:has(dl) { padding:0; box-shadow:none }
   .app.typing .keys { padding-top:6px }
   dialog { padding:16px 16px 20px }
+  /* 换图：正好盖住稿子、画面那一屏，左右到边，顶上的都还在。正在上教程，连教程一起盖住。
+     点一张就换过去，点“稿子”“画面”就回来，所以不放标题和 × */
+  #shelf {
+    grid-area:main;
+    position:relative;
+    z-index:6;
+    width:auto;
+    height:auto;
+    max-height:none;
+    margin:0;
+    padding:0 12px 16px;
+    background:var(--paper);
+    border-radius:20px 20px 0 0;
+    box-shadow:none;
+  }
+  #shelf>:is(h1,.x) { display:none }
+  #shelfs h2:first-child { margin-top:14px }
+  .app:has(>#lesson:not([hidden]))>#shelf { grid-area:lesson-start/lesson-start/main-end/main-end }
+  .app:has(>#shelf[open]) :is(.code,.paper,#lesson) { visibility:hidden }
+  .app:has(>#shelf[open]) #tabs button { font-weight:400; color:var(--mute); background:none; box-shadow:none } /* 这时哪一屏都不是 */
+  #shelf .shelf button:not(.x,[aria-current=true]) { background:var(--chip) }
   .shelf { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
   .shelf button { font-size:13px; padding:8px 4px }
   .shelf .pic { width:auto; margin-inline:3px }
@@ -561,6 +582,7 @@ dialog .x { right:12px; top:12px }
   .app[data-page=studio][data-view=paper]:has(>#lesson:not([hidden])) { grid-template:"head head" auto "lesson main" minmax(0,1fr)/36% minmax(0,1fr) }
   .app[data-view=paper] #lesson { overflow:auto }
   .app[data-view=paper] #todo { flex-wrap:wrap }
+  .shelf { grid-template-columns:repeat(6,minmax(0,1fr)) }
 }
 /* 动手画。底下换成一句话和一排按钮，和原来的“看图、播放”两排一样高，换来换去画面不跳 */
 .app:not(.hand) :is(#whole,#lens,#beckon) { display:none }
@@ -983,13 +1005,13 @@ stroke ground</pre>
       <div class="row"><button class="first main">画第一张图</button></div>
     </article>
   </main>
-</div>
 
-<dialog id="shelf" closedby="any" aria-labelledby="shelft">
-  <button class="x" data-close aria-label="关闭">×</button>
-  <h1 id="shelft">换一张图</h1>
-  <div id="shelfs"></div>
-</dialog>
+  <dialog id="shelf" closedby="any" aria-labelledby="shelft">
+    <button class="x" data-close aria-label="关闭">×</button>
+    <h1 id="shelft">换一张图</h1>
+    <div id="shelfs"></div>
+  </dialog>
+</div>
 
 <dialog id="out" closedby="any" aria-labelledby="outt">
   <button class="x" data-close aria-label="关闭">×</button>
@@ -2532,7 +2554,7 @@ stroke ground</pre>
     }
     const back2 = document.activeElement, box2 = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
     box2.style.cssText = "position:fixed;top:0;opacity:0";
-    (document.querySelector("dialog[open]") || document.body).append(box2);
+    (document.querySelector("dialog:modal") || document.body).append(box2);
     box2.select();
     try {
       return document.execCommand("copy");
@@ -3596,6 +3618,7 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
   function turnTo(v) {
     if (v === "code" && narrow.matches) stop();
     if (v === "paper" && narrow.matches && document.activeElement === src) src.blur();
+    if (narrow.matches) $("shelf").close();
     app.dataset.view = v;
     for (const b of $("tabs").children) b.ariaPressed = b.dataset.view === v;
   }
@@ -4013,18 +4036,24 @@ ${task.code}`, end, end);
     becomeDoc(create());
     drawName();
   }
-  function showShelf() {
+  var aim = (b, e) => b?.focus({ focusVisible: e?.detail === 0 });
+  function showShelf(e) {
+    const d = $("shelf");
     drawShelf();
-    $("shelf").showModal();
-    $("shelfs").querySelector("[aria-current=true]")?.focus();
+    d.setAttribute("closedby", narrow.matches ? "closerequest" : "any");
+    if (narrow.matches) {
+      stop();
+      d.show();
+    } else d.showModal();
+    aim($("shelfs").querySelector("[aria-current=true]"), e);
   }
   function drawShelf() {
-    const item = (d) => `<button data-doc="${d.id}" aria-current="${d === doc}"${grey(d) ? ' title="还没有作法"' : ""}><span class="pic${grey(d) ? " grey" : ""}">${d.pic}</span><span>${esc(d.title)}</span>${saved(d) && d !== LESSON && !d.mine ? '<span class="mine">改过</span>' : ""}</button>`;
+    const item = (d) => `<button data-doc="${d.id}" aria-current="${d === doc}"${grey(d) ? ' title="还没有作法"' : ""}><span class="pic${grey(d) ? " grey" : ""}">${d.pic}</span><span>${esc(d.title)}</span>${saved(d) && d !== LESSON && !d.mine ? '<span class="mine">我的</span>' : ""}</button>`;
     const own = (d) => `<div class="own">${item(d)}<button class="x" data-del="${d.id}" aria-label="删掉${esc(d.title)}" title="删掉">×</button></div>`;
     const all2 = [...mine(), ...DOCS];
     $("shelfs").innerHTML = [...new Set(all2.map((d) => d.group))].map((g) => `<h2>${esc(g)}</h2><div class="shelf">${all2.filter((d) => d.group === g).map((d) => d.mine ? own(d) : item(d)).join("")}</div>`).join("");
   }
-  function askDelete(b) {
+  function askDelete(b, e) {
     if (!b.classList.contains("sure")) {
       b.classList.add("sure");
       b.textContent = "删掉？";
@@ -4033,22 +4062,29 @@ ${task.code}`, end, end);
     const gone2 = mine().find((d) => d.id === b.dataset.del);
     discard(gone2);
     if (doc === gone2) open(EXAMPLES[0].id);
-    drawShelf();
-    $("shelfs").querySelector("button").focus();
+    if ($("shelf").open) drawShelf();
+    else showShelf();
+    aim($("shelfs").querySelector("button"), e);
   }
   function mountShelf() {
     mine();
     $("docs").onclick = showShelf;
+    narrow.addEventListener("change", () => {
+      if ($("shelf").open) {
+        $("shelf").close();
+        showShelf();
+      }
+    });
     $("shelfs").onclick = (e) => {
       const b = e.target.closest("button");
       for (const x of $("shelfs").querySelectorAll(".sure")) if (x !== b) {
         x.classList.remove("sure");
         x.textContent = "×";
       }
-      if (b?.dataset.del) askDelete(b);
+      if (b?.dataset.del) askDelete(b, e);
       else if (b) {
         $("shelf").close();
-        open(b.dataset.doc);
+        if (b.dataset.doc !== doc.id) open(b.dataset.doc);
         if (doc.id === "blank" && !narrow.matches) pickName();
       }
     };
@@ -5170,7 +5206,7 @@ onmessage = (e) => {
   var SLIP = 10;
   var REST2 = 300;
   var held = null;
-  var aim = null;
+  var aim2 = null;
   function toPaper(x, y) {
     const u = x - eye.x, v = y - eye.y, n = eye.s ** 2;
     return { x: (u * eye.ax + v * eye.ay) / n, y: (u * eye.ay - v * eye.ax) / n };
@@ -5200,9 +5236,9 @@ onmessage = (e) => {
   var lens = 0;
   function press(e) {
     const { x, y } = at2(e), finger = e.pointerType !== "mouse";
-    aim = find(x, y, finger);
-    if (!aim) return false;
-    held = { x, y, x0: x, y0: y, t0: performance.now(), finger, lens: false, slid: false, path: aim.run && start2(facts().s, toPaper(x, y), eye.s), rest: { x, y, t: 0 } };
+    aim2 = find(x, y, finger);
+    if (!aim2) return false;
+    held = { x, y, x0: x, y0: y, t0: performance.now(), finger, lens: false, slid: false, path: aim2.run && start2(facts().s, toPaper(x, y), eye.s), rest: { x, y, t: 0 } };
     clearTimeout(lens);
     if (finger) lens = setTimeout(() => {
       if (held) {
@@ -5225,7 +5261,7 @@ onmessage = (e) => {
     if (finger) held.lens = true;
     if (Math.hypot(x - held.rest.x, y - held.rest.y) > 4) held.rest = { x, y, t: performance.now() };
     if (path) step(path, facts().s, toPaper(x, y), eye.s);
-    aim = under(held);
+    aim2 = under(held);
     again();
   }
   function under({ x, y, finger, slid, path }) {
@@ -5235,10 +5271,10 @@ onmessage = (e) => {
   }
   var blurOf = (finger) => finger ? void 0 : 2;
   function lookAgain() {
-    aim = held && under(held);
+    aim2 = held && under(held);
   }
   function release() {
-    const got = aim, { slid, t0, path, finger, rest: rest2 } = held, mine4 = act(), px = eye.s, still = performance.now() - rest2.t > REST2;
+    const got = aim2, { slid, t0, path, finger, rest: rest2 } = held, mine4 = act(), px = eye.s, still = performance.now() - rest2.t > REST2;
     const whole2 = () => unsure(path, facts().s, px, blurOf(finger), still) ?? traced(path, facts().s, px, blurOf(finger));
     letGo();
     if (!got) return miss("松手的地方没有东西，这一下不算");
@@ -5265,7 +5301,7 @@ onmessage = (e) => {
   }
   function letGo() {
     clearTimeout(lens);
-    held = aim = null;
+    held = aim2 = null;
     $("fig").parentNode.classList.remove("aiming");
     again();
   }
@@ -5273,14 +5309,14 @@ onmessage = (e) => {
     if (held) return;
     const { x, y } = at2(e), next = find(x, y, false);
     fig.style.cursor = next ? "pointer" : "";
-    if (next || aim) {
-      aim = next;
+    if (next || aim2) {
+      aim2 = next;
       again();
     }
   }
   function leave() {
-    if (aim && !held) {
-      aim = null;
+    if (aim2 && !held) {
+      aim2 = null;
       again();
     }
   }
@@ -5728,7 +5764,7 @@ onmessage = (e) => {
   }
   var rings = () => spots(facts().s).filter(({ p, packed }) => !p.name && !packed);
   function paintDoing(h) {
-    const more = aim ? aim.run ?? (aim.it.marks ? [] : aim.it) : hot?.it ?? [], next = facts(more);
+    const more = aim2 ? aim2.run ?? (aim2.it.marks ? [] : aim2.it) : hot?.it ?? [], next = facts(more);
     if (h.chosen) for (const u of h.chosen) for (const m of u.marks) stroke(m, theme.green, 11, 0.24);
     for (const m of act().preview(next)) {
       if (m.shape === "dot") ring(...spot(m), 5, theme.red, 2, 1, theme.paper);
@@ -5736,10 +5772,10 @@ onmessage = (e) => {
     }
     for (const x of next.said) if (x.type === "line") stroke(markOf(x), theme.red, 2.6, 0.9);
     else if (x.x !== void 0) ring(...spot(x), 5.5, theme.paper, 1.5, 1, theme.red);
-    if (!aim) return;
-    if (aim.run) return paintRun(h.s, aim.run, act().erases(next));
-    if (aim.it.marks) for (const m of h.chosen.has(aim.it) ? act().spread(h, aim.it) : aim.it.marks) stroke(m, theme.red, 12, 0.3);
-    else if (aim.it.type !== "line") ring(aim.x, aim.y, 15, theme.red, 2.6, 1);
+    if (!aim2) return;
+    if (aim2.run) return paintRun(h.s, aim2.run, act().erases(next));
+    if (aim2.it.marks) for (const m of h.chosen.has(aim2.it) ? act().spread(h, aim2.it) : aim2.it.marks) stroke(m, theme.red, 12, 0.3);
+    else if (aim2.it.type !== "line") ring(aim2.x, aim2.y, 15, theme.red, 2.6, 1);
   }
   function paintRun(s, run, erases) {
     for (const { c, chosen: chosen2 } of run) for (const i of chosen2) {
@@ -5756,7 +5792,7 @@ onmessage = (e) => {
     const c = $("lens"), on2 = !!held?.lens;
     c.hidden = !on2;
     if (!on2) return;
-    const d = Math.min(3, devicePixelRatio || 1), n = Math.round(2 * R * d), g = c.getContext("2d"), mid = aim ?? held;
+    const d = Math.min(3, devicePixelRatio || 1), n = Math.round(2 * R * d), g = c.getContext("2d"), mid = aim2 ?? held;
     if (c.width !== n) c.width = c.height = n;
     let { x, y } = held;
     y -= R + 42;
@@ -6098,7 +6134,10 @@ ${GUIDE}`, done: "已拷贝，和你的图一起发出去" },
   };
   function turnPage() {
     const page = [...reading].find((main) => `#${main.id}` === location.hash)?.id ?? "studio";
-    if (page !== "studio") stop();
+    if (page !== "studio") {
+      stop();
+      $("shelf").close();
+    }
     app.dataset.page = page;
     for (const main of reading) main.hidden = main.id !== page;
     for (const a of $("pages").querySelectorAll("a")) if (a.hash === `#${page}`) a.ariaCurrent = "page";

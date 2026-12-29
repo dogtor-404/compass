@@ -15,7 +15,7 @@ const COPIES = { // 只有 Skill 没有语法，AI 写不出稿子，所以把�
 
 function turnPage() { // 看网址里 # 后面写的是哪一页
   const page = [...reading].find((main) => `#${main.id}` === location.hash)?.id ?? 'studio';
-  if (page !== 'studio') stop();
+  if (page !== 'studio') { stop(); $('shelf').close(); }
   app.dataset.page = page;
   for (const main of reading) main.hidden = main.id !== page;
   for (const a of $('pages').querySelectorAll('a')) if (a.hash === `#${page}`) a.ariaCurrent = 'page'; else a.removeAttribute('aria-current');
