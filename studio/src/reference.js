@@ -13,6 +13,7 @@ import { onRef, place, shift } from './canvas/underlay.js';
 import { draw, show } from './player.js';
 import { ask, whenLost } from './judge.js';
 import { turnTo, note } from './screen.js';
+import { settle } from './shelf.js';
 
 /* ── 换图 ── */
 let loads = 0;                                     // 第几次换图，慢回来的旧图不算
@@ -79,6 +80,7 @@ function whyNot() { // 现在为什么比不了；比得了就是空的
   if (!ref.edge) return '正在找参考图的边缘…';
   if (!ref.edge.at.length) return '参考图上找不到边缘';
   if (now.status !== 'pass' || shown !== now) return '稿子通过后再算相似度';
+  if (!shown.steps.length) return '写出作法，就自动和这张图比';
   return shown.strokes.length ? '' : '没有描边，没有轮廓可比';
 }
 function compare(mine) {
@@ -110,8 +112,9 @@ function trace() { // 沿描边一点挨一点地取，换成参考图上的像�
 }
 const percent = (v) => `${(Math.floor(v * 1000) / 10).toFixed(1)}%`; // 只舍不入，显示 95.0% 就一定到了 95%
 function drawScore(r, first) { // hit：描边有多少落在原图边缘上；cover：原图边缘有多少被画到
-  const el = $('rate');
-  el.innerHTML = `<b>${percent(r.score)}</b>边缘相似`; el.className = r.score >= 0.95 ? 'good' : '';
+  const el = $('rate'), good = r.score >= 0.95;
+  el.innerHTML = `<b>${percent(r.score)}</b>边缘相似`; el.className = good ? 'good' : '';
+  if (!ref.own) settle(good);
   el.title = `参考图按 ${ref.w} × ${ref.h} 像素比对，相差 ${r.tol.toFixed(1)} 像素以内算对上（图案对角线的 0.75%）`;
   const extra = first && ref.own && r.hit > 0.9 && r.cover < 0.9 ? '。没画到的要是文字、边框，裁掉更准' : '';
   $('tip').textContent = r.hit < 0.5 && r.cover < 0.5 ? '还对不上，接着改稿子，会自动重新比'

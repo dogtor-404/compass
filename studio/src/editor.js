@@ -6,6 +6,7 @@ import { lineOf } from './timeline.js';
 import { go, stop } from './player.js';
 import { waiting, checkSoon } from './verify.js';
 import { turnTo } from './screen.js';
+import { settle } from './shelf.js';
 
 export const KEYWORDS = new Set(['line', 'circle', 'meet', 'divide', 'dist', 'stroke', 'segment', 'arc', 'assert', 'perp', 'parallel', 'tangent', 'on', 'def', 'return', 'mirror', 'rotate']);
 
@@ -96,7 +97,7 @@ export function drawReset() { $('reset').hidden = src.value === doc.text; }
 
 function edited() {
   store.set(`kanon.${doc.id}`, src.value === doc.text ? null : src.value);
-  drawReset(); stop(); waiting();
+  drawReset(); settle(false); stop(); waiting();
   syncRows(); markLines(); syncScroll();
   checkSoon();
 }

@@ -39,6 +39,50 @@
     "file": "chanel.svg",
     "from": "英文维基的 Chanel logo-no words.svg，那一页注明取自 chanel.com；垫了白底"
   },
+  "airbnb": {
+    "file": "airbnb.svg",
+    "from": "airbnb.com 的网站图标，去掉粉色方底，把白色的图案改成粉色；四周留白，垫了白底"
+  },
+  "honda": {
+    "file": "honda.svg",
+    "from": "维基共享资源的 Honda.svg，去掉下面的 HONDA 字样；四周留白，垫了白底"
+  },
+  "xiaomi": {
+    "file": "xiaomi.svg",
+    "from": "维基共享资源的 Xiaomi logo (2021-).svg；四周留白，垫了白底"
+  },
+  "cbs": {
+    "file": "cbs.svg",
+    "from": "维基共享资源的 CBS Eyemark.svg；四周留白，垫了白底"
+  },
+  "tesla": {
+    "file": "tesla.svg",
+    "from": "维基共享资源的 Tesla T symbol.svg；四周留白，垫了白底"
+  },
+  "shell": {
+    "file": "shell.svg",
+    "from": "shell.com 的网站图标 favicon.svg，去掉最外面的白边；四周留白，垫了白底"
+  },
+  "youtube": {
+    "file": "youtube.svg",
+    "from": "youtube.com 左上角的标志，只留图标，去掉文字；四周留白，垫了白底"
+  },
+  "vw": {
+    "file": "vw.svg",
+    "from": "vw.com 页面顶上的标志，颜色改成深蓝；四周留白，垫了白底"
+  },
+  "instagram": {
+    "file": "instagram.svg",
+    "from": "维基共享资源的 Instagram logo 2022.svg；四周留白，垫了白底"
+  },
+  "tiktok": {
+    "file": "tiktok.svg",
+    "from": "维基共享资源的 Tiktok icon.svg；四周留白，垫了白底"
+  },
+  "gucci": {
+    "file": "gucci.svg",
+    "from": "维基共享资源的 Gucci logo.svg，去掉上面的 GUCCI 字样；四周留白，垫了白底"
+  },
   "three-centre-arch": {
     "file": "three-centre-arch.jpg", "P": [115, 1075], "Q": [729, 1075],
     "note": "原稿是照片，位置是照着拱洞手工对的，只垫着看，不打分",

@@ -82,7 +82,8 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .gap { flex:1 }
 .pic svg,.pic { display:block }
 .pic svg { width:100%; height:100%; fill:none; stroke:none }
-.pic img { display:block; width:100%; height:100%; object-fit:contain }
+.pic img { display:block; width:100%; height:100%; object-fit:contain; transition:filter .4s }
+.grey img { filter:grayscale(1) opacity(.32) }
 
 .code,.paper { border:1px solid var(--rule); border-radius:16px; overflow:hidden; background:var(--paper) }
 .code { grid-area:code; background:var(--tint); display:grid; grid-template-rows:minmax(0,1fr) auto auto }
