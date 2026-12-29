@@ -12,7 +12,7 @@ const inScript = (text) => text.replace(/<\/script/g, '<\\/script');
 const GROUPS = [
   ['入门', '', ['flower', 'vesica', 'bisector', 'trisect']],
   ['盖工《古法画图》', 'gaigong/', ['three-centre-arch', 'cordoba-arch', 'umbrella', 'biohazard', 'nautilus', 'gothic-window', 'sharingan', 'mangekyo', 'eternal', 'batman']],
-  ['自己推的图', '', ['openai']],
+  ['Logo', 'logo/', ['openai', 'google', 'apple', 'chrome', 'bluetooth', 'mcdonalds', 'benz', 'nike', 'chanel']],
 ];
 const LIB = JSON.parse(read('kanon/lib/index.json')).map((name) => ({ name, text: read(`kanon/lib/${name}`) }));
 // 每份示例照着画的那张原稿，出处写在 originals/index.json 里

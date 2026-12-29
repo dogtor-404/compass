@@ -7,6 +7,38 @@
     "file": "openai.svg",
     "from": "openai.com/brand 下载包里的 OAI_OpenAI-Blossom_Black.svg，裁小四周留白，垫了白底"
   },
+  "google": {
+    "file": "google.png",
+    "from": "Google 给开发者的登录按钮素材包 signin-assets.zip（developers.google.com）里的矢量图，去掉按钮底框，渲成 900×900，垫了白底"
+  },
+  "apple": {
+    "file": "apple.svg",
+    "from": "apple.com 顶栏上的矢量图，四周留白，垫了白底"
+  },
+  "chrome": {
+    "file": "chrome.svg",
+    "from": "google.com/chrome 页面上的 chrome-logo-m100.svg，四周留白，垫了白底"
+  },
+  "bluetooth": {
+    "file": "bluetooth.svg",
+    "from": "bluetooth.com 的 Brand-Guide-and-Logos-English.zip 里的 Bluetooth_FM_Color.svg，去掉 ®，垫了白底"
+  },
+  "mcdonalds": {
+    "file": "mcdonalds.svg",
+    "from": "维基共享资源的 McDonald's Golden Arches.svg，和 mcdonalds.com 上 200×200 的小图比过，形状一致；颜色改成 #ffbc0d，垫了白底"
+  },
+  "benz": {
+    "file": "benz.svg",
+    "from": "group.mercedes-benz.com 的 mercedes-benz-star-logo-svg.svg，原来是白色，改成深色，垫了白底"
+  },
+  "nike": {
+    "file": "nike.png",
+    "from": "investors.nike.com 顶上的 logo.png，四周加了白边"
+  },
+  "chanel": {
+    "file": "chanel.svg",
+    "from": "英文维基的 Chanel logo-no words.svg，那一页注明取自 chanel.com；垫了白底"
+  },
   "three-centre-arch": {
     "file": "three-centre-arch.jpg", "P": [115, 1075], "Q": [729, 1075],
     "note": "原稿是照片，位置是照着拱洞手工对的，只垫着看，不打分",

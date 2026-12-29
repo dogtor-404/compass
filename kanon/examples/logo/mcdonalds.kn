@@ -1,0 +1,118 @@
+// 麦当劳标志：两个一样的拱，每条边用两三段相切的圆弧接成
+// 参考维基共享资源的 McDonald's Golden Arches.svg，形状和 mcdonalds.com 上的小图一致。作法是照图形反推的，不是官方画法
+// PQ 取标志总宽的一半，P 在两腿脚连线的正中。量图发现最小的一份是 PQ 的八分之一：
+// 腿宽约 2 份，中间竖柱宽约 2 份，拱顶厚约 1 份，拱高约 14 份。比例都是量图取的近似。
+
+// ── 底线、中轴和单位圆 ──
+a = circle(P, Q)
+base = line(P, Q)
+up = perp_at(P, Q, P)              // 全图的对称轴，方向朝下
+N, _ = meet(up, a)                 // N(0, 1)，里边定接点方向的线瞄准它
+
+// ── 把 PQ 分成八份：里侧两个脚点直接落在第 1、第 6 份上 ──
+E1, E2, E3, E4, _, E6, E7 = divide(P, Q, 8)
+
+// ── 右边这个拱的对称轴：离中轴 7/16（量图取近似，即第 3、4 份的正中）──
+F = midpoint(E3, E4)               // F(0.4375, 0)
+ax = perp_at(P, Q, F)              // 方向朝下
+M = midpoint(P, F)                 // M(0.21875, 0)，PM = 7/32 是外边拱顶小圆的半径
+
+// ── 外边拱顶：高 7/4（量图取近似）。里外两个拱顶小圆同一个圆心，半径差正好一份 ──
+q = circle(Q, P)
+_, R2 = meet(base, q)              // R2(2, 0)
+H = translate_at(Q, E6, R2)        // H(1.75, 0)
+tall = circle(F, dist(P, H))
+G, _ = meet(ax, tall)              // G(0.4375, 1.75)，外边的最高点
+g = circle(G, dist(P, M))
+_, O = meet(ax, g)                 // O(0.4375, 1.53125)，拱顶小圆的圆心
+top = circle(O, G)                 // 外边拱顶，半径 7/32
+thin = circle(O, dist(E1, M))      // 里边拱顶，半径 3/32 = 7/32 - 1/8
+Gi, _ = meet(ax, thin)             // Gi(0.4375, 1.625)，里边的最高点
+
+// ── 腿脚处是竖直的，弯得很缓：大圆的圆心在底线上，很远。先在底线上量出 17/4 和 7 ──
+r4c = circle(R2, P)
+_, R4 = meet(base, r4c)            // R4(4, 0)
+s4 = circle(P, R4)
+D4, _ = meet(base, s4)             // D4(-4, 0)
+D = translate_at(E2, P, D4)        // D(-4.25, 0)，外边大圆的圆心（量图拟合取近似，比 4 再远 1/4，也就是两份，中间尖口才对得上）
+r8c = circle(R4, P)
+_, R8 = meet(base, r8c)            // R8(8, 0)
+R7 = translate_at(Q, P, R8)        // R7(7, 0)
+s7 = circle(P, R7)
+D2, _ = meet(base, s7)             // D2(-7, 0)，里边大圆的圆心（半径 31/4，量图拟合取近似）
+
+// ── 外边：过右脚 Q 的大圆；从圆心向中轴上高 7/8 处引线，定下和下一段弧的接点（方向是量图拟合取的近似）──
+big = circle(D, Q)                 // 半径 21/4
+c7 = circle(P, E7)
+A7, _ = meet(up, c7)               // A7(0, 0.875)
+ray = line(D, A7)
+_, T1 = meet(ray, big)             // 第一个接点
+
+// ── 中间一段弧要同时和大圆、拱顶小圆相切：从接点往回量出小圆半径得 K，KO 的中垂线和射线的交点就是圆心 ──
+k = circle(T1, dist(P, M))
+K, _ = meet(ray, k)
+h1 = bisector(K, O)
+J = meet(h1, ray)
+mid = circle(J, T1)
+l1 = line(J, O)
+_, T2 = meet(l1, top)              // 第二个接点，在两个圆心的连线上
+assert on(T2, mid)
+assert tangent(mid, big)
+assert tangent(mid, top)
+W2 = reflect(F, G, T2)             // 靠中间那一侧的第二个接点，沿这个拱的对称轴翻过去
+// 每次只描右边一个拱，沿中轴翻到左边；拱顶的弧再沿拱自己的对称轴翻一次。先描外侧腿的外边和拱顶
+mirror(up) {
+  stroke arc(big, Q, T1)
+  stroke arc(mid, T1, T2)
+  mirror(ax) {
+    stroke arc(top, T2, G)
+  }
+}
+
+// ── 里边：同样的三段。大圆过第 6 份点，这次射线瞄准 N ──
+bigi = circle(D2, E6)              // 半径 31/4
+rayi = line(D2, N)
+_, U1 = meet(rayi, bigi)
+ki = circle(U1, dist(E1, M))
+Ki, _ = meet(rayi, ki)
+h2 = bisector(Ki, O)
+Ji = meet(h2, rayi)
+midi = circle(Ji, U1)
+l2 = line(Ji, O)
+_, U2 = meet(l2, thin)
+assert on(U2, midi)
+assert tangent(midi, bigi)
+assert tangent(midi, thin)
+S2 = reflect(F, G, U1)             // 里边第一个接点的对称点，中间竖柱要用
+mirror(up) {
+  stroke segment(base, E6, Q)      // 腿脚
+  stroke arc(bigi, E6, U1)         // 外侧腿的里边
+  mirror(ax) {
+    stroke arc(midi, U1, U2)
+    stroke arc(thin, U2, Gi)       // 里边拱顶
+  }
+}
+
+// ── 靠中间的两条边：把圆心沿这个拱的对称轴翻过去 ──
+f2 = circle(F, D2)
+_, D2m = meet(base, f2)            // D2m(7.875, 0)
+bigim = circle(D2m, E1)            // 里边的大圆，过第 1 份点
+Jm = reflect(F, G, J)              // 外边中间弧圆心的对称点
+S1 = reflect(F, G, T1)
+midm = circle(Jm, S1)
+
+// ── 中间的尖口：外边到这里时还在中间那段弧上，它碰到中轴的地方就是尖口 ──
+V, _ = meet(up, midm)
+mirror(up) {
+  stroke arc(midm, W2, V)          // 靠中间的外边，到尖口为止
+}
+
+// ── 中间竖柱的底比两腿高一份 ──
+e = circle(P, E1)
+B, _ = meet(up, e)                 // B(0, 0.125)
+floor = parallel_line(P, Q, B)
+X, _ = meet(floor, bigim)          // 竖柱的右下角
+mirror(up) {
+  stroke arc(bigim, S2, X)         // 中间竖柱的侧边
+  stroke segment(floor, B, X)      // 中间竖柱的底
+}

@@ -1,0 +1,93 @@
+// Nike 标志：两条直边在尖端相交，弯的一头是里外各三段相切的圆弧，圆心都落在把 PQ 十等分的格点上
+// 参考 investors.nike.com 顶上的标志。作法是照图形反推的，不是官方画法
+
+// ── 一、十等分 PQ：量图发现六个圆心、尖端和两条直边都能对上 PQ/10 的格子（量图取的近似） ──
+base = line(P, Q)
+E1, E2, E3, E4, E5, _, E7, _, _ = divide(P, Q, 10)   // E1(0.1, 0) 到 E7(0.7, 0)
+
+// ── 二、横线上再往外取几处：后面各点的横坐标 ──
+X11 = translate_at(P, E1, Q)       // X11(1.1, 0)
+X13 = translate_at(P, E3, Q)       // X13(1.3, 0)
+k26 = circle(X13, P)
+_, X26 = meet(base, k26)           // X26(2.6, 0)，是 X13 的两倍，尖端的横坐标
+k1 = circle(P, dist(P, E1))
+M1, _ = meet(base, k1)             // M1(-0.1, 0)
+
+// ── 三、尖端 T：横 2.6、纵 0.7（量图取近似） ──
+v26 = perp_at(P, Q, X26)
+g26 = circle(X26, dist(P, E7))
+T, _ = meet(v26, g26)              // T(2.6, 0.7)
+
+// ── 四、两条直边各再定一个点（量图取近似：上边斜率 5/19，下边斜率 3/7） ──
+v7 = perp_at(P, Q, E7)
+g7 = circle(E7, dist(P, E2))
+A, _ = meet(v7, g7)                // A(0.7, 0.2)
+v5 = perp_at(P, Q, E5)
+g5 = circle(E5, dist(P, E2))
+_, B = meet(v5, g5)                // B(0.5, -0.2)
+top = line(A, T)                   // 勾子上面那条直边
+bot = line(B, T)                   // 勾子下面那条直边
+
+// ── 五、里侧三段弧的圆心（量图取近似） ──
+v3 = perp_at(P, Q, E3)
+g3 = circle(E3, dist(P, E5))
+I1, _ = meet(v3, g3)               // I1(0.3, 0.5)
+h5 = circle(P, dist(P, E5))
+I2, _ = meet(v3, h5)               // I2(0.3, 0.4)，和 P 构成 3、4、5 直角三角形
+v13 = perp_at(P, Q, X13)
+g13 = circle(X13, dist(P, E2))
+I3, _ = meet(v13, g13)             // I3(1.3, 0.2)
+
+// ── 六、外侧三段弧的圆心：中间那个就是 P，另两个量图取近似 ──
+vm = perp_at(P, Q, M1)
+gm = circle(M1, dist(P, X11))
+O1, _ = meet(vm, gm)               // O1(-0.1, 1.1)
+v11 = perp_at(P, Q, X11)
+g11 = circle(X11, dist(P, E4))
+_, O3 = meet(v11, g11)             // O3(1.1, -0.4)
+
+// ── 七、里侧第一段弧：和上直边相切，从圆心向直边作垂线就得到切点 G，半径随之确定 ──
+f1 = perp_from(A, T, I1)
+G = meet(f1, top)
+c1 = circle(I1, G)
+assert tangent(top, c1)
+stroke segment(top, G, T)          // 描上直边
+
+// ── 八、里侧第二段弧：两段弧相切，接点在两圆心的连线上；I1、I2 同在竖线 v3 上，接点就是最低处 ──
+_, J1 = meet(v3, c1)
+c2 = circle(I2, J1)
+assert tangent(c1, c2)
+stroke arc(c1, J1, G)              // 描里侧第一段
+
+// ── 九、里侧第三段弧：接点在 I3、I2 的连线越过 I2 的那一头 ──
+m2 = line(I3, I2)
+_, J2 = meet(m2, c2)
+c3 = circle(I3, J2)
+assert tangent(c2, c3)
+stroke arc(c2, J2, J1)             // 描里侧第二段
+
+// ── 十、外侧第一段弧：和下直边相切，作法同上 ──
+f2 = perp_from(B, T, O1)
+H = meet(f2, bot)
+d1 = circle(O1, H)
+assert tangent(bot, d1)
+stroke segment(bot, H, T)          // 描下直边，尖端合上
+
+// ── 十一、外侧第二段弧：圆心是 P，接点在 O1、P 的连线上 ──
+n1 = line(O1, P)
+_, J3 = meet(n1, d1)
+d2 = circle(P, J3)
+assert tangent(d1, d2)
+stroke arc(d1, J3, H)              // 描外侧第一段
+
+// ── 十二、外侧第三段弧：接点在 O3、P 的连线上 ──
+n2 = line(O3, P)
+_, J4 = meet(n2, d2)
+d3 = circle(O3, J4)
+assert tangent(d2, d3)
+stroke arc(d2, J4, J3)             // 描外侧第二段
+
+// ── 十三、里外两段末弧相交，交点就是左上角的尖 ──
+_, K = meet(c3, d3)
+stroke arc(c3, K, J2)              // 描里侧第三段
+stroke arc(d3, K, J4)              // 描外侧第三段，整个勾合上

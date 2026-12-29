@@ -58,13 +58,13 @@ test('示例：中垂线', () => { const r = passes(read('examples/bisector.kn')
 test('示例：六瓣花', () => { const r = passes(read('examples/flower.kn')); assert.deepStrictEqual([r.stats.circles, r.stats.strokes], [7, 7]); });
 test('示例：三等分', () => { const r = passes(read('examples/trisect.kn')); near(at(r, 'S').x, 1 / 3); near(at(r, 'T').x, 2 / 3); });
 test('示例：OpenAI 标志，只写六分之一的 9 笔，转出 54 笔', () => {
-  const r = passes(read('examples/openai.kn'));
+  const r = passes(read('examples/logo/openai.kn'));
   assert.deepStrictEqual([r.strokes.filter((s) => s.of === undefined).length, r.strokes.length], [9, 54]);
 });
-test('示例：盖工《古法画图》，都通过，而且每个对象都有画图用的坐标', () => {
-  for (const id of ['three-centre-arch', 'cordoba-arch', 'umbrella', 'biohazard', 'nautilus', 'gothic-window', 'sharingan', 'mangekyo', 'eternal', 'batman']) {
-    const r = passes(read(`examples/gaigong/${id}.kn`));
-    assert(r.objects.every((o) => Number.isFinite(o.x) && Number.isFinite(o.y)), id);
+test('示例：盖工《古法画图》和 Logo，都通过，而且每个对象都有画图用的坐标', () => {
+  for (const dir of ['gaigong', 'logo']) for (const file of fs.readdirSync(path.join(__dirname, '../examples', dir))) {
+    const r = passes(read(`examples/${dir}/${file}`));
+    assert(r.objects.every((o) => Number.isFinite(o.x) && Number.isFinite(o.y)), file);
   }
 });
 

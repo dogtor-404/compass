@@ -1,0 +1,44 @@
+// 香奈儿标志：两个互相穿过圆心的大圆，各套一个半径 11/16 的小圆，开口沿 30° 方向切开，只画左上四分之一
+// 参考英文维基的 Chanel logo-no words.svg，那一页注明取自 chanel.com。作法是照图形反推的，不是官方画法
+// 第一步，两个 C 的圆心就取 P 和 Q。量出来圆心距和外圆半径几乎相等，所以外圆取成互相穿过对方圆心
+a = circle(P, Q)               // 左边 C 的外圆
+b = circle(Q, P)               // 右边 C 的外圆
+// 第二步，两条对称轴：横着的过两个圆心，竖着的是 PQ 的中垂线
+base = line(P, Q)
+axis = bisector(P, Q)          // 方向朝下
+// 第三步，上面正中的尖角是两个外圆的交点
+T, _ = meet(a, b)              // T(0.5, 0.866)
+// 第四步，定内圆半径。量图得它是外圆半径的 0.682 倍、圆心距的 0.694 倍，取近似 11/16
+_, _, _, _, _, _, _, _, _, _, K, _, _, _, _ = divide(P, Q, 16)   // K(0.6875, 0)
+inp = circle(P, dist(P, K))    // 左边 C 的内圆
+inq = circle(Q, dist(P, K))    // 右边 C 的内圆
+// 第五步，C 的开口切在 150° 方向（原图切边并不正对圆心，两个角量出来约在 149° 到 151°，取近似）。先作单位圆顶点 N，再用它找 150° 的点
+up = perp_at(P, Q, P)          // 过 P 的竖线，方向朝下
+N, _ = meet(up, a)             // N(0, 1)
+n = circle(N, P)
+A, _ = meet(a, n)              // A(-0.866, 0.5)，外圆上的切口角
+cut = line(P, A)               // 切口所在的半径
+_, B = meet(cut, inp)          // B 是内圆上的切口角
+// 描边都只描左上四分之一，上下、左右各对称一次。先描左 C 的外沿
+mirror(base) {
+  mirror(axis) {
+    stroke arc(a, T, A)
+  }
+}
+// 第六步，两个 C 套在一起的地方
+Z, _ = meet(inp, b)            // 左内圆钻进右边 C 的地方
+mirror(base) {
+  mirror(axis) {
+    stroke segment(cut, A, B)  // 开口的切边
+    stroke arc(inp, Z, B)      // 左 C 内沿
+    stroke arc(b, Z, P)        // 右 C 外沿伸进左 C 里面的一段，正好走到左圆心 P
+  }
+}
+// 第七步，中间的眼形
+Y, _ = meet(axis, inq)         // 中间眼形的上尖
+M, _ = meet(base, inq)         // 右内圆最左边的点 M(0.3125, 0)
+mirror(base) {
+  mirror(axis) {
+    stroke arc(inq, Y, M)      // 右 C 内沿，围成眼形的一角
+  }
+}

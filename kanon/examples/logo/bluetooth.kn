@@ -1,0 +1,120 @@
+// 蓝牙标志：白色符号是三个套着的斜正方形加一根竖杆裁出来的，外面的椭圆形由三段相切的圆弧拼成
+// 参考 bluetooth.com 标志下载包里的 Bluetooth_FM_Color.svg。作法是照图形反推的，不是官方画法
+//
+// PQ 取外框宽度的一半，P 是外框中心。
+// 量图取的近似有六个：笔画半宽 1/10，竖杆偏右 1/100，骨架半高 13/14，外框半高 19/14，外框两侧弧的半径 3，肩部接点方向 1 比 5。
+
+// ── 两条轴：base 是横轴，up 是过中心的竖轴 ──
+base = line(P, Q)
+up = perp_at(P, Q, P)                       // 方向朝下
+unit = circle(P, Q)
+N, _ = meet(up, unit)                       // N(0, 1)
+
+// ── 笔画半宽：量出来约是 PQ 的十分之一，叫它 h ──
+H1, _, _, _, _, _, _, _, _ = divide(P, Q, 10)   // H1(0.1, 0)
+
+// ── 符号的中心 O：原图的符号整体左右居中，所以竖杆比外框中线偏右一点，量出来是 h 的十分之一 ──
+O, _, _, _, _, _, _, _, _ = divide(P, H1, 10)   // O(0.01, 0)
+upo = perp_at(P, Q, O)                      // 竖杆的中线，方向朝下
+hc = circle(O, dist(P, H1))
+BL, BR = meet(base, hc)                     // 竖杆左右两条边经过的点
+Hn, _ = meet(upo, hc)                       // O 正上方 h 处
+
+// ── 斜笔画：45° 的线往旁边挪 h，在轴上截出的长度是 h 的 √2 倍，也就是 BR 到 Hn ──
+// ── 以它为半径画圆，和两条轴的四个交点连成小斜方形，四条边就是两道斜笔画的四条边 ──
+cc = circle(O, dist(BR, Hn))
+Cw, Ce = meet(base, cc)                     // 小方形左右两角，也是符号中间的两个折口
+Cn, Cs = meet(upo, cc)
+e1 = line(Cw, Cn)                           // y = x + c
+e2 = line(Cn, Ce)                           // y = -x + c
+e3 = line(Cs, Ce)                           // y = x - c
+e4 = line(Cw, Cs)                           // y = -x - c
+
+// ── 符号的骨架是一个斜正方形：角到中心的距离取 13/14（量图近似） ──
+_, _, _, _, E5, _, _, _, _, _, _, _, E13 = divide(P, Q, 14)   // E5(5/14, 0)，E13(13/14, 0)
+big = circle(O, dist(P, E13))
+Va, _ = meet(upo, big)                      // 骨架的上顶点
+
+// ── 骨架的边往外、往里各挪 h：顶点在竖轴上也是移动 √2 倍的 h ──
+cv = circle(Va, dist(BR, Hn))
+Vo, Vi = meet(upo, cv)                      // 外边的顶点和里边的顶点
+lo = parallel_line(Cn, Ce, Vo)             // 右上的外边，和小方形的右上边平行
+li = parallel_line(Cn, Ce, Vi)             // 右上的里边
+
+// ── 竖杆的左右两条边 ──
+vl = perp_at(P, Q, BL)
+vr = perp_at(P, Q, BR)
+
+// ── 外轮廓的角：右尖、上尖、左边的折角 ──
+R = meet(lo, e3)                            // 右尖
+T = meet(vl, lo)                            // 上尖
+J = meet(vl, e2)                            // 左上斜臂和竖杆的交角
+// 符号上下对称：每次只描上半部分，沿横轴翻到下面。先描右边的尖角和竖杆
+mirror(base) {
+  stroke segment(e3, Ce, R)
+  stroke segment(lo, R, T)
+  stroke segment(vl, T, J)
+}
+
+// ── 左臂的端头：左外角和右尖关于外框中线对称，符号因此左右居中 ──
+Rm = reflect(P, N, R)
+kv = perp_from(P, Q, Rm)
+K = meet(kv, e4)                            // 端头的外角
+cap = parallel_line(Cs, Ce, K)              // 端头和斜臂垂直
+K2 = meet(cap, e2)
+mirror(base) {                              // 描左臂
+  stroke segment(e2, J, K2)
+  stroke segment(cap, K2, K)
+  stroke segment(e4, K, Cw)
+}
+
+// ── 上面那个三角形孔 ──
+A1 = meet(vr, e1)
+A2 = meet(vr, li)
+A3 = meet(li, e1)
+mirror(base) {                              // 描三角形孔，符号画完
+  stroke segment(vr, A1, A2)
+  stroke segment(li, A2, A3)
+  stroke segment(e1, A3, A1)
+}
+
+// ── 外框的高：半高取 19/14（量图近似），从 N 再往上 5/14 ──
+g = circle(N, dist(P, E5))
+Top, _ = meet(up, g)                        // Top(0, 19/14)
+k3 = circle(P, Top)                         // 顶上那段弧，圆心就在中心
+
+// ── 外框两侧的弧：半径 3（量图近似），圆心在左边 2 处 ──
+W, _ = meet(base, unit)                     // W(-1, 0)
+w = circle(W, P)
+C1, _ = meet(base, w)                       // C1(-2, 0)
+a1 = circle(C1, Q)
+
+// ── 肩部的弧要和上面两个圆都相切。先定接点：从中心朝斜率方向（横 1/10、竖 1/2）走到顶弧上 ──
+M = midpoint(P, Q)
+v1 = perp_at(P, Q, H1)
+half = circle(H1, dist(P, M))
+D, _ = meet(v1, half)                       // D(0.1, 0.5)
+ld = line(P, D)
+_, J2 = meet(ld, k3)                        // 肩弧和顶弧的接点
+
+// ── 肩弧圆心在 ld 上，到 J2 和到大圆 a1 一样远：从 J2 退回 3 得到 G，圆心到 C1、G 等远 ──
+back = circle(J2, dist(C1, Q))
+G, _ = meet(ld, back)
+pb = bisector(C1, G)
+C2 = meet(pb, ld)
+k2 = circle(C2, J2)
+assert tangent(k2, k3)
+assert tangent(k2, a1)
+
+// ── 肩弧和侧弧的接点：以 pb 为对称轴，J2 翻过去就是 ──
+Mg = midpoint(C1, G)
+J1 = reflect(C2, Mg, J2)
+assert on(J1, a1)
+// 描外框：只描右上四分之一，左右、上下各翻一次
+mirror(base) {
+  mirror(up) {
+    stroke arc(a1, Q, J1)
+    stroke arc(k2, J1, J2)
+    stroke arc(k3, J2, Top)
+  }
+}

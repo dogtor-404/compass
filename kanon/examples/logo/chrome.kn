@@ -1,0 +1,32 @@
+// Chrome 标志：单位圆里的正三角形，内切圆就是白圈，三条边的各一半是三色分界
+// 参考 google.com/chrome 页面上的 chrome-logo-m100.svg。作法是照图形反推的，不是官方画法
+// 外圆：P 是圆心，PQ 取作外圆半径
+a = circle(P, Q)
+stroke a                       // 描外轮廓
+
+// 竖直对称轴：分界线的端点和切点都要靠它定位
+up = perp_at(P, Q, P)          // 过 P 的竖线，方向朝下
+N, _ = meet(up, a)             // N(0, 1)，外圆最高点
+
+// 以 N 为圆心过 P 画圆，和外圆交在左右 30 度处，是正三角形的两个角
+n = circle(N, P)
+V150, V30 = meet(a, n)         // V150(-0.866, 0.5)，V30(0.866, 0.5)
+
+// 这两个角连成的边，就是红黄分界所在的水平线
+l = line(V150, V30)
+
+// 边的中点离圆心正好半个单位：它是白圈的顶点，也是分界线的起点
+M = midpoint(V150, V30)        // M(0, 0.5)
+ring = circle(P, M)
+assert tangent(l, ring)        // 分界线和白圈相切
+stroke ring                    // 描白圈外沿
+
+// 三条色块分界一模一样：从切点沿切线走到外圆，描一条，转 120 度补齐
+rotate(P, V30, V150) {
+  stroke segment(l, M, V30)
+}
+
+// 蓝色圆：量图约为外圆半径的 0.395，取近似 2/5
+_, E2, _, _ = divide(P, Q, 5)  // E2(0.4, 0)
+blue = circle(P, E2)
+stroke blue                    // 描蓝色圆
