@@ -329,13 +329,13 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .x { position:absolute; right:6px; top:6px; border:0; background:none; font-size:20px; padding:0; width:var(--target) }
 #ref { display:flex; align-items:center; min-height:40px; gap:10px; padding:6px 18px; flex-wrap:wrap; transition:opacity .3s,visibility .3s }
 #ref.early:not(:has(.reject,.undecided)) { opacity:0; visibility:hidden } /* 位置留着，画面才不会跳。有错随时都要看得见 */
-#state { flex:none; padding:2px 11px; border:1px solid; border-radius:99px; color:var(--green); font-size:14px; font-weight:650; white-space:nowrap }
+#state,#rate b { flex:none; padding:2px 11px; border:1px solid; border-radius:99px; color:var(--green); font-size:14px; font-weight:650; white-space:nowrap }
 #state.reject { color:var(--err) }
 #state.undecided { color:var(--red) }
 #state.wait { color:var(--mute); font-weight:400 }
 #rate { white-space:nowrap; color:var(--mute) }
-#rate b { font:700 22px/1.2 var(--serif); font-variant-numeric:lining-nums; color:var(--ink); margin-right:5px }
-#rate.good b { color:var(--green) }
+#rate:has(b) { color:var(--ink) }
+#rate:not(.good) b { color:var(--mute); margin-right:4px }
 #ref p { flex:1 1 200px; margin:0; color:var(--mute); font-size:14px }
 #ref p:empty { display:none }
 #rate.old { opacity:.45 }

@@ -148,5 +148,19 @@ test('达标：重合、线条偏差、多画漏画都要够', () => {
   assert(!judge(one, arc(300, 200, 150, 0, TAU, 0.95)), '扁 5% 的椭圆'); assert(!judge(ring, arc(300, 200, 150)), '漏了中间'); assert(!judge(one, [...arc(300, 200, 150), ...arc(300, 200, 60)]), '多画一圈'); assert(!judge(one, arc(2000, 200, 100)), '画在图外');
   const gap = arc(300, 200, 150, 0, TAU * 0.98); assert(!Score.good({ ...Score.rate(one, gap), ...Score.overlap(one, gap, true) }), '没闭合');
 });
+test('最长的一段：漏画、多画各连着多长，占对角线多少', () => {
+  const gap = Score.rate(one, arc(300, 200, 150, 0, TAU * 0.9)), D = 300 * Math.SQRT2, spill = Score.rate(one, [...arc(300, 200, 150), ...arc(300, 200, 20), ...line(300, 260, 330, 260)]), none = Score.rate(one, arc(300, 200, 150));
+  near(gap.gap, (0.1 * TAU * 150 - 2 * Score.FULL * D) / D, 0.03); near(spill.spill, (TAU * 20) / D, 0.01); assert(!none.gap && !none.spill); return `漏 ${(gap.gap * 100).toFixed(1)}%，多 ${(spill.spill * 100).toFixed(1)}%`;
+});
+test('过了：比例差一点不要紧；少画、多画、没接上的都不算', () => {
+  const judge = (ref, p, open) => { const r = { ...Score.rate(ref, p), ...Score.overlap(ref, p, open) }; return { ...r, lack: Score.lack(r), good: Score.good(r) }; }, is = (r, want, name) => assert.strictEqual(r.lack, want, `${name}：${pct(r)}，${share(r)}`);
+  const ring = paint(600, 400, (x, y) => disk(300, 200, 150)(x, y) && !disk(300, 200, 104)(x, y)), out = arc(300, 200, 150), thin = judge(ring, [...out, ...arc(300, 200, 112)]); // 圈细了一截，重合只有八成多
+  is(thin, '', '圈细一点'); assert(!thin.good, '圈细一点没有达标'); is(judge(ring, [...out, ...arc(300, 200, 122)]), 'off', '圈细太多'); is(judge(ring, out), 'missed', '少一圈'); is(judge(ring, [...out, ...arc(300, 200, 104), ...arc(300, 200, 60)]), 'extra', '多一圈');
+  is(judge(ring, [...arc(300, 200, 150, 0, TAU * 0.97), ...arc(300, 200, 104)], true), 'open', '没接上'); is(judge(one, []), 'missed', '什么都没画'); is(judge(one, arc(2000, 200, 100)), 'off', '画在图外');
+  const dots = [180, 240, 300, 360, 420].map((x) => disk(x, 200, 9)), seeds = paint(600, 400, (x, y) => disk(300, 200, 190)(x, y) && !dots.some((d) => d(x, y))), all = [180, 240, 300, 360, 420].map((x) => arc(x, 200, 9)); // 复杂的图案少一小块，加起来只占百分之几
+  is(judge(seeds, [...arc(300, 200, 190), ...all.flat()]), '', '五个小圆都画了'); const less = judge(seeds, [...arc(300, 200, 190), ...all.slice(1).flat()]); assert(less.missed < 0.05); is(less, 'missed', '少一个小圆');
+  const rim = paint(600, 400, (x, y) => disk(300, 200, 150)(x, y) && !disk(300, 200, 138)(x, y)); is(judge(rim, arc(300, 200, 144)), 'area', '一圈两条边只描了一条'); is(judge(rim, [...out, ...arc(300, 200, 141)]), '', '细圈再细一点');
+  const thread = paint(600, 400, (x, y) => Math.abs(Math.hypot(x - 300, y - 200) - 150) < 2); is(judge(thread, arc(300, 200, 153)), '', '细线稿只看线条');
+});
 console.log(bad ? `\n${bad} 项没通过` : '\n全部通过');
 process.exitCode = bad ? 1 : 0;

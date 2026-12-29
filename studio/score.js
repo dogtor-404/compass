@@ -1,16 +1,20 @@
 /* 像不像：作图和参考图比。先自动对齐（fit），再从两方面看，都照实说。
  *
- * 一、重合多少（overlap），页面上的大数字。描边把画面隔成一块一块，和参考图上的一块一块叠起来比：
+ * 一、重合多少（overlap）。描边把画面隔成一块一块，和参考图上的一块一块叠起来比：
  *     重合的面积 ÷ 两边合起来的面积，也就是常说的 IoU。底色不算，图案里不同颜色的几块要各自对上。
  *     这个数最接近人觉得像不像（Csurka 等，BMVC 2013：14 个人给 48 张图排名，和面积的相关度高过和轮廓的）。
  *     但它看不出局部画歪，也有算不了的时候：轮廓没闭合，原图是细线稿，原图底色不是一种颜色。
  * 二、线条偏了多少（rate），写在旁边。描边上每一点离参考图最近的边缘有多远，参考图边缘上每一点离最近的描边有多远。
  *     mean 平均偏多少，most 最多偏多少，都是占图案对角线的比例；
- *     离得超过 2% 的不算画歪，算多画（extra）或漏画（missed），给出各占多少。
+ *     离得超过 2% 的不算画歪，算多画（extra）或漏画（missed），给出各占多少，和连着最长的一段有多长（spill、gap）。
  *     score、hit、cover 把距离按比例折成分数（重合满分，差到 2% 零分），只用来挑贴合的位置，不给人看。
- * 达标（good）两方面都要够：重合 95% 以上（参考图算不了重合的，只看线条；轮廓没闭合的不算达标），线条平均偏差不超过 0.5%，多画、漏画都不超过 5%。
  *
- * 不设“差一点也算对”的容差。伯克利边缘评测留 0.75%，是因为人手描的标准答案自己有误差，这里的参考图是准的。
+ * 标准有两个。
+ * 过了（lack 是空的）：给自己动手画的人看，页面上只说这一个。该画的都画到了，没有多画，每条线离原图不超过 2%，就算过，比例差一点不要紧。
+ *     不拿重合多少来卡：线条细的图案，每条边只差 1%，重合就掉到五六十。
+ * 达标（good）：示例和让 AI 推的图用。重合 95% 以上（参考图算不了重合的，只看线条；轮廓没闭合的不算达标），线条平均偏差不超过 0.5%，多画、漏画都不超过 5%。
+ *
+ * 报出来的数字不设“差一点也算对”的容差。伯克利边缘评测留 0.75%，是因为人手描的标准答案自己有误差，这里的参考图是准的。
  *
  * 参考图的边缘只看颜色变化：先轻微模糊，再找变化最陡的地方，位置量到一个像素以内；太弱的和零星的小点不算。
  * 参考图上的细线条（宽不到长边的 1%），一条线有两条边，描边画在正中也算重合；它没有多少面积，不参加面积重叠。
@@ -191,7 +195,7 @@
   // 打分。pts 是描边上均匀取的点，间隔不超过 1 像素
   function rate(ref, pts) {
     const { w, h, at, spot, mid, has, near, nearMid } = ref, n = pts.length / 2, D = size(pts).d, full = FULL * D;
-    if (!n || !at.length) return { score: 0, hit: 0, cover: 0, mean: 0, most: 0, extra: n ? 1 : 0, missed: at.length ? 1 : 0 };
+    if (!n || !at.length) return { score: 0, hit: 0, cover: 0, mean: 0, most: 0, extra: n ? 1 : 0, missed: at.length ? 1 : 0, spill: 0, gap: 0 };
     const id = new Int32Array(w * h).fill(-1), who = new Int32Array(w * h), one = new Float64Array(n), two = new Float64Array(at.length);
     let on = false;
     for (let i = 0; i < n; i++) {
@@ -218,7 +222,26 @@
       return { share: got / list.length, mean: count ? all / count : 0, most, lost: 1 - count / list.length };
     };
     const a = sum(one), b = sum(two), hit = a.share, cover = b.share;
-    return { score: hit + cover ? (2 * hit * cover) / (hit + cover) : 0, hit, cover, mean: (a.mean + b.mean) / 2 / D, most: Math.max(a.most, b.most) / D, extra: a.lost, missed: b.lost };
+    let spill = 0, gap = 0;
+    for (let i = 1, run = 0; i < n; i++) { // 描边是一点挨一点取的，顺着数
+      const step = Math.hypot(pts[2 * i] - pts[2 * i - 2], pts[2 * i + 1] - pts[2 * i - 1]);
+      run = one[i] < full || step > 2 ? 0 : run + step;
+      spill = Math.max(spill, run);
+    }
+    const left = new Uint8Array(w * h), stack = [];
+    at.forEach((i, k) => { left[i] = two[k] < full ? 0 : 1; });
+    for (const i of at) { // 参考图的边缘是一个个像素，挨着的归成一段，数有多少个
+      if (!left[i]) continue;
+      let run = 0;
+      stack.push(i); left[i] = 0;
+      while (stack.length) {
+        const j = stack.pop();
+        run++;
+        for (const s of [1, -1, w, -w, w + 1, w - 1, 1 - w, -1 - w]) if (left[j + s]) { left[j + s] = 0; stack.push(j + s); }
+      }
+      gap = Math.max(gap, run);
+    }
+    return { score: hit + cover ? (2 * hit * cover) / (hit + cover) : 0, hit, cover, mean: (a.mean + b.mean) / 2 / D, most: Math.max(a.most, b.most) / D, extra: a.lost, missed: b.lost, spill: spill / D, gap: gap / D };
   }
 
   // 贴合时比较哪个位置更好：在容差以内的有多少。算得快，只用来挑位置
@@ -283,7 +306,7 @@
   }
 
   /* 重合多少。描边隔出来的每一块，算作参考图上占它最多的那一块（或者底色），再数有多少像素对得上。
-   * open：描边有悬空的头，轮廓可能没闭合。返回 { area }，算不了是 { area: null, why } */
+   * open：描边有悬空的头，轮廓可能没闭合。返回 { area, open }，算不了是 { area: null, why } */
   function overlap(ref, pts, open) {
     const { w, h, blocks: { at, why } } = ref, n = w * h, wall = new Int32Array(n).fill(-1), mine = new Int32Array(n).fill(-1);
     if (!at) return { area: null, why };
@@ -310,7 +333,17 @@
       for (const [k, v] of t) if (k || kind) { any += v; if (k === kind) both += v; }
     }
     const area = any ? both / any : 0;
-    return open && area < 0.8 ? { area: null, why: '轮廓还没闭合', open } : { area };
+    return open && area < 0.8 ? { area: null, why: '轮廓还没闭合', open } : { area, open };
+  }
+
+  /* 离过了还差什么，空的就是过了：missed 有漏画，extra 有多画，off 两样都有，多半是画了但位置不对，
+   * open 轮廓没闭合，area 叠起来还不到一半。
+   * 漏画、多画各自加起来不能超过 5%；连着的一段也不能长过对角线的 3%，不然复杂的图案整条少一根也算不出来。 */
+  function lack(r) {
+    const missed = !r.hit || r.missed > 0.05 || r.gap > 0.03, extra = r.extra > 0.05 || r.spill > 0.03;
+    if (missed || extra) return missed && extra ? 'off' : missed ? 'missed' : 'extra';
+    if (r.open) return 'open';
+    return r.area !== null && r.area < 0.5 ? 'area' : '';
   }
   const good = (r) => (r.area === null ? !r.open : r.area >= 0.95) && r.mean <= 0.005 && r.extra <= 0.05 && r.missed <= 0.05 && r.hit > 0;
 
@@ -409,5 +442,5 @@
     return out;
   }
 
-  return { reference, rate, overlap, good, fit, move, distance, FULL };
+  return { reference, rate, overlap, lack, good, fit, move, distance, FULL };
 });

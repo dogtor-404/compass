@@ -16,7 +16,7 @@ Open the [online version](https://dogtor-404.github.io/compass/), or download [s
 
 - **New to this?** The tutorial walks you through drawing a vesica, the almond shape where two circles overlap. On a phone you tap the picture; on a computer you write five lines.
 - **Would rather not type?** Press 动手画 (Draw by hand) and pick an action. It asks one question at a time, such as which point is the centre, and you answer by tapping the picture. The result is still a script, checked step by step like any other.
-- **Want practice?** Click the thumbnail at the top right of the canvas. The greyed-out pictures have no construction yet. Draw one accurately enough and it turns to colour.
+- **Want practice?** Click the thumbnail at the top right of the canvas. The greyed-out pictures have no construction yet. Draw one that looks enough like the original and it turns to colour.
 - **Have your own picture?** Click 新建 (New), pick an image, and compare your drawing with it as you write.
 - **Want help from an AI?** Copy the Skill page and send it, along with your picture, to an AI that can read images. It will write a draft for you.
 

@@ -69,7 +69,7 @@ function finish(r, error) {
   const view = viewOf(r), list = build(view, deep), newRef = ref && (opening || !ref.k), run = onward;
   setResult(r, view, list, stepFor(list));
   $('save').disabled = r.status !== 'pass' || !r.steps.length;
-  tell(r.status, r.status === 'pass' && !r.steps.length ? '还没有步骤' : { pass: '✓ 作法通过', reject: '✕ 拒绝', undecided: '? 无法判定' }[r.status]);
+  tell(r.status, r.status === 'pass' && !r.steps.length ? '还没有步骤' : { pass: '', reject: '✕ 拒绝', undecided: '? 无法判定' }[r.status]);
   $('msg').innerHTML = r.problems.length ? `${r.problems.map(problemRow).join('')}<button id="tellai">拷贝报错，发给 AI 改</button>` : r.stats ? statsRow(r.stats) : '';
   note(noteFor(r, view));
   $('pic').classList.toggle('stale', view !== r); $('say').classList.toggle('old', view !== r);
@@ -94,11 +94,11 @@ function stepFor(list) { // 停在第几步
 }
 
 /* ── 写到页面上 ── */
-const MEANING = { pass: '每一步都作得出来，断言也都成立。像不像原图，看旁边的重合多少', reject: '有地方写错或作不出来，看稿子下面的说明', undecided: '算式太大，下不了结论，不算通过' };
-function tell(cls, text) { // 结论，放在比对结果左边；手机上“稿子”旁边另有一个记号
+const MEANING = { reject: '有地方写错或作不出来，看稿子下面的说明', undecided: '算式太大，下不了结论，不算通过' };
+function tell(cls, text) { // 有错、下不了结论才说，放在比对结果左边；手机上“稿子”旁边另有一个记号。作得出来的不说，不然和“过了没有”分不清
   $('state').className = $('mark').className = cls; $('state').textContent = text; $('state').title = MEANING[cls] ?? '';
-  $('state').hidden = $('mark').hidden = src.value === doc.text && /pass|wait/.test(cls); // 没改过的示例都验算过，不用再说一遍
-  $('mark').textContent = cls === 'wait' ? '…' : /^[✓✕?]/.test(text) ? text[0] : cls === 'undecided' ? '!' : '';
+  $('state').hidden = $('mark').hidden = !text || (src.value === doc.text && /pass|wait/.test(cls)); // 没改过的示例都验算过，不用再算给人看
+  $('mark').textContent = cls === 'wait' ? '…' : /^[✕?]/.test(text) ? text[0] : cls === 'undecided' ? '!' : '';
 }
 function problemRow({ line, message, inner }) {
   const where = inner ? `（在 ${esc(inner.fn)} 里，${esc(inner.src)} 第 ${inner.line} 行）` : '';

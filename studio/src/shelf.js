@@ -18,7 +18,7 @@ export function lastId() { // 上次看的那一份，教程不算
 }
 const saved = (d) => (d.mine ? d.mine.text : store.get(`kanon.${d.id}`)); // 用户改过的稿子
 
-/* 还没有作法的图（bare）蒙成灰色。用户自己推出来了，检查通过、和原图也够像，就变回彩色 */
+/* 还没有作法的图（bare）蒙成灰色。用户自己画过了（见 ../score.js 的 lack），就变回彩色 */
 const grey = (d) => !!d.bare && !store.get(`kanon.done.${d.id}`);
 export function settle(done) {
   if (!doc.bare) return;
