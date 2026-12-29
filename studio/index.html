@@ -3455,6 +3455,22 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
   }
   var isEmpty = (d) => !d.mine.url && untouched(d.mine.text);
 
+  // src/names.js
+  var KEYWORDS = /* @__PURE__ */ new Set(["line", "circle", "meet", "divide", "dist", "stroke", "segment", "arc", "assert", "perp", "parallel", "tangent", "on", "def", "return", "mirror", "rotate"]);
+  function namer(text) {
+    const used = new Set(text.replace(/\/\/.*/g, "").match(/[A-Za-z]\w*/g) || []);
+    const unused = (letters) => {
+      for (let n = 0; ; n++) for (const c of letters) {
+        const x = n ? c + n : c;
+        if (!used.has(x) && !KEYWORDS.has(x)) {
+          used.add(x);
+          return x;
+        }
+      }
+    };
+    return { point: () => unused("ABCDEFGHIJKLMNRSTUVWXYZ"), curve: () => unused("abcdefghijklmnrstuvwxyz") };
+  }
+
   // src/keys.js
   var SYMBOLS = ["(", ")", ",", "=", "_", "dist("];
   var STEPS = {
@@ -3476,23 +3492,14 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     验算: () => "assert dist(P, Q) == 1"
   };
   function suggest() {
-    const used = new Set(src.value.replace(/\/\/.*/g, "").match(/[A-Za-z]\w*/g) || []);
-    const unusedName = (letters) => {
-      for (let n = 0; ; n++) for (const c of letters) {
-        const x = n ? c + n : c;
-        if (!used.has(x) && !KEYWORDS.has(x)) {
-          used.add(x);
-          return x;
-        }
-      }
-    };
+    const name = namer(src.value);
     const known = now || shown, have = Object.keys(known?.names || {}), text = src.value.replace(/\s/g, "");
     const curves = have.filter((n) => /^[a-z]/.test(n)), points = have.filter((n) => /^[A-Z]/.test(n));
     const pairs = [[points.at(-2), points.at(-1)], [points.at(-1), "P"], [points.at(-1), "Q"]];
     const unusedPair = (fn, list2) => (list2.find(([a, b]) => a && b && a !== b && !text.includes(`${fn}(${a},${b})`)) || list2[0]).join(", ");
     return {
-      newLine: () => unusedName("abcdefghijklmnrstuvwxyz"),
-      newPoint: () => unusedName("ABCDEFGHIJKLMNRSTUVWXYZ"),
+      newLine: name.curve,
+      newPoint: name.point,
       x: curves.at(-2) || "a",
       y: curves.at(-1) || "b",
       A: points.at(-2) || "P",
@@ -4108,7 +4115,6 @@ onmessage = (e) => {
   }
 
   // src/editor.js
-  var KEYWORDS = /* @__PURE__ */ new Set(["line", "circle", "meet", "divide", "dist", "stroke", "segment", "arc", "assert", "perp", "parallel", "tangent", "on", "def", "return", "mirror", "rotate"]);
   function highlight(text) {
     return text.replace(/(\/\/.*)|([A-Za-z_]\w*)|(\d+)|([^A-Za-z_\d/]+|\/)/g, (all, comment, word, number) => {
       if (comment) return `<i class="c" style="font-style:normal">${esc(comment)}</i>`;

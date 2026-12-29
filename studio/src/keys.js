@@ -1,7 +1,7 @@
 /* 代码区下面那排按钮：点一下加一步，名字和参数先替用户填好。 */
 import { $, src } from './dom.js';
 import { now, shown } from './state.js';
-import { KEYWORDS } from './editor.js';
+import { namer } from './names.js';
 
 const SYMBOLS = ['(', ')', ',', '=', '_', 'dist('];  // 手机键盘上不好找的符号
 const STEPS = {
@@ -21,19 +21,13 @@ const STEPS = {
 
 /* 新名字挑没用过的；参数先用最近作出来的线和点，点一下多半就能成立；已经写过的圆、直线换一个 */
 function suggest() {
-  const used = new Set(src.value.replace(/\/\/.*/g, '').match(/[A-Za-z]\w*/g) || []);
-  const unusedName = (letters) => {
-    for (let n = 0; ; n++) for (const c of letters) {
-      const x = n ? c + n : c;
-      if (!used.has(x) && !KEYWORDS.has(x)) { used.add(x); return x; }
-    }
-  };
+  const name = namer(src.value);
   const known = now || shown, have = Object.keys(known?.names || {}), text = src.value.replace(/\s/g, '');
   const curves = have.filter((n) => /^[a-z]/.test(n)), points = have.filter((n) => /^[A-Z]/.test(n));
   const pairs = [[points.at(-2), points.at(-1)], [points.at(-1), 'P'], [points.at(-1), 'Q']];
   const unusedPair = (fn, list) => (list.find(([a, b]) => a && b && a !== b && !text.includes(`${fn}(${a},${b})`)) || list[0]).join(', ');
   return {
-    newLine: () => unusedName('abcdefghijklmnrstuvwxyz'), newPoint: () => unusedName('ABCDEFGHIJKLMNRSTUVWXYZ'),
+    newLine: name.curve, newPoint: name.point,
     x: curves.at(-2) || 'a', y: curves.at(-1) || 'b', A: points.at(-2) || 'P', B: points.at(-1) || 'Q',
     axis: have.filter((n) => known.objects[known.names[n]]?.type === 'line').at(-1) || 'l',
     circle: unusedPair('circle', [['P', 'Q'], ['Q', 'P'], ...pairs]), line: unusedPair('line', [['P', 'Q'], ...pairs]),

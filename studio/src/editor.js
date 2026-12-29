@@ -9,8 +9,7 @@ import { turnTo } from './screen.js';
 import { settle, adopt, drawName } from './shelf.js';
 import { write, untouched } from './mine.js';
 import { hint } from './lesson.js';
-
-export const KEYWORDS = new Set(['line', 'circle', 'meet', 'divide', 'dist', 'stroke', 'segment', 'arc', 'assert', 'perp', 'parallel', 'tangent', 'on', 'def', 'return', 'mirror', 'rotate']);
+import { KEYWORDS } from './names.js';
 
 export function highlight(text) { // c 注释，k 关键字，p 大写开头的点名，n 数字
   return text.replace(/(\/\/.*)|([A-Za-z_]\w*)|(\d+)|([^A-Za-z_\d/]+|\/)/g, (all, comment, word, number) => {
