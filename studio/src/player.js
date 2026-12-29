@@ -1,6 +1,6 @@
 /* 逐步播放：走到第几步、放到几成，以及“说明、进度条、按钮”这一排。 */
-import { $ } from './dom.js';
-import { shown, now, frames, at, progress, playing, deep, moveTo, setProgress, setPlaying, setDeep, setPicked } from './state.js';
+import { $, here } from './dom.js';
+import { doc, shown, now, frames, at, goal, onward, progress, playing, deep, moveTo, setProgress, setPlaying, setDeep, setPicked } from './state.js';
 import { build, describe, lastStep, lineOf, codeAt } from './timeline.js';
 import { render, stale } from './canvas/render.js';
 import { markLines, reveal } from './editor.js';
@@ -41,8 +41,13 @@ export function show() {
   $('word').innerHTML = f ? describe(f) : '正在一步步验算，算完就能看图';
   $('prev').disabled = at <= 0; $('next').disabled = at >= n; $('run').disabled = n < 0;
   $('deep').hidden = !shown?.steps.some((s) => s.inner);
-  draw(); markLines(); drawCard();
+  draw(); markLines(); drawCard(); keep();
 }
+
+/* 放到哪里随时记着。页面中途重新载入（网页换了新版、手机内存不够）时从这里接上，见 main.js */
+export const place = () => ({ id: doc.id, at: goal ?? (frames.length ? at : undefined), playing: playing || onward, speed });
+function keep() { if (frames.length) here.set('kanon.place', JSON.stringify(place())); }
+export function setSpeed(v) { $('speed').value = v; speed = +$('speed').value || 1; }
 
 /* ── 走到哪一步 ── */
 export function go(step, animate = true) {
@@ -51,8 +56,8 @@ export function go(step, animate = true) {
   show();
   if (shown === now) reveal(frames[at].line);
 }
-export function stop() { setPlaying(false); drawRun('播放', ICON.play); } // 正在画的这一笔会画完
-function play() {
+export function stop() { setPlaying(false); drawRun('播放', ICON.play); keep(); } // 正在画的这一笔会画完
+export function play() {
   if (playing) return stop();
   if (!frames.length) return;
   setPlaying(true); drawRun('暂停', ICON.pause);
@@ -81,7 +86,7 @@ export function mountPlayer() {
   $('run').onclick = play;
   $('bar').oninput = (e) => walk(+e.target.value, false);
   $('fin').onclick = () => walk(frames[at].final ? lastStep() : frames.length - 1);
-  $('speed').value = 1; $('speed').onchange = () => { speed = +$('speed').value; };
+  setSpeed(1); $('speed').onchange = () => { setSpeed($('speed').value); keep(); };
   $('deep').onclick = toggleDeep;
   for (const b of [$('dots'), $('lab')]) b.onclick = () => { b.ariaPressed = b.ariaPressed !== 'true'; draw(); };
   addEventListener('keydown', (e) => {

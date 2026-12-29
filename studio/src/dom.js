@@ -14,8 +14,9 @@ export async function copy(text) {
   try { return document.execCommand('copy'); } catch { return false; } finally { box.remove(); back?.focus({ preventScroll: true }); }
 }
 
-// 有的浏览器不让用本地存储，存不了就算了
-export const store = {
-  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
-};
+// 有的浏览器不让用本地存储，存不了就算了。store 一直留着；here 只管这一个标签页，关掉就没了
+const box = (area) => ({
+  get(k) { try { return window[area].getItem(k); } catch { return null; } },
+  set(k, v) { try { v === null ? window[area].removeItem(k) : window[area].setItem(k, v); } catch {} },
+});
+export const store = box('localStorage'), here = box('sessionStorage');

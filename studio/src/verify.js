@@ -2,11 +2,11 @@
  * 放在另一个线程里做，算得久也不耽误打字和播放。只有检查器能给出结论。 */
 import { $, esc, src } from './dom.js';
 import { Kanon, LIB, sourceOf } from './data.js';
-import { now, shown, frames, at, deep, ref, goal, opening, forgetResult, setResult } from './state.js';
+import { now, shown, frames, at, deep, ref, goal, onward, opening, forgetResult, setResult } from './state.js';
 import { build, lastStep } from './timeline.js';
 import { refit } from './canvas/camera.js';
 import { place } from './canvas/underlay.js';
-import { show } from './player.js';
+import { show, play } from './player.js';
 import { match } from './reference.js';
 import { note } from './screen.js';
 
@@ -63,7 +63,7 @@ function finish(r, error) {
     tell('undecided', '检查器出错了'); $('msg').textContent = error; note('');
     return;
   }
-  const view = viewOf(r), list = build(view, deep), newRef = ref && (opening || !ref.k);
+  const view = viewOf(r), list = build(view, deep), newRef = ref && (opening || !ref.k), run = onward;
   setResult(r, view, list, stepFor(list));
   $('save').disabled = r.status !== 'pass' || !r.steps.length;
   tell(r.status, r.status === 'pass' && !r.steps.length ? '还没有步骤' : { pass: '✓ 作法通过', reject: '✕ 拒绝', undecided: '? 无法判定' }[r.status]);
@@ -73,6 +73,7 @@ function finish(r, error) {
   refit();
   if (newRef) place();
   show(); match(newRef);
+  if (run && at < frames.length - 1) play();
 }
 
 function viewOf(r) { // 拿哪次结果来显示

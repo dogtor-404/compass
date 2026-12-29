@@ -11,15 +11,14 @@
  *
  * 组件之间可以互相引用。每个文件加载时只定义东西，挂事件都放在各自的 mount 函数里，
  * 由这里依次调用，所以谁先加载都一样。 */
-import { src, store } from './dom.js';
-import { doc, at, goal } from './state.js';
+import { src, store, here } from './dom.js';
 import { readTheme } from './canvas/appearance.js';
 import { forgetWidths } from './canvas/labels.js';
 import { mountGestures } from './canvas/gestures.js';
 import { mountScreen } from './screen.js';
 import { mountEditor } from './editor.js';
 import { mountKeys } from './keys.js';
-import { mountPlayer, draw } from './player.js';
+import { mountPlayer, draw, place, setSpeed } from './player.js';
 import { mountCard } from './card.js';
 import { mountReference } from './reference.js';
 import { mountExport } from './export.js';
@@ -34,8 +33,12 @@ new MutationObserver(recolor).observe(document.documentElement, { attributes: tr
 mountScreen(); mountEditor(); mountKeys(); mountPlayer(); mountCard();
 mountGestures(); mountReference(); mountExport(); mountShelf(); mountPages();
 
-// 网页版更新页面时，用 hot 把正在写的稿子带过去；自己电脑上打开时没有它
-const start = (d) => open(d.id || store.get('kanon.doc') || 'flower', d.text, d.at);
+// 网页版换新版时，用 hot 把正在写的稿子、放到哪里带过去。自己电脑上打开时没有它，刷新后按标签页里记着的接上
+function start(d) {
+  const last = d.id ? d : JSON.parse(here.get('kanon.place')) || {};
+  setSpeed(last.speed || 1);
+  open(last.id || store.get('kanon.doc') || 'flower', last.text, last.at, last.playing);
+}
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ id: doc.id, text: src.value, at: goal ?? at }));
+hot?.snapshot?.(() => ({ ...place(), text: src.value }));
 if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});

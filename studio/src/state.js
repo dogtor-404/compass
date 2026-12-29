@@ -15,18 +15,19 @@ export let picked = null;          // 点选的东西：{ id } 是点、线、�
 export let deep = false;           // 是否展开库函数
 export let ref = null;             // 参考图：图片、大小、边缘和摆放位置，见 reference.js
 export let goal;                   // 验算完要停在第几步。没指定时是 undefined
+export let onward = false;         // 验算完接着播放：页面在播放中途重新载入过
 export let opening = false;        // 刚换了稿子，第一次验算还没完
 
 /* 稿子和验算 */
-export function openDoc(next, step) {
-  doc = next; goal = step; opening = true;
+export function openDoc(next, step, run = false) {
+  doc = next; goal = step; onward = run; opening = true;
   shown = null; frames = []; at = 0; progress = 1; picked = null;
 }
 export function forgetResult() { now = null; }
 export function setResult(result, view, list, step) { // result：这次的结果；view：拿来显示的那次
   if (view !== shown) picked = null;
   now = result; shown = view; frames = list; at = step; progress = 1;
-  goal = undefined; opening = false;
+  goal = undefined; onward = false; opening = false;
 }
 
 /* 时间轴 */

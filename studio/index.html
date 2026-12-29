@@ -2069,14 +2069,14 @@ stroke ground</pre>
           for (const start3 of edges) {
             if (start3.used) continue;
             start3.used = true;
-            let d = `M${at2(start3.A)}${step(start3)}`, here2 = start3.b, next;
-            while (here2 !== start3.a && (next = nodes.get(here2).find((e) => !e.used))) {
+            let d = `M${at2(start3.A)}${step(start3)}`, here3 = start3.b, next;
+            while (here3 !== start3.a && (next = nodes.get(here3).find((e) => !e.used))) {
               next.used = true;
-              const back = next.a !== here2;
+              const back = next.a !== here3;
               d += step(next, back);
-              here2 = back ? next.a : next.b;
+              here3 = back ? next.a : next.b;
             }
-            paths.push(here2 === start3.a ? `${d}Z` : d);
+            paths.push(here3 === start3.a ? `${d}Z` : d);
           }
           return { d: paths.join(""), box: r.strokes.length ? [x0, -y1, x1 - x0, y1 - y0] : null };
         }
@@ -2099,34 +2099,36 @@ stroke ground</pre>
       return true;
     } catch {
     }
-    const back = document.activeElement, box = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
-    box.style.cssText = "position:fixed;top:0;opacity:0";
-    (document.querySelector("dialog[open]") || document.body).append(box);
-    box.select();
+    const back = document.activeElement, box2 = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
+    box2.style.cssText = "position:fixed;top:0;opacity:0";
+    (document.querySelector("dialog[open]") || document.body).append(box2);
+    box2.select();
     try {
       return document.execCommand("copy");
     } catch {
       return false;
     } finally {
-      box.remove();
+      box2.remove();
       back?.focus({ preventScroll: true });
     }
   }
-  var store = {
+  var box = (area) => ({
     get(k) {
       try {
-        return localStorage.getItem(k);
+        return window[area].getItem(k);
       } catch {
         return null;
       }
     },
     set(k, v) {
       try {
-        v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+        v === null ? window[area].removeItem(k) : window[area].setItem(k, v);
       } catch {
       }
     }
-  };
+  });
+  var store = box("localStorage");
+  var here = box("sessionStorage");
 
   // src/data.js
   var { Kanon, Score } = window;
@@ -2154,10 +2156,12 @@ stroke ground</pre>
   var deep = false;
   var ref = null;
   var goal;
+  var onward = false;
   var opening = false;
-  function openDoc(next, step) {
+  function openDoc(next, step, run = false) {
     doc = next;
     goal = step;
+    onward = run;
     opening = true;
     shown = null;
     frames = [];
@@ -2176,6 +2180,7 @@ stroke ground</pre>
     at = step;
     progress = 1;
     goal = void 0;
+    onward = false;
     opening = false;
   }
   function moveTo(step, p) {
@@ -2356,7 +2361,7 @@ stroke ground</pre>
   var sx = (x, y) => eye.x + x * eye.ax + y * eye.ay;
   var sy = (x, y) => eye.y + x * eye.ay - y * eye.ax;
   function fit(close, more) {
-    const box = bounds(true), [x, y, w, h] = close ? finished().box : [box.x0, -box.y1, box.x1 - box.x0, box.y1 - box.y0];
+    const box2 = bounds(true), [x, y, w, h] = close ? finished().box : [box2.x0, -box2.y1, box2.x1 - box2.x0, box2.y1 - box2.y0];
     const all = [toCanvas(x, -y), toCanvas(x + w, -y), toCanvas(x, -y - h), toCanvas(x + w, -y - h), ...more];
     const xs = all.map((a) => a.x), ys = all.map((a) => a.y);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), mid = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
@@ -2420,12 +2425,12 @@ stroke ground</pre>
     if ($("lab").ariaPressed !== "true") return out;
     const f = frames[i], room = makeRoom();
     const put = (ob, must) => {
-      const s = st[ob.id], w = halfWidth(ob.name), box = ([x, y]) => [x - w, y - HALF, x + w, y + HALF];
+      const s = st[ob.id], w = halfWidth(ob.name), box2 = ([x, y]) => [x - w, y - HALF, x + w, y + HALF];
       const near = spotsFor(ob).filter(([x, y]) => x > -40 && y > -20 && x < size.W + 40 && y < size.H + 20);
       if (!near.length) return;
-      const spot = near.find((q) => room.free(box(q)) && room.clear(box(q))) || (must ? near.find((q) => room.free(box(q))) || near[0] : null);
+      const spot = near.find((q) => room.free(box2(q)) && room.clear(box2(q))) || (must ? near.find((q) => room.free(box2(q))) || near[0] : null);
       if (!spot) return;
-      room.take(box(spot));
+      room.take(box2(spot));
       const c = s === NOW ? theme.red : ob.type === "point" ? theme.ink : theme.pencil;
       out.set(ob.id, { name: ob.name, x: spot[0], y: spot[1], c, a: s === REST ? 0.7 : 1 });
     };
@@ -2937,7 +2942,7 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
   return r.score > f.score - 0.005 ? { ...g, ...r } : f;
 }`;
   var worker = null;
-  var here = null;
+  var here2 = null;
   var asked = 0;
   var lost = () => {
   };
@@ -2953,8 +2958,8 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
       worker.postMessage(d);
       return;
     }
-    here ||= new Function("Score", `const self = {}; let onmessage; ${JUDGE}; return judge;`)(Score);
-    setTimeout(() => answer({ id: d.id, r: here(d) }), 30);
+    here2 ||= new Function("Score", `const self = {}; let onmessage; ${JUDGE}; return judge;`)(Score);
+    setTimeout(() => answer({ id: d.id, r: here2(d) }), 30);
   }
   function start() {
     try {
@@ -3113,15 +3118,15 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     if (working) return;
     working = true;
     const first = ref.fresh;
-    ask({ pts: trace(), lean: -ref.a, keep: !first }, ({ best, here: here2 }) => {
+    ask({ pts: trace(), lean: -ref.a, keep: !first }, ({ best, here: here3 }) => {
       working = false;
       if (mine !== turn) return match();
-      const move2 = ref.fresh || best.score * best.hit > here2.score * here2.hit + 5e-3;
+      const move2 = ref.fresh || best.score * best.hit > here3.score * here3.hit + 5e-3;
       if (move2) {
         shift(best);
         ref.fresh = false;
       }
-      drawScore(move2 ? best : here2, first);
+      drawScore(move2 ? best : here3, first);
       refit();
       draw();
     });
@@ -3269,7 +3274,7 @@ onmessage = (e) => {
       note("");
       return;
     }
-    const view = viewOf(r), list = build(view, deep), newRef = ref && (opening || !ref.k);
+    const view = viewOf(r), list = build(view, deep), newRef = ref && (opening || !ref.k), run = onward;
     setResult(r, view, list, stepFor(list));
     $("save").disabled = r.status !== "pass" || !r.steps.length;
     tell(r.status, r.status === "pass" && !r.steps.length ? "还没有步骤" : { pass: "✓ 作法通过", reject: "✕ 拒绝", undecided: "? 无法判定" }[r.status]);
@@ -3281,6 +3286,7 @@ onmessage = (e) => {
     if (newRef) place();
     show();
     match(newRef);
+    if (run && at < frames.length - 1) play();
   }
   function viewOf(r) {
     if (r.complete || r.steps.length || !r.problems.length) {
@@ -3520,6 +3526,15 @@ onmessage = (e) => {
     draw();
     markLines();
     drawCard();
+    keep();
+  }
+  var place2 = () => ({ id: doc.id, at: goal ?? (frames.length ? at : void 0), playing: playing || onward, speed });
+  function keep() {
+    if (frames.length) here.set("kanon.place", JSON.stringify(place2()));
+  }
+  function setSpeed(v) {
+    $("speed").value = v;
+    speed = +$("speed").value || 1;
   }
   function go(step, animate = true) {
     if (!frames.length) return;
@@ -3531,6 +3546,7 @@ onmessage = (e) => {
   function stop() {
     setPlaying(false);
     drawRun("播放", ICON.play);
+    keep();
   }
   function play() {
     if (playing) return stop();
@@ -3569,9 +3585,10 @@ onmessage = (e) => {
     $("run").onclick = play;
     $("bar").oninput = (e) => walk(+e.target.value, false);
     $("fin").onclick = () => walk(frames[at].final ? lastStep() : frames.length - 1);
-    $("speed").value = 1;
+    setSpeed(1);
     $("speed").onchange = () => {
-      speed = +$("speed").value;
+      setSpeed($("speed").value);
+      keep();
     };
     $("deep").onclick = toggleDeep;
     for (const b of [$("dots"), $("lab")]) b.onclick = () => {
@@ -3588,7 +3605,7 @@ onmessage = (e) => {
 
   // src/canvas/pick.js
   function pick(e) {
-    const box = fig.getBoundingClientRect(), x = e.x - box.left, y = e.y - box.top;
+    const box2 = fig.getBoundingClientRect(), x = e.x - box2.left, y = e.y - box2.top;
     const st = states(at, picked), n = shown.objects.length, seen = shown.objects.filter((ob) => st[ob.id]);
     const dots = seen.filter((ob) => ob.type === "point"), curves = seen.filter((ob) => ob.type !== "point");
     const inks = shown.strokes.map((s, k) => ({ s, k })).filter(({ k }) => st[n + k] || frames[at].final);
@@ -3861,10 +3878,10 @@ ${pad}`);
 
   // src/shelf.js
   var saved = (d) => store.get(`kanon.${d.id}`);
-  function open(id, text, step) {
+  function open(id, text, step, run) {
     const found = DOCS.find((d) => d.id === id);
     if (!found) return open(EXAMPLES[0].id);
-    openDoc(found, step);
+    openDoc(found, step, run);
     store.set("kanon.doc", doc.id);
     $("docth").innerHTML = doc.pic;
     $("doct").textContent = doc.title;
@@ -3971,9 +3988,13 @@ ${GUIDE}`, done: "已拷贝，和你的图一起发出去" },
   mountExport();
   mountShelf();
   mountPages();
-  var start2 = (d) => open(d.id || store.get("kanon.doc") || "flower", d.text, d.at);
+  function start2(d) {
+    const last2 = d.id ? d : JSON.parse(here.get("kanon.place")) || {};
+    setSpeed(last2.speed || 1);
+    open(last2.id || store.get("kanon.doc") || "flower", last2.text, last2.at, last2.playing);
+  }
   var hot = window.claude?.hot;
-  hot?.snapshot?.(() => ({ id: doc.id, text: src.value, at: goal ?? at }));
+  hot?.snapshot?.(() => ({ ...place2(), text: src.value }));
   if (hot?.ready) hot.ready(start2);
   else start2(hot?.data ?? {});
 })();
