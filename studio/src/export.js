@@ -4,6 +4,7 @@ import { $, copy, src } from './dom.js';
 import { doc, shown } from './state.js';
 import { bounds, finished, reach } from './canvas/geometry.js';
 import { stop } from './player.js';
+import { popUp } from './screen.js';
 
 const INK = 'rgb(24,61,54)', PENCIL = 'rgb(75,140,166)'; // 总是白纸深墨，不跟深色模式走
 const SUFFIX = { line: '', aux: '-辅助线' };
@@ -71,7 +72,7 @@ async function copyText() {
 }
 
 export function mountExport() {
-  $('save').onclick = () => { stop(); if (!shown.strokes.length) kind = 'aux'; $('out').showModal(); refresh(); };
+  $('save').onclick = (e) => { stop(); if (!shown.strokes.length) kind = 'aux'; popUp($('out'), e); refresh(); };
   $('kinds').onclick = (e) => { if (e.target.dataset.kind) { kind = e.target.dataset.kind; refresh(); } };
   for (const id of ['png', 'svg']) if ($(id)) $(id).onclick = save;
   $('copy').onclick = copyText;

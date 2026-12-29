@@ -3649,6 +3649,14 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     if (window.visualViewport && coarse) app.style.setProperty("--vh", `${visualViewport.height}px`);
     app.classList.toggle("typing", coarse && document.activeElement === src);
   }
+  function popUp(d, e) {
+    d.showModal();
+    const b = document.activeElement;
+    if (e.detail && d.contains(b)) {
+      b.blur();
+      b.focus({ focusVisible: false });
+    }
+  }
   function closeOutside(d) {
     d.addEventListener("click", (e) => {
       const b = d.getBoundingClientRect();
@@ -6146,10 +6154,10 @@ onmessage = (e) => {
     tell3(await copy(src.value) ? "稿子已复制" : "没能复制，回到稿子里全选再复制");
   }
   function mountExport() {
-    $("save").onclick = () => {
+    $("save").onclick = (e) => {
       stop();
       if (!shown.strokes.length) kind = "aux";
-      $("out").showModal();
+      popUp($("out"), e);
       refresh();
     };
     $("kinds").onclick = (e) => {

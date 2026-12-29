@@ -19,6 +19,11 @@ function makeRoom() { // 手机弹出键盘时，只留图和稿子
   app.classList.toggle('typing', coarse && document.activeElement === src);
 }
 
+export function popUp(d, e) { // 打开一个对话框。手指、鼠标点开的不亮焦点框，键盘打开的才亮
+  d.showModal();
+  const b = document.activeElement;
+  if (e.detail && d.contains(b)) { b.blur(); b.focus({ focusVisible: false }); }
+}
 function closeOutside(d) { // 点对话框外面就关上
   d.addEventListener('click', (e) => {
     const b = d.getBoundingClientRect();
