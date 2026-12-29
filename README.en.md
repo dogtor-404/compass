@@ -158,6 +158,7 @@ node skill/test.cjs           # examples and coordinates in the docs
 
 cd studio && npm install
 npm run build                 # rebuild studio/index.html
+npm run toy                   # package the version for Bilibili Toy, studio/toy/dist/compass-toy.zip
 npm test                      # scoring against the original picture, drafts drawn by hand
 ```
 

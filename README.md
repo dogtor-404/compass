@@ -155,6 +155,7 @@ node skill/test.cjs           # 文档里的例子和坐标
 
 cd studio && npm install
 npm run build                 # 重新打包 studio/index.html
+npm run toy                   # 打包 B站 Toy 版，在 studio/toy/dist/compass-toy.zip
 npm test                      # 和原图对比的评分，动手画写出来的稿子
 ```
 

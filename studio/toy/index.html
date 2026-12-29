@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>尺规手记</title>
+<meta name="description" content="用直尺和圆规一步步画出图案。看别人的作法怎么走，也可以自己在图上点着画，画完和原图比。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script id="sdk" async src="//s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js" onload="this.done=1" onerror="this.done=1"></script>
+<style>
+/*@style*/
+</style>
+</head>
+<body>
+<div class="app" id="app" data-page="studio" data-view="paper">
+  <header>
+    <h1><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="16" cy="16" r="14.5"/><circle cx="11" cy="16" r="9.5"/><circle cx="21" cy="16" r="9.5"/><path d="M1.5 16H30.5M16 1.5V30.5"/><circle cx="16" cy="7.9" r="2.4" fill="var(--red)" stroke="none"/></svg><span>尺规手记</span></h1>
+    <div class="bar">
+    <div id="tabs" role="group" aria-label="看哪一屏"><button data-view="code" aria-pressed="false">稿子<b id="mark" aria-hidden="true"></b></button><button data-view="paper" aria-pressed="true">画面</button></div>
+    <button id="reset" hidden title="回到这份稿子原来的样子">还原</button>
+    <span class="gap"></span>
+    <button id="save" class="ico" aria-label="导出"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 11.5V2M5.5 5L9 1.8 12.5 5M3 9.5V16H15V9.5"/></svg><span>导出</span></button>
+    <button id="info" class="ico" aria-label="关于" aria-haspopup="dialog"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.2"/><path d="M6.9 7.1a2.15 2.15 0 1 1 3.1 1.9c-.7.35-1 .75-1 1.5M9 12.9v.01"/></svg><span>关于</span></button>
+    </div>
+  </header>
+
+<!--@lesson-->
+
+  <section class="code" aria-label="作图稿">
+    <div class="ed"><div class="gut" id="gut"></div><div id="src" role="region" aria-label="作图稿文本" tabindex="0"><pre id="hl"></pre></div></div>
+    <div id="msg" role="status"></div>
+  </section>
+
+<!--@paper-->
+
+<!--@shelf-->
+</div>
+
+<!--@out-->
+
+<dialog id="about" closedby="any" aria-labelledby="aboutt">
+  <button class="x" data-close aria-label="关闭">×</button>
+  <h1 id="aboutt">尺规手记</h1>
+  <div class="doc">
+  <h2>怎么玩</h2>
+  <ul>
+    <li><strong>没画过</strong>：从鱼膘形开始，照着提示在图上点。</li>
+    <li><strong>看作法</strong>：点画面右上角的小图挑一张，按播放键一步步看。到“稿子”里点哪一行，画面就走到哪一步。</li>
+    <li><strong>自己画</strong>：点“动手画”，选一个动作，照着问的在图上点。</li>
+    <!--logo--><li><strong>想练手</strong>：挑图那一页里灰色的图案，都可以自己去画，通过了就会变成彩色。</li><!--/logo-->
+    <li><strong>怎样算通过</strong>：该画的都画到，没有多画，轮廓接上，每条线离原图不超过图案对角线的 2%。10 厘米见方的图案，就是差不到 3 毫米。</li>
+  </ul>
+  <!--gaigong--><h2>谢谢盖工</h2>
+  <p>示例里有十张图，从三心拱到蝙蝠侠，作法都来自 B站 UP 主<button class="link" data-space="3546846825810023">盖工搞咒语去了</button>的《古法画图》。看着很复杂的图，用直尺和圆规也能一步步拆明白。谢谢盖工把这些讲给大家看。</p>
+  <p>这些稿子开头都写着出自哪一集、从几分几秒开始画，点那一行就能去看原视频。稿子是照着视频整理的，有出入的地方，以盖工的视频为准。</p><!--/gaigong-->
+  <h2>为什么做尺规手记</h2>
+  <p>为了帮我自己学尺规作图。看别人推图很过瘾，轮到自己，却不知道第一笔该落在哪。所以我做了这个工具：作法一行一行写下来，每一步合不合法马上能验算，没看懂就退回去再放一遍。最后，还是要在纸上亲手画出来。</p>
+  <h2>稿子是什么</h2>
+  <p>写稿子用的语言叫 Kanon，是我们自己想的。一行就是一步，只能过两点画直线、画圆、取交点，不能填坐标和长度。在图上点着画，写出来的也是这样一份稿子。哪一步不合法，检查器会指出是哪一行。</p>
+  </div>
+</dialog>
+<!-- 检查器和评分单独放：页面自己要用，后台线程也从这里取源码 -->
+<script id="checker">/*@checker*/</script>
+<script id="score">/*@score*/</script>
+<script id="data" type="application/json">/*@data*/</script>
+<script>/*@app*/</script>
+</body>
+</html>

@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "build": "node build.cjs",
+    "toy": "node toy/build.cjs",
     "test": "node score.test.cjs && node hand.test.cjs"
   },
   "devDependencies": {

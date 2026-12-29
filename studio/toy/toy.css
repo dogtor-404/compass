@@ -1,0 +1,31 @@
+/* Toy 版和网页版不一样的地方。稿子只能看：#src 是能滚动的一块，字就放在里面 */
+html { overscroll-behavior:none }
+.code { grid-template-rows:minmax(0,1fr) auto }
+#src { position:absolute; inset:0 0 0 46px; overflow:auto; outline-offset:-2px }
+#src #hl { position:static; width:max-content; min-width:100%; overflow:visible; pointer-events:auto; cursor:pointer }
+#hl [data-video] :is(span,i) { color:var(--green); text-decoration:underline; text-underline-offset:4px }
+#todo:empty { display:none }                           /* 正在动手画，教程那里没有按钮 */
+
+#about { width:min(640px,calc(100vw - 24px)) }
+#about .x { position:sticky; float:right; right:auto; top:-8px; margin:-8px -8px 0 0; border-radius:99px; background:var(--ground) } /* 往下翻也一直在角上 */
+#about .doc { margin:0; padding:0; border:0 }
+#about h2 { margin:22px 0 8px; font:700 19px/1.4 var(--serif); color:var(--ink) }
+.doc .link { min-width:0; min-height:0; padding:0; border:0; border-radius:4px; background:none!important; color:var(--green); text-decoration:underline; text-underline-offset:3px; white-space:normal }
+
+@media(max-width:760px) {
+  #msg { padding-bottom:max(12px,var(--bottom)) }
+}
+/* 在视频播放页、评论区里打开，Toy 只有半屏，上面还放着视频：说明压短，地方让给图 */
+@media(max-width:499px) and (max-height:600px) {
+  header { padding-block:3px }
+  #cnt,#from:not([hidden]) { display:none }
+  #say { height:56px; padding-top:6px }
+  .hand #say { height:46px }
+  #docs { margin-top:4px }
+  .hand #ref { top:50px }
+  .tools { padding-top:6px }
+  #shot { height:34vh; height:34dvh; margin:8px 0 }
+  .nth { min-height:36px }
+  .nth button { position:relative }
+  .nth button::after { content:""; position:absolute; inset:-4px 0 }
+}

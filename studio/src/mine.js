@@ -13,6 +13,9 @@ export function mine() { // 存着的全部，排成和示例一样的样子
   list ??= load();
   return list.map(asDoc);
 }
+export function refresh() { // 存着的换过了（Toy 的云存档到了）：重新看一遍有哪几份。原来就有的还是那几个对象，手上打开着的不会断
+  list = load().map((one) => Object.assign(list?.find((old) => old.id === one.id) ?? {}, one));
+}
 function load() {
   let kept = [];
   try { kept = JSON.parse(store.get('kanon.mine')) || []; } catch {}
