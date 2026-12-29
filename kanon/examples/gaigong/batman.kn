@@ -2,7 +2,7 @@
 // 作法来自盖工《古法画图》第 7 集，从 1 分 18 秒开始画
 // https://www.bilibili.com/video/BV1VJyWzXEZQ/?t=78
 
-// 只画右半边，再左右对称；椭圆只画右上四分之一，左右、上下各对称一次
+// 只画右半边，画完一部分就描一部分，再左右对称；椭圆只画右上四分之一，左右、上下各对称一次
 // 圆心照画面上的取法。视频里没细讲的几处，在那一步写明“这里取”；为了让检查器算得动而换掉的两处，写明“换成”
 
 // 画一条线，再画两个一样大的圆，圆心各在对方圆上，中间就是“鱼膘”
@@ -43,6 +43,13 @@ mR = circle(MR, Q)
 ER, _ = meet(c3R, mR)
 earR = line(TR, ER)
 assert tangent(earR, c3R)
+// 描头顶和耳朵：从头顶中线走到耳根
+Nose, _ = meet(axis, brow)
+mirror(axis) {
+  stroke arc(brow, HR, Nose)
+  stroke arc(c45R, TR, HR)
+  stroke segment(earR, TR, ER)
+}
 
 // 肩膀：连耳尖和右圆心。圆 A 的圆心在这条线上、离右圆心 1 份
 ltR = line(Q, TR)
@@ -59,6 +66,11 @@ cBR = circle(BR, WR)
 assert on(HR, cBR)
 assert tangent(cAR, cBR)
 JR, _ = meet(c3R, cBR)
+// 描耳根到肩膀
+mirror(axis) {
+  stroke arc(c3R, ER, JR)
+  stroke arc(cBR, JR, WR)
+}
 
 // 翅膀下缘：往下第 9 格画横线。它和“以右圆心为心、过中心”的圆交出圆心 W1
 y9 = perp_at(O, Bot, V9)
@@ -86,6 +98,13 @@ KR, _ = meet(cAR, cGR)
 // 翅膀底下的切点
 oR = line(Q, W1R)
 _, YR = meet(oR, b)
+// 描肩膀和翅膀上缘的三段相切弧
+mirror(axis) {
+  stroke arc(cAR, WR, KR)
+  stroke arc(cGR, J3R, KR)
+  stroke arc(c2R, E1R, J3R)
+  stroke arc(c1R, YR, E1R)
+}
 
 // 尾巴：第 30 格横线和眉线大圆的交点（红点）做圆心，和对面的鱼圆相切
 y30 = perp_at(O, Bot, V30)
@@ -99,6 +118,10 @@ Tip, _ = meet(tailR, axis)
 // 翅尖圆：圆心在中线第 8 格的黑点，半径是整条鱼宽
 u10 = circle(V8, dist(P, Q))
 _, Z4 = meet(u10, b)
+// 描翅膀下缘：从翅膀底下的切点到翅尖
+mirror(axis) {
+  stroke arc(b, Z4, YR)
+}
 
 // 尾巴旁的第一个小圆：从第 10 格向尾巴圆心连线，和“往下 8 份”的横线交出圆心
 g8 = circle(O, dist(P, H8))
@@ -110,6 +133,10 @@ S1R = meet(nR, y8)
 M1R, _ = meet(nR, tailR)
 s1R = circle(S1R, M1R)
 assert tangent(s1R, tailR)
+// 描尾巴
+mirror(axis) {
+  stroke arc(tailR, M1R, Tip)
+}
 
 // 托着翅尖小圆的大圆：先画一条横线，在上面离中线 27 格处做圆心，半径 25 格
 // 他的横线过尾巴圆和中线靠下的那个交点（往下 15.74 份）。照那样写，后面的算式太长，检查器算不动
@@ -151,6 +178,14 @@ assert tangent(s3R, u10)
 
 // 第一个小圆和大圆的交点就是弯里的尖角
 IR, _ = meet(s1R, bigR)
+// 描下面的两个弯，从翅尖走到尾巴旁边，蝙蝠就合上了
+mirror(axis) {
+  stroke arc(u10, Z4, M4R)
+  stroke arc(s3R, M4R, NR)
+  stroke arc(s2R, NR, M2R)
+  stroke arc(bigR, M2R, IR)
+  stroke arc(s1R, IR, M1R)
+}
 
 // 外面的两圈椭圆（照 0 分 31 秒的作法）。中心在第 9 格横线上，长半轴 14 份、短半轴 8 份
 // 视频里没讲椭圆框的大小，这里按画面量的取到格子上；外圈比内圈大一小格（5/8 份）
@@ -232,6 +267,17 @@ Z2, c2 = arc3(E4, E5, E6)
 Z3, c3 = arc3(E6, E7, E8)
 Z4a, c4 = arc3(E8, E9, E10)
 Z5, c5 = arc3(E10, E11, E12)
+// 描内圈的右上四分之一，左右、上下各对称一次
+mirror(y9) {
+  mirror(axis) {
+    stroke arc(c0, X0, E2)
+    stroke arc(c1, E2, E4)
+    stroke arc(c2, E4, E6)
+    stroke arc(c3, E6, E8)
+    stroke arc(c4, E8, E10)
+    stroke arc(c5, E10, E12)
+  }
+}
 
 // 外圈：同样的十二条射线，换两个大一圈的同心圆
 def outer_point(O, A, M, big, s) {
@@ -258,39 +304,9 @@ Q2, d2 = arc3(F4, F5, F6)
 Q3, d3 = arc3(F6, F7, F8)
 Q4, d4 = arc3(F8, F9, F10)
 Q5, d5 = arc3(F10, F11, F12)
-
-// 描边：蝙蝠右半边从头顶中线走到尾尖，再左右对称
-mirror(axis) {
-  Nose, _ = meet(axis, brow)
-  stroke arc(brow, HR, Nose)
-  stroke arc(c45R, TR, HR)
-  stroke segment(earR, TR, ER)
-  stroke arc(c3R, ER, JR)
-  stroke arc(cBR, JR, WR)
-  stroke arc(cAR, WR, KR)
-  // 翅膀上缘的三段相切弧和下缘
-  stroke arc(cGR, J3R, KR)
-  stroke arc(c2R, E1R, J3R)
-  stroke arc(c1R, YR, E1R)
-  stroke arc(b, Z4, YR)
-  // 下面的两个弯和尾巴
-  stroke arc(u10, Z4, M4R)
-  stroke arc(s3R, M4R, NR)
-  stroke arc(s2R, NR, M2R)
-  stroke arc(bigR, M2R, IR)
-  stroke arc(s1R, IR, M1R)
-  stroke arc(tailR, M1R, Tip)
-}
-
-// 两圈椭圆各描右上四分之一
+// 描外圈
 mirror(y9) {
   mirror(axis) {
-    stroke arc(c0, X0, E2)
-    stroke arc(c1, E2, E4)
-    stroke arc(c2, E4, E6)
-    stroke arc(c3, E6, E8)
-    stroke arc(c4, E8, E10)
-    stroke arc(c5, E10, E12)
     stroke arc(d0, X1, F2)
     stroke arc(d1, F2, F4)
     stroke arc(d2, F4, F6)
