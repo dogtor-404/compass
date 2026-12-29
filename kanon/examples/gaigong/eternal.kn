@@ -51,7 +51,14 @@ assert tangent(u180, pupil)
 axis60 = line(P, V1)
 C240 = meet(u180, axis60)
 
-// 成品：瞳孔是整圆
+// 外面那圈黑底。盖工没有画它；这里照原稿补上
+// 在原稿上量，它的半径约是大圆的 1.125 倍，这里取八分之九：大圆半径分八份，往外再加一份
+E1, _, _, _, _, _, _ = divide(P, V0, 8)
+E9 = translate_at(P, E1, V0)
+ground = circle(P, E9)
+
+// 成品：黑底和瞳孔是整圆
+stroke ground
 stroke pupil
 // 大弧绕 P 每次把 V0 转到 V1（六分之一圈）
 rotate(P, V0, V1) {

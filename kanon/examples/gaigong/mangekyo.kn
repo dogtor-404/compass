@@ -34,7 +34,14 @@ L, _ = meet(base, k30)
 G, _ = divide(P, L, 3)
 pupil = circle(P, G)
 
-// 成品：瞳孔是整圆；大弧绕 P 每次把 V0 转到 V1（六分之一圈）
+// 外面那圈黑底。盖工没有画它；这里照原稿补上
+// 在原稿上量，它的半径约是大圆的 1.125 倍，这里取八分之九：大圆半径分八份，往外再加一份
+E1, _, _, _, _, _, _ = divide(P, V0, 8)
+E9 = translate_at(P, E1, V0)
+ground = circle(P, E9)
+
+// 成品：黑底和瞳孔是整圆；大弧绕 P 每次把 V0 转到 V1（六分之一圈）
+stroke ground
 stroke pupil
 rotate(P, V0, V1) {
   stroke arc(k30, V2, V5)

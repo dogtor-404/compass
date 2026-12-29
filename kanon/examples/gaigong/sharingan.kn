@@ -47,6 +47,13 @@ _, _, _, _, U5, _, U1, U2, U3, _, _ = divide(W3, R3, 12)
 H = midpoint(P, U3)
 pupil = circle(P, H)
 
+// 外圈黑边的里沿。盖工只把大圆描粗，没有单独作它；这里照原稿补上
+// 在原稿上量，黑边宽约是半径的 3.6%，这里取三分之一份，也就是 3.3%
+G, _ = divide(P, U1, 3)
+edge = circle(Q, dist(P, G))
+In, _ = meet(base, edge)
+inner = circle(P, In)
+
 // 轴和轨道的交点是勾玉的位置：最下面一个，和逆时针转过去的下一个
 _, B270 = meet(v, track)
 _, B30 = meet(axis30, track)
@@ -59,8 +66,9 @@ L1, _ = meet(track, body)
 next = circle(B30, dist(P, H))
 _, K2 = meet(track, next)
 
-// 成品：外圈和瞳孔是整圆
+// 成品：外圈黑边的两条边和瞳孔是整圆
 stroke rim
+stroke inner
 stroke pupil
 // 勾玉和一段轨道，绕 P 每次把 B270 转到 B30（三分之一圈）
 rotate(P, B270, B30) {
