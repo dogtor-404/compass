@@ -14,7 +14,8 @@ I built this to teach myself straightedge-and-compass construction. Watching som
 
 Open the [online version](https://dogtor-404.github.io/compass/), or download [studio/index.html](studio/index.html) and double-click it. There is nothing to install.
 
-- **New to this?** The tutorial walks you through five lines that draw a vesica, the almond shape where two circles overlap.
+- **New to this?** The tutorial walks you through drawing a vesica, the almond shape where two circles overlap. On a phone you tap the picture; on a computer you write five lines.
+- **Would rather not type?** Press 动手画 (Draw by hand) and pick an action. It asks one question at a time, such as which point is the centre, and you answer by tapping the picture. The result is still a script, checked step by step like any other.
 - **Want practice?** Click the thumbnail at the top right of the canvas. The greyed-out pictures have no construction yet. Draw one accurately enough and it turns to colour.
 - **Have your own picture?** Click 新建 (New), pick an image, and compare your drawing with it as you write.
 - **Want help from an AI?** Copy the Skill page and send it, along with your picture, to an AI that can read images. It will write a draft for you.
@@ -147,7 +148,7 @@ console.log(Kanon.report(r));   // the same result as readable text, in Chinese
 |---|---|
 | [kanon/](kanon) | Language specification, guide, checker, library, examples and tests |
 | [skill/](skill) | Instructions that teach an AI to work out a construction from a picture |
-| [studio/](studio) | The web app: write, check, play back, compare with the original, export PNG and SVG |
+| [studio/](studio) | The web app: write, draw by hand, check, play back, compare with the original, export PNG and SVG |
 
 ## Development
 
@@ -157,7 +158,7 @@ node skill/test.cjs           # examples and coordinates in the docs
 
 cd studio && npm install
 npm run build                 # rebuild studio/index.html
-npm test                      # scoring against the original picture
+npm test                      # scoring against the original picture, drafts drawn by hand
 ```
 
 ## Thanks
