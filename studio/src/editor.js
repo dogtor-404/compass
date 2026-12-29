@@ -7,7 +7,7 @@ import { go, stop } from './player.js';
 import { waiting, checkSoon } from './verify.js';
 import { turnTo } from './screen.js';
 import { settle, adopt, drawName } from './shelf.js';
-import { write } from './mine.js';
+import { write, untouched } from './mine.js';
 import { hint } from './lesson.js';
 
 export const KEYWORDS = new Set(['line', 'circle', 'meet', 'divide', 'dist', 'stroke', 'segment', 'arc', 'assert', 'perp', 'parallel', 'tangent', 'on', 'def', 'return', 'mirror', 'rotate']);
@@ -105,8 +105,21 @@ function edited() {
   checkSoon();
 }
 
+export function pickName() { // 新稿：选中第一行的名字，打字就改掉
+  if (!untouched(src.value) || !src.value.startsWith('// ')) return;
+  src.focus(); src.setSelectionRange(3, src.value.indexOf('\n'));
+}
+function pasteWhole(e) { // 新稿还没写，粘贴进来的是一整份稿子：换掉原来那一行，不要插在名字中间
+  const text = e.clipboardData?.getData('text/plain');
+  if (!text?.includes('\n') || !untouched(src.value)) return;
+  e.preventDefault(); src.select();
+  if (!document.execCommand('insertText', false, text)) { src.value = text; edited(); } // 前一种能撤销
+}
+
 export function mountEditor() {
   src.oninput = edited;
+  src.onpaste = pasteWhole;
+  src.onclick = () => { if (src.selectionStart === src.selectionEnd && src.selectionEnd <= src.value.indexOf('\n')) pickName(); };
   src.onscroll = syncScroll;
   $('msg').onclick = (e) => { if (e.target.id === 'tellai') copyProblems(e.target); else jump(e); };
   $('gut').onclick = (e) => { if (jump(e)) turnTo('paper'); }; // 点行号，看这一行画了什么

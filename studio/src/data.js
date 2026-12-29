@@ -6,7 +6,7 @@ export const sourceOf = (id) => $(id).textContent;  // 后台线程要的是源�
 export const { LIB, EXAMPLES, SKILL, GUIDE } = JSON.parse($('data').textContent);
 
 export const BLANK = {
-  id: 'blank', group: EXAMPLES[0].group, title: '空白稿', text: '// 从 P、Q 两个点开始\n',
+  id: 'blank', group: EXAMPLES[0].group, title: '空白稿', text: '// 给图形起个名字\n', // 第一行就是名字，见 mine.js
   pic: '<svg viewBox="-1 -1 3 2"><circle r=".07" fill="currentColor"/><circle cx="1" r=".07" fill="currentColor"/></svg>',
 };
 for (const d of EXAMPLES) d.pic ??= `<img src="${d.ref.url}" alt="">`; // 选图时看的小图：有原图就用原图，没有的用打包时画好的线稿

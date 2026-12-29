@@ -1,11 +1,11 @@
 /* 选图：打开一份稿子，连同它的原稿；和“换一张图”那一页。 */
-import { $, esc, src, store } from './dom.js';
+import { $, esc, src, store, narrow } from './dom.js';
 import { DOCS, EXAMPLES, LESSON } from './data.js';
 import { mine, create, discard, isEmpty } from './mine.js';
 import { doc, openDoc, becomeDoc } from './state.js';
 import { follow } from './canvas/camera.js';
 import { stop, show } from './player.js';
-import { setText, syncRows, syncScroll, drawReset } from './editor.js';
+import { setText, syncRows, syncScroll, drawReset, pickName } from './editor.js';
 import { check } from './verify.js';
 import { turnTo, note } from './screen.js';
 import { bring } from './reference.js';
@@ -73,7 +73,7 @@ export function mountShelf() {
   $('shelfs').onclick = (e) => {
     const b = e.target.closest('button');
     for (const x of $('shelfs').querySelectorAll('.sure')) if (x !== b) { x.classList.remove('sure'); x.textContent = '×'; }
-    if (b?.dataset.del) askDelete(b); else if (b) { $('shelf').close(); open(b.dataset.doc); }
+    if (b?.dataset.del) askDelete(b); else if (b) { $('shelf').close(); open(b.dataset.doc); if (doc.id === 'blank' && !narrow.matches) pickName(); }
   };
   $('reset').onclick = () => { store.set(`kanon.${doc.id}`, null); settle(false); open(doc.id, doc.text); };
 }

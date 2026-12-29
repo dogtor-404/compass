@@ -5,6 +5,9 @@
 import { esc, store } from './dom.js';
 import { BLANK } from './data.js';
 
+const STARTS = [BLANK.text, '// 从 P、Q 两个点开始\n']; // 新稿一打开就有的那一行，后一句是以前的
+export const untouched = (text) => ['', ...STARTS].some((s) => s.trim() === (text ?? '').trim()); // 还什么都没写
+
 let list = null;                                   // 每份 { id, time, text 稿子, url 图, lost 没存进去 }
 export function mine() { // 存着的全部，排成和示例一样的样子
   list ??= load();
@@ -15,7 +18,7 @@ function load() {
   try { kept = JSON.parse(store.get('kanon.mine')) || []; } catch {}
   const all = kept.map(({ id, time }) => ({ id, time, text: store.get(`kanon.${id}`), url: store.get(`kanon.${id}.pic`) }));
   const old = store.get('kanon.blank');            // 以前空白稿只有一份，写过的搬进来
-  if (old?.trim() && old !== BLANK.text) {
+  if (!untouched(old)) {
     const one = { id: 'my-0', time: Date.now(), text: old, url: null };
     all.unshift(one);
     if (store.set('kanon.my-0', old) && index(all)) store.set('kanon.blank', null);
@@ -39,8 +42,8 @@ function asDoc(one) {
   }
   return docs.get(one.id);
 }
-function titleOf({ text, time }) { // 稿子开头那句注释就是名字，没写就用新建的时间
-  const first = (text || '').replace(BLANK.text, '').trimStart().match(/^\/\/[\s─—=-]*(.+)/)?.[1].split(/[：:，,。]/)[0].trim(), t = new Date(time);
+function titleOf({ text, time }) { // 稿子开头那句注释就是名字，没改就用新建的时间
+  const first = STARTS.reduce((s, line) => s.replace(line, ''), text || '').trimStart().match(/^\/\/[\s─—=-]*(.+)/)?.[1].split(/[：:，,。]/)[0].trim(), t = new Date(time);
   return first ? first.slice(0, 16) : `${t.getMonth() + 1} 月 ${t.getDate()} 日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`;
 }
 
@@ -61,4 +64,4 @@ export function discard(d) {
   store.set(`kanon.${d.id}`, null); store.set(`kanon.${d.id}.pic`, null); index(list);
   list.filter((one) => one.lost).forEach(keep);
 }
-export const isEmpty = (d) => !d.mine.url && [undefined, '', BLANK.text.trim()].includes(d.mine.text?.trim()); // 没放图也没写东西
+export const isEmpty = (d) => !d.mine.url && untouched(d.mine.text); // 没放图也没写东西

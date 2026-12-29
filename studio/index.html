@@ -2356,7 +2356,8 @@ stroke ground</pre>
     id: "blank",
     group: EXAMPLES[0].group,
     title: "空白稿",
-    text: "// 从 P、Q 两个点开始\n",
+    text: "// 给图形起个名字\n",
+    // 第一行就是名字，见 mine.js
     pic: '<svg viewBox="-1 -1 3 2"><circle r=".07" fill="currentColor"/><circle cx="1" r=".07" fill="currentColor"/></svg>'
   };
   for (const d of EXAMPLES) d.pic ??= `<img src="${d.ref.url}" alt="">`;
@@ -3269,6 +3270,8 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
   }
 
   // src/mine.js
+  var STARTS = [BLANK.text, "// 从 P、Q 两个点开始\n"];
+  var untouched = (text) => ["", ...STARTS].some((s) => s.trim() === (text ?? "").trim());
   var list = null;
   function mine() {
     list ??= load();
@@ -3282,7 +3285,7 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     }
     const all = kept.map(({ id, time }) => ({ id, time, text: store.get(`kanon.${id}`), url: store.get(`kanon.${id}.pic`) }));
     const old = store.get("kanon.blank");
-    if (old?.trim() && old !== BLANK.text) {
+    if (!untouched(old)) {
       const one = { id: "my-0", time: Date.now(), text: old, url: null };
       all.unshift(one);
       if (store.set("kanon.my-0", old) && index(all)) store.set("kanon.blank", null);
@@ -3315,7 +3318,7 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     return docs.get(one.id);
   }
   function titleOf({ text, time }) {
-    const first = (text || "").replace(BLANK.text, "").trimStart().match(/^\/\/[\s─—=-]*(.+)/)?.[1].split(/[：:，,。]/)[0].trim(), t = new Date(time);
+    const first = STARTS.reduce((s, line2) => s.replace(line2, ""), text || "").trimStart().match(/^\/\/[\s─—=-]*(.+)/)?.[1].split(/[：:，,。]/)[0].trim(), t = new Date(time);
     return first ? first.slice(0, 16) : `${t.getMonth() + 1} 月 ${t.getDate()} 日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, "0")}`;
   }
   function create(url = null) {
@@ -3341,7 +3344,7 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     index(list);
     list.filter((one) => one.lost).forEach(keep);
   }
-  var isEmpty = (d) => !d.mine.url && [void 0, "", BLANK.text.trim()].includes(d.mine.text?.trim());
+  var isEmpty = (d) => !d.mine.url && untouched(d.mine.text);
 
   // src/keys.js
   var SYMBOLS = ["(", ")", ",", "=", "_", "dist("];
@@ -3622,6 +3625,7 @@ ${task.code}`, end, end);
       else if (b) {
         $("shelf").close();
         open(b.dataset.doc);
+        if (doc.id === "blank" && !narrow.matches) pickName();
       }
     };
     $("reset").onclick = () => {
@@ -3673,10 +3677,7 @@ ${task.code}`, end, end);
       return turnTo("paper");
     }
     open(create(url).id);
-    if (!narrow.matches) {
-      src.focus();
-      src.select();
-    }
+    if (!narrow.matches) pickName();
   }
   var SMALL = 4e5;
   async function shrink2(file) {
@@ -4105,8 +4106,27 @@ onmessage = (e) => {
     hint();
     checkSoon();
   }
+  function pickName() {
+    if (!untouched(src.value) || !src.value.startsWith("// ")) return;
+    src.focus();
+    src.setSelectionRange(3, src.value.indexOf("\n"));
+  }
+  function pasteWhole(e) {
+    const text = e.clipboardData?.getData("text/plain");
+    if (!text?.includes("\n") || !untouched(src.value)) return;
+    e.preventDefault();
+    src.select();
+    if (!document.execCommand("insertText", false, text)) {
+      src.value = text;
+      edited();
+    }
+  }
   function mountEditor() {
     src.oninput = edited;
+    src.onpaste = pasteWhole;
+    src.onclick = () => {
+      if (src.selectionStart === src.selectionEnd && src.selectionEnd <= src.value.indexOf("\n")) pickName();
+    };
     src.onscroll = syncScroll;
     $("msg").onclick = (e) => {
       if (e.target.id === "tellai") copyProblems(e.target);

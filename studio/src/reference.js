@@ -5,7 +5,7 @@
  * edge 图上的边缘（undefined 还在找，null 读不出来），some 边缘的取样，fresh 换了图还没贴合过。
  * 有些原稿是照片，认不准边缘，在 originals/index.json 里另外写明：P、Q 是这两个点在图上的位置，
  * beside 是叠不上、只放在旁边看，note 是为什么不打分。 */
-import { $, app, src, narrow } from './dom.js';
+import { $, app, narrow } from './dom.js';
 import { Score } from './data.js';
 import { doc, now, shown, ref, setRef } from './state.js';
 import { TAU, mix, sweepOf } from './canvas/geometry.js';
@@ -15,6 +15,7 @@ import { draw, show } from './player.js';
 import { ask, whenLost } from './judge.js';
 import { turnTo, note } from './screen.js';
 import { settle, drawName, open } from './shelf.js';
+import { pickName } from './editor.js';
 import { create, givePicture } from './mine.js';
 
 /* ── 换图 ── */
@@ -47,7 +48,7 @@ async function take(file, here) { // here：拖进来、粘贴进来的，现在
   if (app.dataset.page !== 'studio') location.hash = '#studio'; // 从 Skill 页点的
   if (here && doc.mine && !doc.mine.url) { givePicture(doc, url); drawName(); bring(doc.ref); return turnTo('paper'); }
   open(create(url).id);
-  if (!narrow.matches) { src.focus(); src.select(); } // 接着就能写，或者整份贴进来
+  if (!narrow.matches) pickName();                 // 接着就能写名字，或者整份贴进来
 }
 const SMALL = 400_000;                             // 网址这么长以内算小图，照原样存
 async function shrink(file) { // 要存进浏览器，地方有限：大图缩到长边 1000 像素，比对也只用这么大
