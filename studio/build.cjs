@@ -24,8 +24,8 @@ function original(id) {
   return { url: `data:${MIME[path.extname(file)]};base64,${data.toString('base64')}`, ...rest };
 }
 const EXAMPLES = GROUPS.flatMap(([group, dir, ids]) => ids.map((id) => {
-  const text = read(`kanon/examples/${dir}${id}.kn`);
-  return { id, group, title: text.match(/^\/\/ (.*?)(?:：|，|$)/m)[1], pic: thumbnail(id, text, LIB), ref: original(id), text };
+  const text = read(`kanon/examples/${dir}${id}.kn`), ref = original(id);
+  return { id, group, title: text.match(/^\/\/ (.*?)(?:：|，|$)/m)[1], pic: ref ? undefined : thumbnail(id, text, LIB), ref, text };
 }));
 
 const SKILL = read('skill/SKILL.md').replace(/^---\n[\s\S]*?\n---\n+/, ''); // 开头那段是给 Skill 目录看的，聊天窗口用不上

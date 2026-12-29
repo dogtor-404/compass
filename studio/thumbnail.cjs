@@ -1,4 +1,4 @@
-/* 示例的小图：有描边的画线稿，没有描边的画作图线。打包时生成，存在网页里。 */
+/* 没有原图的示例用的小图：有描边的画线稿，没有描边的画作图线。打包时生成，存在网页里。 */
 'use strict';
 const Kanon = require('../kanon/checker.js'), outline = require('./outline.js');
 const num = (v) => +v.toFixed(4);
