@@ -307,7 +307,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .doc td code { white-space:nowrap }
 
 .x { position:absolute; right:6px; top:6px; border:0; background:none; font-size:20px; padding:0; width:var(--target) }
-#ref { display:flex; align-items:center; gap:10px; padding:6px 18px; background:var(--tint); border-top:1px solid var(--rule); flex-wrap:wrap; transition:opacity .3s,visibility .3s }
+#ref { display:flex; align-items:center; min-height:40px; gap:10px; padding:6px 18px; background:var(--tint); border-top:1px solid var(--rule); flex-wrap:wrap; transition:opacity .3s,visibility .3s }
 #ref.early:not(:has(.reject,.undecided)) { opacity:0; visibility:hidden } /* 位置留着，画面才不会跳。有错随时都要看得见 */
 #state { flex:none; padding:2px 11px; border:1px solid; border-radius:99px; background:var(--paper); color:var(--green); font-size:14px; font-weight:650; white-space:nowrap }
 #state.reject { color:var(--err) }
@@ -455,7 +455,7 @@ dialog .x { right:12px; top:12px }
   .btns { gap:4px }
   .btns button { width:44px }
   .btns #run { width:48px }
-  #ref { padding:2px 4px 8px 12px; gap:0 10px }
+  #ref { min-height:44px; padding:2px 4px 8px 12px; gap:0 10px }
   #ref:has(#drop[hidden]) { padding-block:8px }
   #rate { flex:none }
   #drop { order:1 }
@@ -3615,6 +3615,7 @@ onmessage = (e) => {
     $("state").className = $("mark").className = cls;
     $("state").textContent = text;
     $("state").title = MEANING[cls] ?? "";
+    $("state").hidden = $("mark").hidden = src.value === doc.text && /pass|wait/.test(cls);
     $("mark").textContent = cls === "wait" ? "…" : /^[✓✕?]/.test(text) ? text[0] : cls === "undecided" ? "!" : "";
   }
   function problemRow({ line: line2, message, inner }) {
@@ -3814,7 +3815,7 @@ onmessage = (e) => {
     } else last = 0;
     render();
     $("fit").hidden = !moved;
-    $("ref").classList.toggle("early", playing || progress < 1 || at < lastStep());
+    $("ref").classList.toggle("early", playing || progress < 1 || at < lastStep() || !ref && $("state").hidden);
     if (progress < 1 || playing) raf ||= requestAnimationFrame(tick);
     else last = 0;
   }

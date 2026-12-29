@@ -94,6 +94,7 @@ function stepFor(list) { // 停在第几步
 const MEANING = { pass: '每一步都作得出来，断言也都成立。像不像原图，看旁边的相似度', reject: '有地方写错或作不出来，看稿子下面的说明', undecided: '算式太大，下不了结论，不算通过' };
 function tell(cls, text) { // 结论，放在相似度左边；手机上“稿子”旁边另有一个记号
   $('state').className = $('mark').className = cls; $('state').textContent = text; $('state').title = MEANING[cls] ?? '';
+  $('state').hidden = $('mark').hidden = src.value === doc.text && /pass|wait/.test(cls); // 没改过的示例都验算过，不用再说一遍
   $('mark').textContent = cls === 'wait' ? '…' : /^[✓✕?]/.test(text) ? text[0] : cls === 'undecided' ? '!' : '';
 }
 function problemRow({ line, message, inner }) {
