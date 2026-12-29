@@ -3,6 +3,7 @@ import { $, here } from './dom.js';
 import { doc, shown, now, frames, at, goal, onward, progress, playing, deep, moveTo, setProgress, setPlaying, setDeep, setPicked } from './state.js';
 import { build, describe, lastStep, lineOf, codeAt } from './timeline.js';
 import { render, stale } from './canvas/render.js';
+import { moved } from './canvas/camera.js';
 import { markLines, reveal } from './editor.js';
 import { drawCard } from './card.js';
 
@@ -27,6 +28,7 @@ function tick(t) {
     }
   } else last = 0;
   render();
+  $('fit').hidden = !moved;                        // 拖动、缩放过才用得着
   $('ref').classList.toggle('early', playing || progress < 1 || at < lastStep()); // 画到最后、停下来了，才亮出结论和相似度
   if (progress < 1 || playing) raf ||= requestAnimationFrame(tick); else last = 0;
 }
@@ -36,7 +38,7 @@ export function show() {
   const n = frames.length - 1, f = frames[at], code = f?.line ? codeAt(f.line) : '';
   $('bar').max = Math.max(0, n); $('bar').value = at; $('bar').disabled = n < 0;
   $('cnt').textContent = !f ? '' : f.final ? '成图' : at ? `第 ${at} / ${lastStep()} 步` : '开始';
-  $('fin').ariaPressed = !!f?.final; $('fin').disabled = !frames.at(-1)?.final;
+  $('fin').textContent = f?.final ? '看辅助线' : '看成图'; $('fin').disabled = !frames.at(-1)?.final;
   $('from').hidden = !code; $('from').textContent = code && `${f.line}　${code}`; $('from').title = '到稿子里看这一行';
   $('word').innerHTML = f ? describe(f) : '正在一步步验算，算完就能看图';
   $('prev').disabled = at <= 0; $('next').disabled = at >= n; $('run').disabled = n < 0;

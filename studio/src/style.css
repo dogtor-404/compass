@@ -316,6 +316,8 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .tools { display:flex; align-items:center; gap:8px; padding:8px 18px; border-top:1px solid var(--rule); overflow-x:auto; scrollbar-width:none }
 .tools>* { flex:none }
 .tools .gap { flex:1 }
+#fin { min-width:calc(4em + 26px) } /* 按“看辅助线”留够，换字时不挪位置 */
+#fit { position:sticky; right:0; box-shadow:0 0 0 6px var(--paper) } /* 手机上这一排放不下时，也一直露在右边 */
 .play { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:14px; align-items:center; padding:0 18px 12px }
 .btns { display:flex; gap:6px }
 .btns button { padding:0; width:44px; display:grid; place-items:center }
@@ -440,7 +442,7 @@ dialog .x { right:12px; top:12px }
   .app.typing .site { display:none }
   .tools { padding:4px 12px; gap:6px }
   .tools button { padding-inline:9px }
-  #fin { order:-1 }
+  #fin { order:-1; min-width:calc(4em + 20px) }
   .play { padding:0 12px 6px; gap:10px }
   .btns { gap:4px }
   .btns button { width:44px }

@@ -324,6 +324,8 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .tools { display:flex; align-items:center; gap:8px; padding:8px 18px; border-top:1px solid var(--rule); overflow-x:auto; scrollbar-width:none }
 .tools>* { flex:none }
 .tools .gap { flex:1 }
+#fin { min-width:calc(4em + 26px) } /* 按“看辅助线”留够，换字时不挪位置 */
+#fit { position:sticky; right:0; box-shadow:0 0 0 6px var(--paper) } /* 手机上这一排放不下时，也一直露在右边 */
 .play { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:14px; align-items:center; padding:0 18px 12px }
 .btns { display:flex; gap:6px }
 .btns button { padding:0; width:44px; display:grid; place-items:center }
@@ -448,7 +450,7 @@ dialog .x { right:12px; top:12px }
   .app.typing .site { display:none }
   .tools { padding:4px 12px; gap:6px }
   .tools button { padding-inline:9px }
-  #fin { order:-1 }
+  #fin { order:-1; min-width:calc(4em + 20px) }
   .play { padding:0 12px 6px; gap:10px }
   .btns { gap:4px }
   .btns button { width:44px }
@@ -517,8 +519,8 @@ dialog .x { right:12px; top:12px }
       <button id="lab" aria-pressed="true">名字</button>
       <button id="deep" aria-pressed="false" hidden>展开库函数</button>
       <span class="gap"></span>
-      <button id="fit">看全图</button>
-      <button id="fin" aria-pressed="false">看成图</button>
+      <button id="fit" hidden>看全图</button>
+      <button id="fin">看成图</button>
     </div>
     <div class="play" role="group" aria-label="逐步播放">
       <div class="btns">
@@ -3811,6 +3813,7 @@ onmessage = (e) => {
       }
     } else last = 0;
     render();
+    $("fit").hidden = !moved;
     $("ref").classList.toggle("early", playing || progress < 1 || at < lastStep());
     if (progress < 1 || playing) raf ||= requestAnimationFrame(tick);
     else last = 0;
@@ -3821,7 +3824,7 @@ onmessage = (e) => {
     $("bar").value = at;
     $("bar").disabled = n < 0;
     $("cnt").textContent = !f ? "" : f.final ? "成图" : at ? `第 ${at} / ${lastStep()} 步` : "开始";
-    $("fin").ariaPressed = !!f?.final;
+    $("fin").textContent = f?.final ? "看辅助线" : "看成图";
     $("fin").disabled = !frames.at(-1)?.final;
     $("from").hidden = !code;
     $("from").textContent = code && `${f.line}　${code}`;
