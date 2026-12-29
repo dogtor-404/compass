@@ -6,8 +6,8 @@ import { bounds, finished, reach } from './canvas/geometry.js';
 import { stop } from './player.js';
 
 const INK = 'rgb(24,61,54)', PENCIL = 'rgb(75,140,166)'; // 总是白纸深墨，不跟深色模式走
-const SUFFIX = { fill: '', line: '-线稿', aux: '-辅助线' };
-let kind = 'fill';                                 // 成图 fill、线稿 line、带辅助线 aux
+const SUFFIX = { line: '', aux: '-辅助线' };
+let kind = 'line';                                 // 线稿 line、带辅助线 aux
 const num = (v) => +v.toFixed(5);
 
 function sheet() { // → { W, H, text }，长边 2048 像素
@@ -15,8 +15,7 @@ function sheet() { // → { W, H, text }，长边 2048 像素
   const [x, y, w, h] = aux ? [b.x0, -b.y1, b.x1 - b.x0, b.y1 - b.y0] : q.box;
   const long = Math.max(w, h), pad = long * 0.07, thick = long * 0.006;
   const thin = aux ? auxiliary() : '';
-  const body = bare ? '' : kind === 'fill' ? outline.svg(q, 'k', thick)
-    : `<path d="${q.fill}${q.open}" fill="none" stroke="currentColor" stroke-width="${num(thick)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const body = bare ? '' : outline.svg(q.d, thick);
   const fw = w + 2 * pad, fh = h + 2 * pad, k = 2048 / Math.max(fw, fh), W = Math.round(fw * k), H = Math.round(fh * k);
   const area = [x - pad, y - pad, fw, fh].map(num);
   return {

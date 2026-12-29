@@ -8,13 +8,13 @@ import { shown, frames, at, progress, playing, picked, deep } from '../state.js'
 import { FADE, LEAVE } from '../timeline.js';
 import { mix, ease, finished } from './geometry.js';
 import { size, cam, moved, eye, look, refit, fit, fitPart } from './camera.js';
-import { theme, rgb, blend, states, curveStyle, inkStyle, dotStyle, passingStyle, between } from './appearance.js';
+import { INK, theme, rgb, blend, states, curveStyle, inkStyle, dotStyle, passingStyle, between } from './appearance.js';
 import { CURVE, CURVE_LIVE, FINAL, TOP, TOP_LIVE, wipe, resize } from './layers.js';
 import { drawCurve, drawInk, drawCompass, drawDot, drawText } from './draw.js';
 import { labels } from './labels.js';
 import { inked, overlay } from './underlay.js';
 
-const PULL = 420;                                  // 成图先用这么多毫秒填色，再拉近
+const PULL = 420;                                  // 成图先用这么多毫秒收掉辅助线，再拉近
 export let fresh = false;                          // 画布上的东西还算不算数
 let wasStill = true, wasClose = false;             // 上一次画的时候停着没有、拉近没有
 export function stale() { fresh = false; }
@@ -35,10 +35,10 @@ export function render() {
     if (still) paintAll(); else paintBack();
     fresh = true; wasStill = still;
   }
-  if (f.final && !still && !moved && ms > PULL) {  // 先填色，再拉近
+  if (f.final && !still && !moved && ms > PULL) {  // 先收掉辅助线，再拉近
     fitPart(ease((ms - PULL) / (f.draw - PULL)), inked(), () => { wipe(FINAL); paintFinal(); });
   }
-  FINAL.canvas.style.opacity = f.final ? (still ? 1 : ease(ms / PULL)) : 0;
+  FINAL.canvas.style.opacity = f.final ? 1 : 0;   // 和上一步描好的轮廓一模一样，直接换上，看不出来
   if (!still) paintLive(ms);
   else if (playing && at < frames.length - 1 && !memo.has(at + 1)) prepared(at + 1); // 歇着的时候把下一步算好
 }
@@ -130,13 +130,11 @@ function paintLive(ms) {
   }
 }
 
-function paintFinal() { // 填色里面的线反白，外面的线照常
-  const g = FINAL, q = finished();
+function paintFinal() { // 成图就是线稿，粗细和描好的轮廓一样
+  const g = FINAL, { c, w } = inkStyle(INK);
   g.save();
   g.transform(eye.ax, eye.ay, -eye.ay, eye.ax, eye.x, eye.y);
-  g.fillStyle = g.strokeStyle = rgb(theme.ink); g.lineWidth = 3 / eye.s; g.lineCap = 'butt';
-  g.fill(new Path2D(q.fill), 'evenodd');
-  g.globalCompositeOperation = 'xor';
-  g.stroke(new Path2D(q.open));
+  g.strokeStyle = rgb(c); g.lineWidth = w / eye.s; g.lineCap = 'round';
+  g.stroke(new Path2D(finished().d));
   g.restore();
 }

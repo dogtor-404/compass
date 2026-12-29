@@ -3,7 +3,6 @@
  * 画面只由“第几步”和“这一步画到几成”决定，播放、拖动、回退都用它。 */
 import { esc } from './dom.js';
 import { shown, frames, deep } from './state.js';
-import { finished } from './canvas/geometry.js';
 
 export const COPY = { mirror: '对称', rotate: '旋转' };
 export const FADE = 280;                           // 明暗变化用多少毫秒
@@ -84,7 +83,7 @@ function setTimes(r, f) { // 一行里有好几步时错开画：每一小段从
 
 /* ── 每一步的说明（HTML） ── */
 export function describe(f) {
-  if (f.final) return describeFinal();
+  if (f.final) return '收掉辅助线，剩下的就是线稿';
   if (!f.line) return '一张白纸，上面有 <b>P</b>、<b>Q</b> 两个点';
   if (f.copy) return describeCopy(f);
   if (f.steps.length > 1 || (f.inner && !deep)) return describeCall(f);
@@ -94,11 +93,6 @@ export function describe(f) {
 const bold = (id) => `<b>${esc(nameOf(id))}</b>`;
 const boldAll = (ids) => (ids.length > 5 ? `${bold(ids[0])}、${bold(ids[1])} … ${bold(ids.at(-1))} 共 ${ids.length} 个` : ids.map(bold).join('、'));
 
-function describeFinal() {
-  const { fill, open } = finished();
-  if (!fill) return '收掉辅助线，只留描边';
-  return open ? '收掉辅助线，闭合的轮廓填上色，没闭合的留作线' : '收掉辅助线，把闭合的轮廓填上色';
-}
 function describeCopy(f) {
   const [x, ...rest] = given(shown, f).map(esc), n = f.strokes.length;
   const how = f.copy === 'mirror' ? `沿 <b>${x}</b> 对称` : `绕 <b>${x}</b> 转满一圈，每次把 ${rest[0]} 转到 ${rest[1]}`;

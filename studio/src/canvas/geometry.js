@@ -27,7 +27,7 @@ function measure(l) {
   return [Math.min(...ts) - more, Math.max(...ts) + more];
 }
 
-// 描边连成的轮廓，见 outline.js。算过就记在结果上
+// 描边连成的线稿，见 outline.js。算过就记在结果上
 export const finished = () => (shown.finished ||= outline(shown));
 
 // 图形占多大地方。all：辅助圆也算进去

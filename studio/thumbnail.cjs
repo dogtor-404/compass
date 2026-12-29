@@ -1,4 +1,4 @@
-/* 示例的小图：有描边的画成图，没有描边的画作图线。打包时生成，存在网页里。 */
+/* 示例的小图：有描边的画线稿，没有描边的画作图线。打包时生成，存在网页里。 */
 'use strict';
 const Kanon = require('../kanon/checker.js'), outline = require('./outline.js');
 const num = (v) => +v.toFixed(4);
@@ -9,7 +9,7 @@ module.exports = function thumbnail(id, text, lib) {
   const inked = outline(r), q = inked.box ? inked : construction(r);
   const [x, y, w, h] = q.box, long = Math.max(w, h * 1.25), pad = long * 0.04;
   const area = [x - pad, y - pad, w + 2 * pad, h + 2 * pad].map(num).join(' ');
-  return `<svg viewBox="${area}" aria-hidden="true">${outline.svg(q, `pic-${id}`, long * (inked.box ? 0.022 : 0.014))}</svg>`;
+  return `<svg viewBox="${area}" aria-hidden="true">${outline.svg(q.d, long * 0.018)}</svg>`;
 };
 
 function construction(r) { // 稿子里有名字的圆和直线。直线两头各多画四分之一
@@ -21,5 +21,5 @@ function construction(r) { // 稿子里有名字的圆和直线。直线两头�
     const [A, B] = l.from.map((i) => r.objects[i]), dx = 0.25 * (B.x - A.x), dy = 0.25 * (B.y - A.y);
     return `M${num(A.x - dx)} ${num(-A.y + dy)}L${num(B.x + dx)} ${num(-B.y - dy)}`;
   };
-  return { fill: '', open: circles.map(ring).join('') + lines.map(span).join(''), box: [x0, y0, x1 - x0, y1 - y0] };
+  return { d: circles.map(ring).join('') + lines.map(span).join(''), box: [x0, y0, x1 - x0, y1 - y0] };
 }
