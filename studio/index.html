@@ -93,6 +93,20 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .pic img { display:block; width:100%; height:100%; object-fit:contain; transition:filter .4s }
 .grey img { filter:grayscale(1) opacity(.32) }
 
+/* 教程：电脑上在稿子上面，手机上在两屏上面，翻到哪一屏都看得见 */
+.app[data-page=studio]:has(>#lesson:not([hidden])) { grid-template:"head head" auto "lesson paper" auto "code paper" minmax(0,1fr)/minmax(320px,38%) minmax(0,1fr) }
+.app:not([data-page=studio])>#lesson { display:none }
+#lesson { grid-area:lesson; background:var(--paper); border:1px solid var(--green); border-radius:16px; padding:6px 16px 12px }
+.nth { display:flex; align-items:center; gap:8px; color:var(--red); font-size:13px; font-weight:700; letter-spacing:.04em; min-height:var(--target) }
+#aim { width:26px; height:26px; margin-left:-6px; color:var(--ink) }
+.nth button { margin-left:auto; border:0; background:none; margin-right:-12px; color:var(--mute); font-weight:400 }
+#task h2 { font-size:17px; line-height:1.35; margin:0 }
+#task b { color:var(--red) }
+#task p { margin:4px 0 0; color:var(--mute); font-size:14px; min-height:2lh }
+#todo { display:flex; align-items:center; gap:8px; margin-top:8px; min-height:var(--target) }
+#todo code { flex:1; font:15px/1.4 var(--mono); white-space:pre; overflow-x:auto }
+#todo [data-do=mine] { display:none } /* 手机上看着画面时才用得着 */
+
 .code,.paper { border:1px solid var(--rule); border-radius:16px; overflow:hidden; background:var(--paper) }
 .code { grid-area:code; background:var(--tint); display:grid; grid-template-rows:minmax(0,1fr) auto auto }
 .ed { position:relative; font:15px/25px var(--mono); overflow:hidden; contain:strict; margin-top:10px }
@@ -132,6 +146,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .ed pre { overflow:hidden; pointer-events:none }
 .ed pre div { min-height:1lh; width:max-content; min-width:100% }
 .ed pre .now { background:var(--tint2) }
+#ghost { position:absolute; top:calc(var(--line) * 1lh); left:8px; font-style:normal; color:var(--mute); opacity:.8 }
 .ed pre .bad span { text-decoration:underline wavy var(--err); text-underline-offset:4px }
 .ed textarea {
   background:none;
@@ -361,6 +376,14 @@ dialog .x { right:12px; top:12px }
 @media(max-width:760px) {
   /* 手机：稿子和画面各占一屏，顶上切换。看不见的那一屏只是藏起来，位置和滚动都留着 */
   .app { grid-template:"head" auto "main" minmax(0,1fr)/minmax(0,1fr); gap:0; padding:0 0 env(safe-area-inset-bottom) }
+  .app[data-page=studio]:has(>#lesson:not([hidden])) { grid-template:"head" auto "lesson" auto "main" minmax(0,1fr)/minmax(0,1fr) }
+  #lesson { border-width:1px 0 0; border-radius:0; padding:0 12px 8px }
+  #task h2 { font-size:16px }
+  #task p { margin-top:2px }
+  #todo { gap:6px; margin-top:4px }
+  #todo code { font-size:13px }
+  #todo button { padding-inline:9px }
+  .app[data-view=paper] #todo [data-do=mine] { display:block }
   .code,.paper { grid-area:main; border-width:1px 0 0; border-radius:0 }
   .app[data-view=paper] .code,.app[data-view=code] .paper { visibility:hidden }
   header { flex-direction:column; align-items:stretch; gap:0 }
@@ -461,8 +484,14 @@ dialog .x { right:12px; top:12px }
     </div>
   </header>
 
+  <section id="lesson" aria-label="教程" hidden>
+    <div class="nth"><span class="pic" id="aim" aria-hidden="true"></span><span id="nth"></span><button data-do="skip">跳过</button></div>
+    <div id="task" aria-live="polite"></div>
+    <div id="todo"></div>
+  </section>
+
   <section class="code" aria-label="作图稿">
-    <div class="ed"><div class="gut" id="gut"></div><pre id="hl" aria-hidden="true"></pre>
+    <div class="ed"><div class="gut" id="gut"></div><pre id="hl" aria-hidden="true"><i id="ghost" hidden></i></pre>
       <textarea id="src" aria-label="作图稿文本" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div>
     <div id="msg" role="status"></div>
     <div class="keys" id="keys" role="group" aria-label="加一步"></div>
@@ -2039,7 +2068,7 @@ stroke ground</pre>
         const TAU2 = 2 * Math.PI, num2 = (v) => String(+v.toFixed(5));
         function outline3(r) {
           let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-          const put = (x, y) => {
+          const put2 = (x, y) => {
             x0 = Math.min(x0, x);
             x1 = Math.max(x1, x);
             y0 = Math.min(y0, y);
@@ -2052,18 +2081,18 @@ stroke ground</pre>
             if (s.shape === "circle") {
               const w = { x: on.x - on.r, y: on.y }, e = { x: on.x + on.r, y: on.y }, a = `A${num2(on.r)} ${num2(on.r)} 0 1 0 `;
               paths.push(`M${at2(w)}${a}${at2(e)}${a}${at2(w)}Z`);
-              put(on.x - on.r, on.y - on.r);
-              put(on.x + on.r, on.y + on.r);
+              put2(on.x - on.r, on.y - on.r);
+              put2(on.x + on.r, on.y + on.r);
               continue;
             }
             const [A, B] = s.ends.map((i) => r.objects[i]), edge = { A, B, a: key(A), b: key(B), used: false, big: 0, r: 0 };
-            put(A.x, A.y);
-            put(B.x, B.y);
+            put2(A.x, A.y);
+            put2(B.x, B.y);
             if (s.shape === "arc") {
               const from = Math.atan2(A.y - on.y, A.x - on.x), sweep = (Math.atan2(B.y - on.y, B.x - on.x) - from + 2 * TAU2) % TAU2;
               edge.r = on.r;
               edge.big = sweep > Math.PI ? 1 : 0;
-              for (let q = 0; q < 4; q++) if ((q * TAU2 / 4 - from + 2 * TAU2) % TAU2 < sweep) put(on.x + on.r * [1, 0, -1, 0][q], on.y + on.r * [0, 1, 0, -1][q]);
+              for (let q = 0; q < 4; q++) if ((q * TAU2 / 4 - from + 2 * TAU2) % TAU2 < sweep) put2(on.x + on.r * [1, 0, -1, 0][q], on.y + on.r * [0, 1, 0, -1][q]);
             }
             edges.push(edge);
             for (const k of [edge.a, edge.b]) {
@@ -2148,7 +2177,14 @@ stroke ground</pre>
     pic: '<svg viewBox="-1 -1 3 2"><circle r=".07" fill="currentColor"/><circle cx="1" r=".07" fill="currentColor"/></svg>'
   };
   for (const d of EXAMPLES) d.pic ??= `<img src="${d.ref.url}" alt="">`;
-  var DOCS = [BLANK, ...EXAMPLES];
+  var LESSON = {
+    id: "lesson",
+    group: EXAMPLES[0].group,
+    title: "教程",
+    text: "// 教程：跟着画一个鱼膘形\n",
+    pic: EXAMPLES.find((d) => d.id === "vesica").pic
+  };
+  var DOCS = [LESSON, BLANK, ...EXAMPLES];
 
   // src/state.js
   var doc = DOCS[0];
@@ -2178,9 +2214,9 @@ stroke ground</pre>
   function forgetResult() {
     now = null;
   }
-  function setResult(result, view, list, step) {
+  function setResult(result2, view, list, step) {
     if (view !== shown) picked = null;
-    now = result;
+    now = result2;
     shown = view;
     frames = list;
     at = step;
@@ -2238,17 +2274,17 @@ stroke ground</pre>
   }
   var finished = () => shown.finished ||= (0, import_outline.default)(shown);
   function bounds(all) {
-    const xs = [], ys = [], put = (x, y) => {
+    const xs = [], ys = [], put2 = (x, y) => {
       xs.push(x);
       ys.push(y);
     };
     const round = (c) => {
-      put(c.x - c.r, c.y - c.r);
-      put(c.x + c.r, c.y + c.r);
+      put2(c.x - c.r, c.y - c.r);
+      put2(c.x + c.r, c.y + c.r);
     };
     for (const ob of shown.objects) {
       if (ob.x === void 0 || !shown.own.has(ob.id)) continue;
-      if (ob.type === "point") put(ob.x, ob.y);
+      if (ob.type === "point") put2(ob.x, ob.y);
       if (ob.type === "circle" && all) round(ob);
     }
     for (const s of shown.strokes) {
@@ -2257,11 +2293,11 @@ stroke ground</pre>
         round(c);
         continue;
       }
-      s.ends.forEach((id) => put(shown.objects[id].x, shown.objects[id].y));
+      s.ends.forEach((id) => put2(shown.objects[id].x, shown.objects[id].y));
       if (s.shape !== "arc") continue;
       const [from, sweep] = sweepOf(s);
       for (let q = 0; q < 4; q++) {
-        if ((q * TAU / 4 - from + 2 * TAU) % TAU < sweep) put(c.x + c.r * [1, 0, -1, 0][q], c.y + c.r * [0, 1, 0, -1][q]);
+        if ((q * TAU / 4 - from + 2 * TAU) % TAU < sweep) put2(c.x + c.r * [1, 0, -1, 0][q], c.y + c.r * [0, 1, 0, -1][q]);
       }
     }
     return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
@@ -2430,7 +2466,7 @@ stroke ground</pre>
     const out = /* @__PURE__ */ new Map();
     if ($("lab").ariaPressed !== "true") return out;
     const f = frames[i], room = makeRoom();
-    const put = (ob, must) => {
+    const put2 = (ob, must) => {
       const s = st[ob.id], w = halfWidth(ob.name), box2 = ([x, y]) => [x - w, y - HALF, x + w, y + HALF];
       const near = spotsFor(ob).filter(([x, y]) => x > -40 && y > -20 && x < size.W + 40 && y < size.H + 20);
       if (!near.length) return;
@@ -2442,9 +2478,9 @@ stroke ground</pre>
     };
     const inside = (ob) => shown.own.has(ob.id) || f.inner && deep || st[ob.id] >= KIN;
     const strong = shown.objects.filter((ob) => st[ob.id] >= USE && inside(ob));
-    for (const ob of strong) if (ob.type === "point") put(ob, !(st[ob.id] === NOW && shown.tick[ob.id] !== void 0));
-    for (const ob of strong) if (ob.type !== "point") put(ob, true);
-    for (const ob of shown.objects) if (ob.type === "point" && st[ob.id] === REST && shown.own.has(ob.id)) put(ob, false);
+    for (const ob of strong) if (ob.type === "point") put2(ob, !(st[ob.id] === NOW && shown.tick[ob.id] !== void 0));
+    for (const ob of strong) if (ob.type !== "point") put2(ob, true);
+    for (const ob of shown.objects) if (ob.type === "point" && st[ob.id] === REST && shown.own.has(ob.id)) put2(ob, false);
     return out;
   }
   function spotsFor(ob) {
@@ -2488,7 +2524,7 @@ stroke ground</pre>
   function covered() {
     const key = [eye.x, eye.y, eye.s, eye.turn, size.W, size.H].join();
     if (inkMap.key === key && inkMap.of === shown) return inkMap.set;
-    const set = /* @__PURE__ */ new Set(), put = (x, y) => {
+    const set = /* @__PURE__ */ new Set(), put2 = (x, y) => {
       const X = sx(x, y), Y = sy(x, y);
       if (X > -20 && Y > -20 && X < size.W + 20 && Y < size.H + 20) set.add(cellKey(Math.floor(X / 8), Math.floor(Y / 8)));
     };
@@ -2497,10 +2533,10 @@ stroke ground</pre>
       const on = shown.objects[s.on];
       if (s.shape === "segment") {
         const [A, B] = s.ends.map((id) => shown.objects[id]), n = count(Math.hypot(B.x - A.x, B.y - A.y));
-        for (let i = 0; i <= n; i++) put(mix(A.x, B.x, i / n), mix(A.y, B.y, i / n));
+        for (let i = 0; i <= n; i++) put2(mix(A.x, B.x, i / n), mix(A.y, B.y, i / n));
       } else {
         const [from, sweep] = s.shape === "circle" ? [0, TAU] : sweepOf(s), n = count(on.r * sweep);
-        for (let i = 0; i <= n; i++) put(on.x + on.r * Math.cos(from + sweep * i / n), on.y + on.r * Math.sin(from + sweep * i / n));
+        for (let i = 0; i <= n; i++) put2(on.x + on.r * Math.cos(from + sweep * i / n), on.y + on.r * Math.sin(from + sweep * i / n));
       }
     }
     inkMap = { key, of: shown, set };
@@ -2590,8 +2626,8 @@ stroke ground</pre>
   var bold = (id) => `<b>${esc(nameOf(id))}</b>`;
   var boldAll = (ids) => ids.length > 5 ? `${bold(ids[0])}、${bold(ids[1])} … ${bold(ids.at(-1))} 共 ${ids.length} 个` : ids.map(bold).join("、");
   function describeCopy(f) {
-    const [x, ...rest] = given(shown, f).map(esc), n = f.strokes.length;
-    const how = f.copy === "mirror" ? `沿 <b>${x}</b> 对称` : `绕 <b>${x}</b> 转满一圈，每次把 ${rest[0]} 转到 ${rest[1]}`;
+    const [x, ...rest2] = given(shown, f).map(esc), n = f.strokes.length;
+    const how = f.copy === "mirror" ? `沿 <b>${x}</b> 对称` : `绕 <b>${x}</b> 转满一圈，每次把 ${rest2[0]} 转到 ${rest2[1]}`;
     return how + (n ? `，描出另外 ${n} 笔` : "，没有新的描边");
   }
   function describeCall(f) {
@@ -2881,9 +2917,9 @@ stroke ground</pre>
     wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
     const was = compass(at - 1), now2 = compass(at);
     plan = { curves: [], inks: [], dots: [], names: [], was, now: now2, pen: now2 && when.get(now2.id) };
-    const sort = (i, thing, list, style, g, put) => {
+    const sort = (i, thing, list, style, g, put2) => {
       if (!a[i] && !b[i]) return;
-      if (a[i] === b[i]) return put(g, thing, style(b[i], thing));
+      if (a[i] === b[i]) return put2(g, thing, style(b[i], thing));
       const x = a[i] ? null : when.get(i);
       list.push({ thing, x, from: style(a[i], thing), to: style(b[i], thing) });
     };
@@ -2903,10 +2939,10 @@ stroke ground</pre>
   function paintLive(ms) {
     const e = ease(ms / FADE), part = (x) => ease((ms - x.from) / (x.to - x.from));
     const left = 1 - ease((ms - frames[at].leave) / LEAVE);
-    const each = (list, g, put) => {
+    const each = (list, g, put2) => {
       for (const { thing, x, passing, from, to } of list) {
-        if (x) put(g, thing, passing ? { ...to, a: to.a * left } : to, part(x));
-        else put(g, thing, between(from, to, e));
+        if (x) put2(g, thing, passing ? { ...to, a: to.a * left } : to, part(x));
+        else put2(g, thing, between(from, to, e));
       }
     };
     wipe(CURVE_LIVE, TOP_LIVE);
@@ -2957,9 +2993,9 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
   function whenLost(fn) {
     lost = fn;
   }
-  function ask(d, done) {
+  function ask(d, done2) {
     d.id = ++asked;
-    jobs.set(d.id, done);
+    jobs.set(d.id, done2);
     if (worker === null) start();
     if (worker) {
       worker.postMessage(d);
@@ -2983,9 +3019,9 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     }
   }
   function answer({ id, r }) {
-    const done = jobs.get(id);
+    const done2 = jobs.get(id);
     jobs.delete(id);
-    done?.(r);
+    done2?.(r);
   }
 
   // src/screen.js
@@ -3024,12 +3060,202 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     }
   }
 
+  // src/keys.js
+  var SYMBOLS = ["(", ")", ",", "=", "_", "dist("];
+  var STEPS = {
+    圆: (n) => `${n.newLine()} = circle(${n.circle})`,
+    直线: (n) => `${n.newLine()} = line(${n.line})`,
+    交点: (n) => `${n.newPoint()}, ${n.newPoint()} = meet(${n.x}, ${n.y})`,
+    描弧: (n) => `stroke arc(${n.y}, ${n.A}, ${n.B})`,
+    描线段: (n) => `stroke segment(${n.y}, ${n.A}, ${n.B})`,
+    对称: (n) => `mirror(${n.axis}) {
+  
+}`,
+    旋转: (n) => `rotate(P, ${n.A === "P" ? "Q" : n.A}, ${n.B}) {
+  
+}`,
+    中点: (n) => `${n.newPoint()} = midpoint(P, Q)`,
+    中垂线: (n) => `${n.newLine()} = bisector(P, Q)`,
+    三等分: (n) => `${n.newPoint()}, ${n.newPoint()} = divide(P, Q, 3)`,
+    镜像: (n) => `${n.newPoint()} = reflect(P, Q, ${n.B})`,
+    验算: () => "assert dist(P, Q) == 1"
+  };
+  function suggest() {
+    const used = new Set(src.value.replace(/\/\/.*/g, "").match(/[A-Za-z]\w*/g) || []);
+    const unusedName = (letters) => {
+      for (let n = 0; ; n++) for (const c of letters) {
+        const x = n ? c + n : c;
+        if (!used.has(x) && !KEYWORDS.has(x)) {
+          used.add(x);
+          return x;
+        }
+      }
+    };
+    const known = now || shown, have = Object.keys(known?.names || {}), text = src.value.replace(/\s/g, "");
+    const curves = have.filter((n) => /^[a-z]/.test(n)), points = have.filter((n) => /^[A-Z]/.test(n));
+    const pairs = [[points.at(-2), points.at(-1)], [points.at(-1), "P"], [points.at(-1), "Q"]];
+    const unusedPair = (fn, list) => (list.find(([a, b]) => a && b && a !== b && !text.includes(`${fn}(${a},${b})`)) || list[0]).join(", ");
+    return {
+      newLine: () => unusedName("abcdefghijklmnrstuvwxyz"),
+      newPoint: () => unusedName("ABCDEFGHIJKLMNRSTUVWXYZ"),
+      x: curves.at(-2) || "a",
+      y: curves.at(-1) || "b",
+      A: points.at(-2) || "P",
+      B: points.at(-1) || "Q",
+      axis: have.filter((n) => known.objects[known.names[n]]?.type === "line").at(-1) || "l",
+      circle: unusedPair("circle", [["P", "Q"], ["Q", "P"], ...pairs]),
+      line: unusedPair("line", [["P", "Q"], ...pairs])
+    };
+  }
+  function insert(text, from, to) {
+    src.focus();
+    if (!document.execCommand?.("insertText", false, text)) {
+      src.setRangeText(text, src.selectionStart, src.selectionEnd, "end");
+      src.dispatchEvent(new Event("input"));
+    }
+    if (from !== void 0) src.setSelectionRange(from, to);
+  }
+  function addStep(name) {
+    const v = src.value, p = src.selectionEnd, start3 = v.lastIndexOf("\n", p - 1) + 1, end = v.indexOf("\n", p) < 0 ? v.length : v.indexOf("\n", p);
+    const line2 = v.slice(start3, end), empty = !line2.trim(), opens = /\{\s*$/.test(line2.replace(/\/\/.*/, ""));
+    const pad = empty ? line2 : line2.match(/^\s*/)[0] + (opens ? "  " : "");
+    const text = (empty ? "" : `
+${pad}`) + STEPS[name](suggest()).replace(/\n/g, `
+${pad}`);
+    src.setSelectionRange(end, end);
+    insert(text, end + text.indexOf("(") + 1, end + text.lastIndexOf(")"));
+  }
+  function mountKeys() {
+    $("keys").innerHTML = SYMBOLS.map((s) => `<button class="sym" data-sym="${s}">${s}</button>`).join("") + Object.keys(STEPS).map((k) => `<button data-add="${k}">${k}</button>`).join("");
+    $("keys").onpointerdown = (e) => {
+      if (document.activeElement === src) e.preventDefault();
+    };
+    $("keys").onclick = (e) => {
+      const { sym, add } = e.target.dataset;
+      if (sym) insert(sym);
+      else if (add) addStep(add);
+    };
+  }
+
+  // src/lesson.js
+  var ALL2 = 5;
+  var done = 0;
+  var task = { code: "" };
+  function result() {
+    const text = src.value, r = now ?? Kanon.check(whole(text), LIB), bad = r.problems[0];
+    return bad ? Kanon.check(text.split("\n").slice(0, bad.line - 1).join("\n"), LIB) : r;
+  }
+  function survey(r) {
+    const named = new Set(Object.values(r.names)), name = (o) => r.objects[o.id].name;
+    const round = (O, A) => r.objects.filter((o) => o.type === "circle" && o.from[0] === O && o.from.includes(A) && o.from.every((id) => id < 2));
+    const as = round(0, 1), bs = round(1, 0), on = (list, id) => list.some((o) => o.id === id);
+    const tips = r.objects.filter((o) => o.type === "point" && named.has(o.id) && o.from.some((id) => on(as, id)) && o.from.some((id) => on(bs, id)));
+    const tops = tips.filter((o) => o.y > 0), lows = tips.filter((o) => o.y < 0);
+    const arc2 = (s, circles, from, to) => s.shape === "arc" && on(circles, s.on) && on(from, s.ends[0]) && on(to, s.ends[1]);
+    const isRight = (s) => arc2(s, as, lows, tops), isLeft = (s) => arc2(s, bs, tops, lows);
+    const right = r.strokes.some(isRight), left = r.strokes.some(isLeft);
+    const free = (letters) => [...letters].find((c) => !(c in r.names)) ?? "_";
+    const a = as[0] ? name(as[0]) : free("abcdefgh"), b = bs[0] ? name(bs[0]) : free("bacdefgh");
+    const C = tops[0] ? name(tops[0]) : free("CEFGHAB"), D = lows[0] ? name(lows[0]) : free("DEFGHAB");
+    const steps = [
+      [as[0], `${a} = circle(P, Q)`, "针扎在 <b>P</b>，笔尖落在 <b>Q</b>，画一个圆", `照着稿子里的灰字写。${a} 是圆的名字，括号里先写圆心，再写圆经过的点。`],
+      [bs[0], `${b} = circle(Q, P)`, "针扎在 <b>Q</b>，笔尖落在 <b>P</b>，再画一个圆", "另起一行写。两个圆一样大，各自穿过对方的圆心。"],
+      [tops[0] && lows[0], `${tops[0] ? "_" : C}, ${lows[0] ? "_" : D} = meet(${a}, ${b})`, "两个圆相交，给两个交点起名字", `交点一次写全：${C} 是上面那个，${D} 是下面那个。`],
+      [right, `stroke arc(${a}, ${D}, ${C})`, `沿圆 <b>${a}</b> 描右边的弧，从 <b>${D}</b> 到 <b>${C}</b>`, "圆只是辅助线，描过的才留在成品上。弧都按逆时针走。"],
+      [left, `stroke arc(${b}, ${C}, ${D})`, `沿圆 <b>${b}</b> 描左边的弧，从 <b>${C}</b> 到 <b>${D}</b>`, "还是逆时针走，经过 P，和右边那段合上。"]
+    ];
+    const next = steps.find(([ok]) => !ok), count = steps.filter(([ok]) => ok).length;
+    const wrong = r.strokes.find((s) => !isRight(s) && !isLeft(s));
+    if (wrong) return { count: Math.min(count, ALL2 - 1), ...amiss(wrong, next, on(as, wrong.on) ? steps[3] : steps[4], arc2(wrong, [...as, ...bs], tips, tips)) };
+    return next ? { count, code: next[1], title: next[2], help: next[3] } : { count, code: "" };
+  }
+  function amiss({ shape, line: line2 }, next, [ok, code], turned) {
+    if (!next || ok) return { line: line2, code: "", title: "多描了一笔", help: `第 ${line2} 行用不着，删掉它就好。` };
+    if (turned) return { line: line2, code, title: "描到外面那一大段了", help: `弧都按逆时针走，把第 ${line2} 行的两个点换个次序。` };
+    return { line: line2, code, title: shape === "circle" ? "整个圆都描上了" : "这一笔描错了地方", help: `成品只要中间这一段，第 ${line2} 行改成这样。` };
+  }
+  function rest(line2) {
+    let i = 0;
+    for (const c of line2.replace(/\s/g, "")) {
+      while (task.code[i] === " ") i++;
+      if (task.code[i++] !== c) return null;
+    }
+    return / $/.test(line2) || !i ? task.code.slice(i).trimStart() : task.code.slice(i);
+  }
+  var half = (line2) => !!line2.trim() && !!rest(line2);
+  function whole(text) {
+    if (doc !== LESSON) return text;
+    const lines = text.split("\n");
+    return half(lines.at(-1)) ? lines.slice(0, -1).join("\n") : text;
+  }
+  function hint() {
+    const lines = src.value.split("\n"), last2 = lines.at(-1), left = rest(last2);
+    const below = left === null && !task.line && now?.status === "pass";
+    $("ghost").hidden = doc !== LESSON || left === null && !below;
+    $("ghost").textContent = below ? task.code : " ".repeat(last2.length) + (left ?? "");
+    $("ghost").style.setProperty("--line", below ? lines.length : lines.length - 1);
+  }
+  function put(text, from, to) {
+    src.setSelectionRange(from, to);
+    if (!narrow.matches) return insert(text);
+    src.setRangeText(text, from, to, "end");
+    src.dispatchEvent(new Event("input"));
+  }
+  function write() {
+    const lines = src.value.split("\n"), end = src.value.length, last2 = lines.at(-1), bad = now?.problems[0]?.line ?? task.line;
+    if (!bad && last2.trim() && !half(last2)) return put(`
+${task.code}`, end, end);
+    const i = bad ? bad - 1 : lines.length - 1, from = lines.slice(0, i).join("\n").length + (i ? 1 : 0);
+    put(task.code, from, from + lines[i].length);
+  }
+  function mine() {
+    const last2 = src.value.split("\n").at(-1), end = src.value.length;
+    if (last2.trim() && !half(last2) && !task.line) put("\n", end, end);
+    turnTo("code");
+    src.focus();
+    src.setSelectionRange(src.value.length, src.value.length);
+  }
+  var BUTTONS = { skip: () => open("flower"), mine, write, shelf: showShelf, again: () => $("reset").click() };
+  function draw() {
+    const over = done === ALL2, row = (html) => `<div class="row">${html}</div>`;
+    $("nth").textContent = over ? "教程：画一个鱼膘形" : `教程：画一个鱼膘形　${done + 1} / ${ALL2}`;
+    $("lesson").querySelector("[data-do=skip]").hidden = over;
+    $("task").innerHTML = over ? "<h2>鱼膘形画好了</h2><p>按播放键从头看一遍。点图上任何一笔，能看到它是哪一行画的。</p>" : `<h2>${task.title}</h2><p>${task.help}</p>`;
+    $("todo").innerHTML = over ? '<button data-do="shelf" class="main">挑一张图</button><button data-do="again">再写一遍</button>' : task.code ? `<code>${task.code}</code><button data-do="mine">我来写</button><button data-do="write">替我写</button>` : "";
+  }
+  function openLesson() {
+    $("lesson").hidden = doc !== LESSON;
+    if (doc === LESSON) {
+      task = survey(result());
+      done = task.count;
+      draw();
+    }
+    hint();
+  }
+  function coach() {
+    if (doc !== LESSON) return;
+    const before = done;
+    task = survey(result());
+    done = task.count;
+    draw();
+    hint();
+    if (done <= before || shown !== now) return;
+    turnTo("paper");
+    if (done < ALL2) return go(lastStep());
+    moveTo(lastStep() - 1, 1);
+    play();
+  }
+  function mountLesson() {
+    $("aim").innerHTML = LESSON.pic;
+    $("lesson").onclick = (e) => BUTTONS[e.target.dataset.do]?.();
+  }
+
   // src/shelf.js
   var saved = (d) => store.get(`kanon.${d.id}`);
   var grey = (d) => !!d.bare && !store.get(`kanon.done.${d.id}`);
-  function settle(done) {
+  function settle(done2) {
     if (!doc.bare) return;
-    store.set(`kanon.done.${doc.id}`, done ? "1" : null);
+    store.set(`kanon.done.${doc.id}`, done2 ? "1" : null);
     $("docth").classList.toggle("grey", grey(doc));
   }
   function open(id, text, step, run) {
@@ -3054,10 +3280,11 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     check();
     syncRows();
     syncScroll();
+    openLesson();
     show();
   }
   function showShelf() {
-    const item = (d) => `<button data-doc="${d.id}" aria-current="${d === doc}"${grey(d) ? ' title="还没有作法"' : ""}><span class="pic${grey(d) ? " grey" : ""}">${d.pic}</span><span>${esc(d.title)}</span>${saved(d) ? '<span class="mine">改过</span>' : ""}</button>`;
+    const item = (d) => `<button data-doc="${d.id}" aria-current="${d === doc}"${grey(d) ? ' title="还没有作法"' : ""}><span class="pic${grey(d) ? " grey" : ""}">${d.pic}</span><span>${esc(d.title)}</span>${saved(d) && d !== LESSON ? '<span class="mine">改过</span>' : ""}</button>`;
     $("shelfs").innerHTML = [...new Set(DOCS.map((d) => d.group))].map((g) => `<h2>${esc(g)}</h2><div class="shelf">${DOCS.filter((d) => d.group === g).map(item).join("")}</div>`).join("");
     $("shelf").showModal();
     $("shelfs").querySelector("[aria-current=true]")?.focus();
@@ -3081,9 +3308,9 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
   // src/reference.js
   var loads = 0;
   function load(url, own, given2) {
-    const img = new Image(), mine = ++loads;
+    const img = new Image(), mine2 = ++loads;
     img.onload = () => {
-      if (mine !== loads) return;
+      if (mine2 !== loads) return;
       const w = img.naturalWidth || 1e3, h = img.naturalHeight || 1e3, long = Math.max(w, h), s = Math.max(600, Math.min(1e3, long)) / long;
       const on = (p) => p?.map((v) => v * s);
       if (ref?.own) URL.revokeObjectURL(ref.url);
@@ -3122,21 +3349,21 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     show();
   }
   function findEdge() {
-    const mine = ref, c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
-    c.width = mine.w;
-    c.height = mine.h;
+    const mine2 = ref, c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true });
+    c.width = mine2.w;
+    c.height = mine2.h;
     g.fillStyle = "#fff";
     g.fillRect(0, 0, c.width, c.height);
     try {
-      g.drawImage(mine.img, 0, 0, c.width, c.height);
+      g.drawImage(mine2.img, 0, 0, c.width, c.height);
       ask({ px: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }, (edge) => {
-        if (ref === mine) {
-          mine.edge = edge;
+        if (ref === mine2) {
+          mine2.edge = edge;
           match(true);
         }
       });
     } catch {
-      mine.edge = null;
+      mine2.edge = null;
     }
     match(true);
   }
@@ -3149,7 +3376,7 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     if (!ref) return;
     if (ref.note) {
       $("tip").textContent = ref.note;
-      return draw();
+      return draw2();
     }
     if (fresh3) ref.fresh = true;
     const el = $("rate");
@@ -3161,7 +3388,7 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     if (why) {
       el.textContent = why;
       el.className = $("tip").textContent = "";
-      draw();
+      draw2();
       return;
     }
     if (el.querySelector("b")) el.classList.add("old");
@@ -3176,13 +3403,13 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     if (!shown.steps.length) return "写出作法，就自动和这张图比";
     return shown.strokes.length ? "" : "没有描边，没有轮廓可比";
   }
-  function compare(mine) {
+  function compare(mine2) {
     if (working) return;
     working = true;
     const first = ref.fresh;
     ask({ pts: trace(), lean: -ref.a, keep: !first }, ({ best, here: here3 }) => {
       working = false;
-      if (mine !== turn) return match();
+      if (mine2 !== turn) return match();
       const move2 = ref.fresh || best.score * best.hit > here3.score * here3.hit + 5e-3;
       if (move2) {
         shift(best);
@@ -3190,11 +3417,11 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
       }
       drawScore(move2 ? best : here3, first);
       refit();
-      draw();
+      draw2();
     });
   }
   function trace() {
-    const out = [], gap = 0.8 * ref.k / unit.x, put = (x, y) => {
+    const out = [], gap = 0.8 * ref.k / unit.x, put2 = (x, y) => {
       const c = onRef(toCanvas(x, y));
       out.push(c.x - 0.5, c.y - 0.5);
     };
@@ -3202,10 +3429,10 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
       const on = shown.objects[s.on];
       if (s.shape === "segment") {
         const [A, B] = s.ends.map((id) => shown.objects[id]), n = Math.ceil(Math.hypot(B.x - A.x, B.y - A.y) / gap);
-        for (let i = 0; i <= n; i++) put(mix(A.x, B.x, i / n), mix(A.y, B.y, i / n));
+        for (let i = 0; i <= n; i++) put2(mix(A.x, B.x, i / n), mix(A.y, B.y, i / n));
       } else {
         const [from, sweep] = s.shape === "circle" ? [0, TAU] : sweepOf(s), n = Math.ceil(sweep * on.r / gap);
-        for (let i = 0; i <= n; i++) put(on.x + on.r * Math.cos(from + sweep * i / n), on.y + on.r * Math.sin(from + sweep * i / n));
+        for (let i = 0; i <= n; i++) put2(on.x + on.r * Math.cos(from + sweep * i / n), on.y + on.r * Math.sin(from + sweep * i / n));
       }
     }
     return out;
@@ -3323,7 +3550,7 @@ onmessage = (e) => {
       worker2 = null;
     }
     busy = true;
-    const id = job, text = src.value, w = getWorker();
+    const id = job, text = whole(src.value), w = getWorker();
     if (w) w.postMessage({ id, text });
     else setTimeout(checkHere, 30, id, text);
   }
@@ -3350,6 +3577,7 @@ onmessage = (e) => {
     show();
     match(newRef);
     if (run && at < frames.length - 1) play();
+    coach();
   }
   function viewOf(r) {
     if (r.complete || r.steps.length || !r.problems.length) {
@@ -3487,6 +3715,7 @@ onmessage = (e) => {
     syncRows();
     markLines();
     syncScroll();
+    hint();
     checkSoon();
   }
   function mountEditor() {
@@ -3550,7 +3779,7 @@ onmessage = (e) => {
   var raf = 0;
   var last = 0;
   var spent = 0;
-  function draw() {
+  function draw2() {
     stale();
     raf ||= requestAnimationFrame(tick);
   }
@@ -3587,7 +3816,7 @@ onmessage = (e) => {
     $("next").disabled = at >= n;
     $("run").disabled = n < 0;
     $("deep").hidden = !shown?.steps.some((s) => s.inner);
-    draw();
+    draw2();
     markLines();
     drawCard();
     keep();
@@ -3626,7 +3855,7 @@ onmessage = (e) => {
   function select(thing) {
     stop();
     setPicked(thing);
-    draw();
+    draw2();
     markLines();
     drawCard();
     if (thing && shown === now) reveal(lineOf(thing));
@@ -3657,7 +3886,7 @@ onmessage = (e) => {
     $("deep").onclick = toggleDeep;
     for (const b of [$("dots"), $("lab")]) b.onclick = () => {
       b.ariaPressed = b.ariaPressed !== "true";
-      draw();
+      draw2();
     };
     addEventListener("keydown", (e) => {
       if (e.target.matches("textarea,select,input") || e.metaKey || e.ctrlKey || document.querySelector("dialog[open],.app:not([data-page=studio])")) return;
@@ -3721,7 +3950,7 @@ onmessage = (e) => {
       hold();
     }
     touch.set(e.pointerId, e);
-    if (gone > TAP) draw();
+    if (gone > TAP) draw2();
   }
   function pinch(e, was, dx, dy) {
     const other = [...touch.entries()].find(([id]) => id !== e.pointerId)[1];
@@ -3737,7 +3966,7 @@ onmessage = (e) => {
   function wheel(e) {
     e.preventDefault();
     zoom(fromPointer(e), Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 16e-4)));
-    draw();
+    draw2();
   }
   var hovering = 0;
   function hover(e) {
@@ -3762,86 +3991,9 @@ onmessage = (e) => {
     $("fit").onclick = () => {
       follow();
       refit();
-      draw();
+      draw2();
     };
     new ResizeObserver(measure2).observe(fig);
-  }
-
-  // src/keys.js
-  var SYMBOLS = ["(", ")", ",", "=", "_", "dist("];
-  var STEPS = {
-    圆: (n) => `${n.newLine()} = circle(${n.circle})`,
-    直线: (n) => `${n.newLine()} = line(${n.line})`,
-    交点: (n) => `${n.newPoint()}, ${n.newPoint()} = meet(${n.x}, ${n.y})`,
-    描弧: (n) => `stroke arc(${n.y}, ${n.A}, ${n.B})`,
-    描线段: (n) => `stroke segment(${n.y}, ${n.A}, ${n.B})`,
-    对称: (n) => `mirror(${n.axis}) {
-  
-}`,
-    旋转: (n) => `rotate(P, ${n.A === "P" ? "Q" : n.A}, ${n.B}) {
-  
-}`,
-    中点: (n) => `${n.newPoint()} = midpoint(P, Q)`,
-    中垂线: (n) => `${n.newLine()} = bisector(P, Q)`,
-    三等分: (n) => `${n.newPoint()}, ${n.newPoint()} = divide(P, Q, 3)`,
-    镜像: (n) => `${n.newPoint()} = reflect(P, Q, ${n.B})`,
-    验算: () => "assert dist(P, Q) == 1"
-  };
-  function suggest() {
-    const used = new Set(src.value.replace(/\/\/.*/g, "").match(/[A-Za-z]\w*/g) || []);
-    const unusedName = (letters) => {
-      for (let n = 0; ; n++) for (const c of letters) {
-        const x = n ? c + n : c;
-        if (!used.has(x) && !KEYWORDS.has(x)) {
-          used.add(x);
-          return x;
-        }
-      }
-    };
-    const known = now || shown, have = Object.keys(known?.names || {}), text = src.value.replace(/\s/g, "");
-    const curves = have.filter((n) => /^[a-z]/.test(n)), points = have.filter((n) => /^[A-Z]/.test(n));
-    const pairs = [[points.at(-2), points.at(-1)], [points.at(-1), "P"], [points.at(-1), "Q"]];
-    const unusedPair = (fn, list) => (list.find(([a, b]) => a && b && a !== b && !text.includes(`${fn}(${a},${b})`)) || list[0]).join(", ");
-    return {
-      newLine: () => unusedName("abcdefghijklmnrstuvwxyz"),
-      newPoint: () => unusedName("ABCDEFGHIJKLMNRSTUVWXYZ"),
-      x: curves.at(-2) || "a",
-      y: curves.at(-1) || "b",
-      A: points.at(-2) || "P",
-      B: points.at(-1) || "Q",
-      axis: have.filter((n) => known.objects[known.names[n]]?.type === "line").at(-1) || "l",
-      circle: unusedPair("circle", [["P", "Q"], ["Q", "P"], ...pairs]),
-      line: unusedPair("line", [["P", "Q"], ...pairs])
-    };
-  }
-  function insert(text, from, to) {
-    src.focus();
-    if (!document.execCommand?.("insertText", false, text)) {
-      src.setRangeText(text, src.selectionStart, src.selectionEnd, "end");
-      src.dispatchEvent(new Event("input"));
-    }
-    if (from !== void 0) src.setSelectionRange(from, to);
-  }
-  function addStep(name) {
-    const v = src.value, p = src.selectionEnd, start3 = v.lastIndexOf("\n", p - 1) + 1, end = v.indexOf("\n", p) < 0 ? v.length : v.indexOf("\n", p);
-    const line2 = v.slice(start3, end), empty = !line2.trim(), opens = /\{\s*$/.test(line2.replace(/\/\/.*/, ""));
-    const pad = empty ? line2 : line2.match(/^\s*/)[0] + (opens ? "  " : "");
-    const text = (empty ? "" : `
-${pad}`) + STEPS[name](suggest()).replace(/\n/g, `
-${pad}`);
-    src.setSelectionRange(end, end);
-    insert(text, end + text.indexOf("(") + 1, end + text.lastIndexOf(")"));
-  }
-  function mountKeys() {
-    $("keys").innerHTML = SYMBOLS.map((s) => `<button class="sym" data-sym="${s}">${s}</button>`).join("") + Object.keys(STEPS).map((k) => `<button data-add="${k}">${k}</button>`).join("");
-    $("keys").onpointerdown = (e) => {
-      if (document.activeElement === src) e.preventDefault();
-    };
-    $("keys").onclick = (e) => {
-      const { sym, add } = e.target.dataset;
-      if (sym) insert(sym);
-      else if (add) addStep(add);
-    };
   }
 
   // src/export.js
@@ -3880,11 +4032,11 @@ ${pad}`);
       b.ariaPressed = b.dataset.kind === kind;
       b.disabled = !shown.strokes.length && b.dataset.kind !== "aux";
     }
-    const mine = ++latest, name = `${doc.title}${SUFFIX[kind]}`, { W, H, text } = sheet();
+    const mine2 = ++latest, name = `${doc.title}${SUFFIX[kind]}`, { W, H, text } = sheet();
     tell2("正在生成…");
     const svg = new Blob([text], { type: "image/svg+xml" }), svgUrl = URL.createObjectURL(svg);
     const png = await toPng(svgUrl, W, H), pngUrl = URL.createObjectURL(png);
-    if (mine !== latest) return drop([svgUrl, pngUrl]);
+    if (mine2 !== latest) return drop([svgUrl, pngUrl]);
     $("shot").src = pngUrl;
     $("png").href = pngUrl;
     $("png").download = `${name}.png`;
@@ -3961,10 +4113,10 @@ ${GUIDE}`, done: "已拷贝，和你的图一起发出去" },
   }
   var later2 = 0;
   async function copyPage(main) {
-    const { text, done } = COPIES[main.id], sent = main.querySelector(".sent"), ok = await copy(text);
+    const { text, done: done2 } = COPIES[main.id], sent = main.querySelector(".sent"), ok = await copy(text);
     clearTimeout(later2);
     sent.classList.toggle("bad", !ok);
-    sent.textContent = ok ? done : "没能拷贝，选中全文再复制";
+    sent.textContent = ok ? done2 : "没能拷贝，选中全文再复制";
     later2 = setTimeout(() => {
       sent.textContent = "";
     }, 6e3);
@@ -3992,7 +4144,7 @@ ${GUIDE}`, done: "已拷贝，和你的图一起发出去" },
   var recolor = () => {
     readTheme();
     forgetWidths();
-    draw();
+    draw2();
   };
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recolor);
   new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -4006,10 +4158,11 @@ ${GUIDE}`, done: "已拷贝，和你的图一起发出去" },
   mountExport();
   mountShelf();
   mountPages();
+  mountLesson();
   function start2(d) {
     const last2 = d.id ? d : JSON.parse(here.get("kanon.place")) || {};
     setSpeed(last2.speed || 1);
-    open(last2.id || store.get("kanon.doc") || "flower", last2.text, last2.at, last2.playing);
+    open(last2.id || store.get("kanon.doc") || "lesson", last2.text, last2.at, last2.playing);
   }
   var hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ ...place2(), text: src.value }));

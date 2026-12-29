@@ -1,6 +1,6 @@
 /* 选图：打开一份稿子，连同它的原稿；和“换一张图”那一页。 */
 import { $, esc, src, store } from './dom.js';
-import { DOCS, EXAMPLES } from './data.js';
+import { DOCS, EXAMPLES, LESSON } from './data.js';
 import { doc, openDoc } from './state.js';
 import { follow } from './canvas/camera.js';
 import { stop, show } from './player.js';
@@ -8,6 +8,7 @@ import { setText, syncRows, syncScroll, drawReset } from './editor.js';
 import { check } from './verify.js';
 import { turnTo, note } from './screen.js';
 import { bring } from './reference.js';
+import { openLesson } from './lesson.js';
 
 const saved = (d) => store.get(`kanon.${d.id}`);   // 用户改过的稿子
 
@@ -31,11 +32,11 @@ export function open(id, text, step, run) {
   note(''); $('msg').textContent = ''; $('pic').classList.remove('stale'); $('say').classList.remove('old');
   turnTo(doc.ref || src.value.replace(/\/\/.*/g, '').trim() ? 'paper' : 'code'); // 有图的先看，空白稿子先写
   bring(doc.ref); check();
-  syncRows(); syncScroll(); show();
+  syncRows(); syncScroll(); openLesson(); show();
 }
 
-function showShelf() {
-  const item = (d) => `<button data-doc="${d.id}" aria-current="${d === doc}"${grey(d) ? ' title="还没有作法"' : ''}><span class="pic${grey(d) ? ' grey' : ''}">${d.pic}</span><span>${esc(d.title)}</span>${saved(d) ? '<span class="mine">改过</span>' : ''}</button>`;
+export function showShelf() {
+  const item = (d) => `<button data-doc="${d.id}" aria-current="${d === doc}"${grey(d) ? ' title="还没有作法"' : ''}><span class="pic${grey(d) ? ' grey' : ''}">${d.pic}</span><span>${esc(d.title)}</span>${saved(d) && d !== LESSON ? '<span class="mine">改过</span>' : ''}</button>`;
   $('shelfs').innerHTML = [...new Set(DOCS.map((d) => d.group))]
     .map((g) => `<h2>${esc(g)}</h2><div class="shelf">${DOCS.filter((d) => d.group === g).map(item).join('')}</div>`).join('');
   $('shelf').showModal();

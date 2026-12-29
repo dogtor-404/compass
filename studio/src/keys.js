@@ -40,7 +40,7 @@ function suggest() {
   };
 }
 
-function insert(text, from, to) { // 走 insertText，撤销才有效。from、to：插入后选中哪一段
+export function insert(text, from, to) { // 走 insertText，撤销才有效。from、to：插入后选中哪一段
   src.focus();
   if (!document.execCommand?.('insertText', false, text)) {
     src.setRangeText(text, src.selectionStart, src.selectionEnd, 'end');

@@ -85,6 +85,20 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .pic img { display:block; width:100%; height:100%; object-fit:contain; transition:filter .4s }
 .grey img { filter:grayscale(1) opacity(.32) }
 
+/* 教程：电脑上在稿子上面，手机上在两屏上面，翻到哪一屏都看得见 */
+.app[data-page=studio]:has(>#lesson:not([hidden])) { grid-template:"head head" auto "lesson paper" auto "code paper" minmax(0,1fr)/minmax(320px,38%) minmax(0,1fr) }
+.app:not([data-page=studio])>#lesson { display:none }
+#lesson { grid-area:lesson; background:var(--paper); border:1px solid var(--green); border-radius:16px; padding:6px 16px 12px }
+.nth { display:flex; align-items:center; gap:8px; color:var(--red); font-size:13px; font-weight:700; letter-spacing:.04em; min-height:var(--target) }
+#aim { width:26px; height:26px; margin-left:-6px; color:var(--ink) }
+.nth button { margin-left:auto; border:0; background:none; margin-right:-12px; color:var(--mute); font-weight:400 }
+#task h2 { font-size:17px; line-height:1.35; margin:0 }
+#task b { color:var(--red) }
+#task p { margin:4px 0 0; color:var(--mute); font-size:14px; min-height:2lh }
+#todo { display:flex; align-items:center; gap:8px; margin-top:8px; min-height:var(--target) }
+#todo code { flex:1; font:15px/1.4 var(--mono); white-space:pre; overflow-x:auto }
+#todo [data-do=mine] { display:none } /* 手机上看着画面时才用得着 */
+
 .code,.paper { border:1px solid var(--rule); border-radius:16px; overflow:hidden; background:var(--paper) }
 .code { grid-area:code; background:var(--tint); display:grid; grid-template-rows:minmax(0,1fr) auto auto }
 .ed { position:relative; font:15px/25px var(--mono); overflow:hidden; contain:strict; margin-top:10px }
@@ -124,6 +138,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .ed pre { overflow:hidden; pointer-events:none }
 .ed pre div { min-height:1lh; width:max-content; min-width:100% }
 .ed pre .now { background:var(--tint2) }
+#ghost { position:absolute; top:calc(var(--line) * 1lh); left:8px; font-style:normal; color:var(--mute); opacity:.8 }
 .ed pre .bad span { text-decoration:underline wavy var(--err); text-underline-offset:4px }
 .ed textarea {
   background:none;
@@ -353,6 +368,14 @@ dialog .x { right:12px; top:12px }
 @media(max-width:760px) {
   /* 手机：稿子和画面各占一屏，顶上切换。看不见的那一屏只是藏起来，位置和滚动都留着 */
   .app { grid-template:"head" auto "main" minmax(0,1fr)/minmax(0,1fr); gap:0; padding:0 0 env(safe-area-inset-bottom) }
+  .app[data-page=studio]:has(>#lesson:not([hidden])) { grid-template:"head" auto "lesson" auto "main" minmax(0,1fr)/minmax(0,1fr) }
+  #lesson { border-width:1px 0 0; border-radius:0; padding:0 12px 8px }
+  #task h2 { font-size:16px }
+  #task p { margin-top:2px }
+  #todo { gap:6px; margin-top:4px }
+  #todo code { font-size:13px }
+  #todo button { padding-inline:9px }
+  .app[data-view=paper] #todo [data-do=mine] { display:block }
   .code,.paper { grid-area:main; border-width:1px 0 0; border-radius:0 }
   .app[data-view=paper] .code,.app[data-view=code] .paper { visibility:hidden }
   header { flex-direction:column; align-items:stretch; gap:0 }

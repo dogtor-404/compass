@@ -6,6 +6,7 @@
  *   player.js     播放，走到哪一步            card.js       点选图形后追到源码的卡片
  *   reference.js  参考图                      judge.js      边缘相似度的后台计算
  *   shelf.js      打开和更换稿子              export.js     导出图片
+ *   lesson.js     教程，第一次进来带着写一遍
  *   pages.js      Kanon、Studio、Skill 三页，拷贝正文
  *   screen.js     页面布局、提示条            canvas/       镜头、画线、放名字、点选
  *
@@ -24,6 +25,7 @@ import { mountReference } from './reference.js';
 import { mountExport } from './export.js';
 import { mountShelf, open } from './shelf.js';
 import { mountPages } from './pages.js';
+import { mountLesson } from './lesson.js';
 
 readTheme();
 const recolor = () => { readTheme(); forgetWidths(); draw(); };
@@ -31,13 +33,13 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
 new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 mountScreen(); mountEditor(); mountKeys(); mountPlayer(); mountCard();
-mountGestures(); mountReference(); mountExport(); mountShelf(); mountPages();
+mountGestures(); mountReference(); mountExport(); mountShelf(); mountPages(); mountLesson();
 
 // 网页版换新版时，用 hot 把正在写的稿子、放到哪里带过去。自己电脑上打开时没有它，刷新后按标签页里记着的接上
 function start(d) {
   const last = d.id ? d : JSON.parse(here.get('kanon.place')) || {};
   setSpeed(last.speed || 1);
-  open(last.id || store.get('kanon.doc') || 'flower', last.text, last.at, last.playing);
+  open(last.id || store.get('kanon.doc') || 'lesson', last.text, last.at, last.playing);
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ ...place(), text: src.value }));

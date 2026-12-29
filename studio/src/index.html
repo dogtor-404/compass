@@ -23,8 +23,14 @@
     </div>
   </header>
 
+  <section id="lesson" aria-label="教程" hidden>
+    <div class="nth"><span class="pic" id="aim" aria-hidden="true"></span><span id="nth"></span><button data-do="skip">跳过</button></div>
+    <div id="task" aria-live="polite"></div>
+    <div id="todo"></div>
+  </section>
+
   <section class="code" aria-label="作图稿">
-    <div class="ed"><div class="gut" id="gut"></div><pre id="hl" aria-hidden="true"></pre>
+    <div class="ed"><div class="gut" id="gut"></div><pre id="hl" aria-hidden="true"><i id="ghost" hidden></i></pre>
       <textarea id="src" aria-label="作图稿文本" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div>
     <div id="msg" role="status"></div>
     <div class="keys" id="keys" role="group" aria-label="加一步"></div>

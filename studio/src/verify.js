@@ -9,6 +9,7 @@ import { place } from './canvas/underlay.js';
 import { show, play } from './player.js';
 import { match } from './reference.js';
 import { note } from './screen.js';
+import { whole, coach } from './lesson.js';
 
 /* ── 后台线程 ── */
 const WORKER = `
@@ -53,7 +54,7 @@ export function check() {
   clearTimeout(soon); waiting();
   if (busy && worker) { worker.terminate(); worker = null; } // 旧的那次不用算完了
   busy = true;
-  const id = job, text = src.value, w = getWorker();
+  const id = job, text = whole(src.value), w = getWorker();
   if (w) w.postMessage({ id, text }); else setTimeout(checkHere, 30, id, text);
 }
 function finish(r, error) {
@@ -74,6 +75,7 @@ function finish(r, error) {
   if (newRef) place();
   show(); match(newRef);
   if (run && at < frames.length - 1) play();
+  coach();
 }
 
 function viewOf(r) { // 拿哪次结果来显示
