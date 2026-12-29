@@ -1,7 +1,7 @@
-/* 名字放哪里。先放正在用的；要求全部显示时，再按作出来的先后放其余的，挤不下或者会盖住描边的先不写，放大或点中就会出现。 */
+/* 名字放哪里。先放正在用的；要求显示所有点时，再按作出来的先后放其余的，挤不下或者会盖住描边的先不写，放大或点中就会出现。 */
 import { $ } from '../dom.js';
 import { shown, frames, deep } from '../state.js';
-import { TAU, mix, sweepOf, bounds } from './geometry.js';
+import { TAU, mix, sweepOf, bounds, reach } from './geometry.js';
 import { size, eye, sx, sy } from './camera.js';
 import { theme, REST, USE, NOW, KIN } from './appearance.js';
 import { TOP } from './layers.js';
@@ -31,9 +31,9 @@ export function labels(st, i) {
   };
   const inside = (ob) => shown.own.has(ob.id) || (f.inner && deep) || st[ob.id] >= KIN; // 库函数里的临时名字不写，免得和稿子里的混
   const strong = shown.objects.filter((ob) => st[ob.id] >= USE && inside(ob));
-  for (const ob of strong) if (ob.type === 'point') put(ob, true);
+  for (const ob of strong) if (ob.type === 'point') put(ob, !(st[ob.id] === NOW && shown.tick[ob.id] !== undefined)); // 一排刻度的名字挤不下就算了
   for (const ob of strong) if (ob.type !== 'point') put(ob, true);
-  for (const ob of shown.objects) if (ob.type === 'point' && st[ob.id] === REST && shown.own.has(ob.id)) put(ob, false); // 等着用的点（WAIT）不写名字
+  for (const ob of shown.objects) if (ob.type === 'point' && st[ob.id] === REST && shown.own.has(ob.id)) put(ob, false);
   return out;
 }
 
@@ -42,7 +42,7 @@ function spotsFor(ob) { // 可以放名字的几个位置，越靠前越好
     const from = ob.id * 0.9 + 0.7;
     return [0, 2.1, 4.2].map((e) => [ob.x + ob.r * Math.cos(from + e), ob.y + ob.r * Math.sin(from + e)]).map((q) => [sx(...q), sy(...q)]);
   }
-  if (ob.type === 'line') return [0.42, 0.7, 1.2, -0.3].map((e) => [ob.x + ob.dx * e, ob.y + ob.dy * e]).map((q) => [sx(...q), sy(...q) - 14]);
+  if (ob.type === 'line') return [0.42, 0.75, 0.9, 0.15].map((e) => mix(...reach(ob), e)).map((t) => [ob.x + ob.dx * t, ob.y + ob.dy * t]).map((q) => [sx(...q), sy(...q) - 14]);
   shown.mid ||= ((b) => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2])(bounds(false));
   // 点的名字先往图形外面放，再试上下左右，最后试四个角
   const x = sx(ob.x, ob.y), y = sy(ob.x, ob.y), mx = sx(...shown.mid), my = sy(...shown.mid), n = Math.hypot(x - mx, y - my);

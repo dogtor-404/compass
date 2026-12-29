@@ -1,7 +1,7 @@
 /* 一笔一笔怎么画：直线、圆、描边、点和名字。g 是画在哪一层，st 是样子，q 是画出几成。 */
 import { shown } from '../state.js';
-import { TAU, mix, sweepOf } from './geometry.js';
-import { size, eye, sx, sy } from './camera.js';
+import { TAU, mix, sweepOf, reach } from './geometry.js';
+import { eye, sx, sy } from './camera.js';
 import { theme, rgb } from './appearance.js';
 
 function setPen(g, st) { g.globalAlpha = st.a; g.strokeStyle = rgb(st.c); g.lineWidth = st.w; }
@@ -24,18 +24,17 @@ export function drawCurve(g, ob, st, q = 1) { // 辅助的直线和圆
   setPen(g, st);
   if (ob.type === 'circle') circle(g, ob, q); else line(g, ob, q);
 }
-function line(g, ob, q) { // 直线只画看得见的那一段，尺子从画面一边推到另一边
-  const x = sx(ob.x, ob.y), y = sy(ob.x, ob.y), n = Math.hypot(ob.dx, ob.dy) * eye.s;
-  const dx = (ob.dx * eye.ax + ob.dy * eye.ay) / n, dy = (ob.dx * eye.ay - ob.dy * eye.ax) / n;
-  let t0 = -Infinity, t1 = Infinity;
-  for (const [v, d, m] of [[x, dx, size.W], [y, dy, size.H]]) {
-    if (Math.abs(d) < 1e-9) { if (v < -4 || v > m + 4) return; continue; }
-    const a = (-4 - v) / d, b = (m + 4 - v) / d;
-    t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
-  }
-  if (t0 >= t1) return;
-  const e = t0 + (t1 - t0) * q;
-  g.beginPath(); g.moveTo(x + dx * t0, y + dy * t0); g.lineTo(x + dx * e, y + dy * e); g.stroke();
+function line(g, ob, q) { // 尺子从一头推到另一头
+  const [t0, t1] = reach(ob), to = mix(t0, t1, q), at = (t) => [ob.x + t * ob.dx, ob.y + t * ob.dy];
+  g.beginPath(); g.moveTo(sx(...at(t0)), sy(...at(t0))); g.lineTo(sx(...at(to)), sy(...at(to))); g.stroke();
+}
+
+export function drawCompass(g, c, a, q = 1) { // 圆规张着的两脚：从圆心到笔尖，跟着笔转。半径从别处量来时，把量的那一段也画出来
+  if (a <= 0) return;
+  const turn = penAngle(c) + TAU * q, seg = (x0, y0, x1, y1) => { g.beginPath(); g.moveTo(sx(x0, y0), sy(x0, y0)); g.lineTo(sx(x1, y1), sy(x1, y1)); g.stroke(); };
+  setPen(g, { c: theme.red, w: 2.2, a });
+  seg(c.x, c.y, c.x + c.r * Math.cos(turn), c.y + c.r * Math.sin(turn));
+  if (c.from.length === 3) { const [, A, B] = c.from.map((id) => shown.objects[id]); seg(A.x, A.y, B.x, B.y); }
 }
 
 export function drawInk(g, s, st, q = 1) { // 描边
@@ -52,9 +51,16 @@ export function drawInk(g, s, st, q = 1) { // 描边
 }
 
 export function drawDot(g, ob, st, q = 1) {
-  if (!st.a || q <= 0) return;
+  if (q <= 0) return;
+  const x = sx(ob.x, ob.y), y = sy(ob.x, ob.y);
+  if (st.tick) { // 刻度：垂直于它所在的线
+    const l = shown.objects[shown.tick[ob.id]], n = Math.hypot(l.dx, l.dy), u = (l.dx * eye.ay - l.dy * eye.ax) / n / eye.s, v = -(l.dx * eye.ax + l.dy * eye.ay) / n / eye.s;
+    setPen(g, { c: st.c, w: 1.2, a: st.tick * q });
+    g.beginPath(); g.moveTo(x - 5 * u, y - 5 * v); g.lineTo(x + 5 * u, y + 5 * v); g.stroke();
+  }
+  if (!st.a) return;
   g.globalAlpha = st.a * q;
-  g.beginPath(); g.arc(sx(ob.x, ob.y), sy(ob.x, ob.y), st.w * (0.5 + 0.5 * q), 0, TAU);
+  g.beginPath(); g.arc(x, y, st.w * (0.5 + 0.5 * q), 0, TAU);
   g.fillStyle = rgb(st.c); g.fill();
   g.strokeStyle = rgb(theme.paper); g.lineWidth = 1.5; g.stroke();
 }

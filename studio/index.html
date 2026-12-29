@@ -390,7 +390,7 @@ dialog .x { right:12px; top:12px }
       <button id="drop" class="x" aria-label="移除参考图" title="移除参考图">×</button>
     </div>
     <div class="tools" role="group" aria-label="看图">
-      <button id="aux" aria-pressed="false">显示全部辅助线</button>
+      <button id="dots" aria-pressed="false">显示所有点</button>
       <button id="lab" aria-pressed="true">名字</button>
       <button id="deep" aria-pressed="false" hidden>展开库函数</button>
       <span class="gap"></span>
@@ -1866,6 +1866,18 @@ dialog .x { right:12px; top:12px }
     const on = shown.objects[s.on], [A, B] = s.ends.map((id) => shown.objects[id]), from = Math.atan2(A.y - on.y, A.x - on.x);
     return [from, (Math.atan2(B.y - on.y, B.x - on.x) - from + 2 * TAU) % TAU];
   }
+  function reach(l) {
+    shown.reach ||= [];
+    return shown.reach[l.id] ||= measure(l);
+  }
+  function measure(l) {
+    const n = Math.hypot(l.dx, l.dy), along = (p) => ((p.x - l.x) * l.dx + (p.y - l.y) * l.dy) / n / n;
+    const off = (p) => Math.abs((p.x - l.x) * l.dy - (p.y - l.y) * l.dx) / n, points = shown.objects.filter((ob) => ob.type === "point" && ob.x !== void 0);
+    let ts = shown.own.has(l.id) ? points.filter((p) => shown.own.has(p.id) && off(p) < 1e-7).map(along) : [];
+    if (Math.max(...ts) - Math.min(...ts) < 1e-6 || ts.length < 2) ts = ts.concat(points.filter((p) => l.from.includes(p.id) || p.from.includes(l.id)).map(along));
+    const b = bounds(false), more = 0.05 * Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / n;
+    return [Math.min(...ts) - more, Math.max(...ts) + more];
+  }
   var finished = () => shown.finished ||= (0, import_outline.default)(shown);
   function bounds(all) {
     const xs = [], ys = [], put = (x, y) => {
@@ -1913,30 +1925,27 @@ dialog .x { right:12px; top:12px }
   var rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
   var blend = (a, b, t) => a.map((x, i) => Math.round(mix(x, b[i], t)));
   var REST = 1;
-  var WAIT = 2;
-  var KEEP = 3;
-  var USE = 4;
-  var NOW = 5;
-  var KIN = 6;
-  var SEL = 7;
-  var INK = 8;
-  var NEAR = 2;
+  var TICK = 2;
+  var USE = 3;
+  var NOW = 4;
+  var KIN = 5;
+  var SEL = 6;
+  var INK = 7;
   function states(i, picked2) {
     const n = shown.objects.length, out = new Uint8Array(n + shown.strokes.length), f = frames[i];
     if (!f) return out;
     const kin = new Set(picked2 && kinOf(picked2));
-    const all = $("aux").ariaPressed === "true" || !shown.strokes.length;
+    const points = $("dots").ariaPressed === "true" || !shown.strokes.length;
     for (const ob of shown.objects) {
       const id = ob.id, born = shown.born[id];
       if (ob.x === void 0) continue;
       if (picked2?.id === id) out[id] = SEL;
       else if (kin.has(id)) out[id] = KIN;
-      else if (f.final || born > i || !(shown.own.has(id) || frames[born].line === f.line && !f.copy && !f.passing.has(id))) continue;
+      else if (f.final || born > i || !(shown.own.has(id) || deep && frames[born].line === f.line)) continue;
       else if (f.made.has(id)) out[id] = NOW;
       else if (f.uses.has(id)) out[id] = USE;
-      else if (all) out[id] = REST;
-      else if (ob.type === "point") out[id] = shown.needs[id].some((j) => j > i) ? WAIT : 0;
-      else out[id] = waiting(id, i);
+      else if (ob.type !== "point" || points) out[id] = REST;
+      else if (shown.tick[id] !== void 0) out[id] = TICK;
     }
     shown.strokes.forEach((s, k) => {
       if (picked2?.k === k) out[n + k] = SEL;
@@ -1944,28 +1953,26 @@ dialog .x { right:12px; top:12px }
     });
     return out;
   }
-  function waiting(id, i) {
-    const f = frames[i], here2 = (j) => frames[j].keep === f.keep;
-    const times = [shown.born[id], ...shown.needs[id]], past = times.filter((j) => j < i && here2(j));
-    if (past.length && (f.keep ? f.keep.has(id) : here2(shown.born[id]))) return KEEP;
-    if (f.copy) return 0;
-    return past.some((j) => j >= i - NEAR) || times.some((j) => j > i && j <= i + NEAR) ? WAIT : 0;
-  }
   function kinOf(thing) {
     if (thing.k === void 0) return shown.objects[thing.id].from;
     const s = shown.strokes[thing.k];
     return [s.on, ...s.ends, shown.objects[s.on].from[0]];
   }
   var fresh = (st) => st === NOW || st === SEL;
-  var curveStyle = (st) => ({ c: fresh(st) ? theme.red : theme.pencil, w: [0, 1.2, 1.2, 1.4, 2, 2.2, 2.6, 4][st], a: [0, 0.7, 0.2, Math.max(0.15, Math.min(0.6, 5 / shown.most))][st] ?? 1 });
+  var curveStyle = (st) => st === REST ? { c: theme.pencil, ...shown.strokes.length ? { w: 1, a: 0.42 } : { w: 1.2, a: 0.7 } } : { c: fresh(st) ? theme.red : theme.pencil, w: { [USE]: 1.8, [NOW]: 2.2, [KIN]: 2.6, [SEL]: 4 }[st], a: st ? 1 : 0 };
   var inkStyle = (st) => ({ c: st === INK ? theme.ink : theme.red, w: st === SEL ? 4 : 3.4, a: st ? 1 : 0 });
-  var dotStyle = (st) => ({ c: fresh(st) ? theme.red : theme.ink, w: [0, 3.6, 3][st] ?? 5, a: [0, 0.7, 0.35][st] ?? 1 });
-  var passingStyle = (ob) => ob.type === "point" ? { c: theme.ink, w: 3, a: 0.5 } : { c: theme.pencil, w: 1.4, a: 0.6 };
+  function dotStyle(st, ob) {
+    const tick2 = shown.tick[ob.id] === void 0 || !st ? 0 : st === NOW ? 1 : 0.6;
+    const a = !st || st === TICK || st === NOW && tick2 ? 0 : st === REST ? 0.6 : 1;
+    return { c: fresh(st) ? theme.red : st === TICK ? theme.pencil : theme.ink, w: st === REST ? 3 : 5, a, tick: tick2 };
+  }
+  var passingStyle = () => ({ c: theme.pencil, w: 1.2, a: 0.6 });
   var between = (a, b, t) => ({
     // 两种样子之间。有一头不显示时，颜色和粗细跟着显示的那头
     c: blend(a.a ? a.c : b.c, b.a ? b.c : a.c, t),
     w: mix(a.a ? a.w : b.w, b.a ? b.w : a.w, t),
-    a: mix(a.a, b.a, t)
+    a: mix(a.a, b.a, t),
+    tick: mix(a.tick || 0, b.tick || 0, t)
   });
 
   // src/canvas/camera.js
@@ -2077,7 +2084,7 @@ dialog .x { right:12px; top:12px }
     };
     const inside = (ob) => shown.own.has(ob.id) || f.inner && deep || st[ob.id] >= KIN;
     const strong = shown.objects.filter((ob) => st[ob.id] >= USE && inside(ob));
-    for (const ob of strong) if (ob.type === "point") put(ob, true);
+    for (const ob of strong) if (ob.type === "point") put(ob, !(st[ob.id] === NOW && shown.tick[ob.id] !== void 0));
     for (const ob of strong) if (ob.type !== "point") put(ob, true);
     for (const ob of shown.objects) if (ob.type === "point" && st[ob.id] === REST && shown.own.has(ob.id)) put(ob, false);
     return out;
@@ -2087,7 +2094,7 @@ dialog .x { right:12px; top:12px }
       const from = ob.id * 0.9 + 0.7;
       return [0, 2.1, 4.2].map((e) => [ob.x + ob.r * Math.cos(from + e), ob.y + ob.r * Math.sin(from + e)]).map((q) => [sx(...q), sy(...q)]);
     }
-    if (ob.type === "line") return [0.42, 0.7, 1.2, -0.3].map((e) => [ob.x + ob.dx * e, ob.y + ob.dy * e]).map((q) => [sx(...q), sy(...q) - 14]);
+    if (ob.type === "line") return [0.42, 0.75, 0.9, 0.15].map((e) => mix(...reach(ob), e)).map((t) => [ob.x + ob.dx * t, ob.y + ob.dy * t]).map((q) => [sx(...q), sy(...q) - 14]);
     shown.mid ||= ((b) => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2])(bounds(false));
     const x = sx(ob.x, ob.y), y = sy(ob.x, ob.y), mx = sx(...shown.mid), my = sy(...shown.mid), n = Math.hypot(x - mx, y - my);
     const vx = n > 1 ? (x - mx) / n : 0, vy = n > 1 ? (y - my) / n : 1;
@@ -2154,13 +2161,14 @@ dialog .x { right:12px; top:12px }
     const s = shown.strokes[thing.k];
     return s.of !== void 0 ? s.inner.line : s.line;
   }
-  var blankFrame = (line2, inner) => ({ line: line2, inner, copy: "", steps: [], made: /* @__PURE__ */ new Set(), uses: /* @__PURE__ */ new Set(), passing: /* @__PURE__ */ new Set(), all: [], strokes: [], parts: [], keep: null });
+  var blankFrame = (line2, inner) => ({ line: line2, inner, copy: "", steps: [], made: /* @__PURE__ */ new Set(), uses: /* @__PURE__ */ new Set(), passing: /* @__PURE__ */ new Set(), all: [], strokes: [], parts: [] });
   var given = (r, f) => (r.lines[f.line - 1] || "").replace(/\/\/.*/, "").match(/[A-Za-z]\w*/g).slice(1);
+  var MEASURES = /* @__PURE__ */ new Set(["divide", "midpoint", "translate_at"]);
   function build(r, deep2) {
     r.own = new Set(Object.values(r.names));
     r.born = [];
-    r.needs = r.objects.map(() => []);
     r.strokeAt = [];
+    r.tick = [];
     r.mid = null;
     const list = collect(r, deep2);
     if (r.strokes.length) list.push({ ...blankFrame(0), final: true });
@@ -2169,31 +2177,17 @@ dialog .x { right:12px; top:12px }
       f.made.forEach((id) => {
         r.born[id] = i;
       });
-      f.uses.forEach((id) => r.needs[id].push(i));
       if (!deep2 && !f.copy) f.passing = new Set(f.steps.flatMap((s) => s.inner ? s.made : []).filter((id) => !r.own.has(id)));
       f.strokes.forEach((k) => {
         r.strokeAt[k] = i;
       });
       setTimes(r, f);
     });
-    keepUntilInked(r, list);
-    return list;
-  }
-  function keepUntilInked(r, list) {
-    let keep = null, inking = false;
-    for (const f of list.toReversed()) {
-      if (f.strokes.length && !f.copy) {
-        if (!inking) {
-          keep = /* @__PURE__ */ new Set();
-          inking = true;
-        }
-        for (const s of f.strokes.map((k) => r.strokes[k])) {
-          for (const id of [s.on, ...s.ends.flatMap((end) => r.objects[end].from)]) if (r.own.has(id) && r.objects[id].type !== "point") keep.add(id);
-        }
-      } else if (f.made.size && !f.copy) inking = false;
-      f.keep = keep;
+    for (const s of r.steps) {
+      if (!MEASURES.has(s.inner?.fn)) continue;
+      for (const id of s.made) if (r.own.has(id) && r.objects[id].type === "point") r.tick[id] = r.objects[id].from.find((x) => r.objects[x].type === "line");
     }
-    r.most = Math.max(1, ...list.map((f) => f.keep?.size || 0));
+    return list;
   }
   function collect(r, deep2) {
     const list = [blankFrame(0)];
@@ -2292,24 +2286,26 @@ dialog .x { right:12px; top:12px }
     else line(g, ob, q);
   }
   function line(g, ob, q) {
-    const x = sx(ob.x, ob.y), y = sy(ob.x, ob.y), n = Math.hypot(ob.dx, ob.dy) * eye.s;
-    const dx = (ob.dx * eye.ax + ob.dy * eye.ay) / n, dy = (ob.dx * eye.ay - ob.dy * eye.ax) / n;
-    let t0 = -Infinity, t1 = Infinity;
-    for (const [v, d, m] of [[x, dx, size.W], [y, dy, size.H]]) {
-      if (Math.abs(d) < 1e-9) {
-        if (v < -4 || v > m + 4) return;
-        continue;
-      }
-      const a = (-4 - v) / d, b = (m + 4 - v) / d;
-      t0 = Math.max(t0, Math.min(a, b));
-      t1 = Math.min(t1, Math.max(a, b));
-    }
-    if (t0 >= t1) return;
-    const e = t0 + (t1 - t0) * q;
+    const [t0, t1] = reach(ob), to = mix(t0, t1, q), at2 = (t) => [ob.x + t * ob.dx, ob.y + t * ob.dy];
     g.beginPath();
-    g.moveTo(x + dx * t0, y + dy * t0);
-    g.lineTo(x + dx * e, y + dy * e);
+    g.moveTo(sx(...at2(t0)), sy(...at2(t0)));
+    g.lineTo(sx(...at2(to)), sy(...at2(to)));
     g.stroke();
+  }
+  function drawCompass(g, c, a, q = 1) {
+    if (a <= 0) return;
+    const turn2 = penAngle(c) + TAU * q, seg = (x0, y0, x1, y1) => {
+      g.beginPath();
+      g.moveTo(sx(x0, y0), sy(x0, y0));
+      g.lineTo(sx(x1, y1), sy(x1, y1));
+      g.stroke();
+    };
+    setPen(g, { c: theme.red, w: 2.2, a });
+    seg(c.x, c.y, c.x + c.r * Math.cos(turn2), c.y + c.r * Math.sin(turn2));
+    if (c.from.length === 3) {
+      const [, A, B] = c.from.map((id) => shown.objects[id]);
+      seg(A.x, A.y, B.x, B.y);
+    }
   }
   function drawInk(g, s, st, q = 1) {
     if (!st.a || q <= 0) return;
@@ -2330,10 +2326,20 @@ dialog .x { right:12px; top:12px }
     g.lineCap = "butt";
   }
   function drawDot(g, ob, st, q = 1) {
-    if (!st.a || q <= 0) return;
+    if (q <= 0) return;
+    const x = sx(ob.x, ob.y), y = sy(ob.x, ob.y);
+    if (st.tick) {
+      const l = shown.objects[shown.tick[ob.id]], n = Math.hypot(l.dx, l.dy), u = (l.dx * eye.ay - l.dy * eye.ax) / n / eye.s, v = -(l.dx * eye.ax + l.dy * eye.ay) / n / eye.s;
+      setPen(g, { c: st.c, w: 1.2, a: st.tick * q });
+      g.beginPath();
+      g.moveTo(x - 5 * u, y - 5 * v);
+      g.lineTo(x + 5 * u, y + 5 * v);
+      g.stroke();
+    }
+    if (!st.a) return;
     g.globalAlpha = st.a * q;
     g.beginPath();
-    g.arc(sx(ob.x, ob.y), sy(ob.x, ob.y), st.w * (0.5 + 0.5 * q), 0, TAU);
+    g.arc(x, y, st.w * (0.5 + 0.5 * q), 0, TAU);
     g.fillStyle = rgb(st.c);
     g.fill();
     g.strokeStyle = rgb(theme.paper);
@@ -2446,7 +2452,7 @@ dialog .x { right:12px; top:12px }
   var memoKey = "";
   var memoOf = null;
   function prepared(i) {
-    const key = [cam.x, cam.y, cam.k, size.W, size.H, $("aux").ariaPressed, $("lab").ariaPressed, theme.ink].join();
+    const key = [cam.x, cam.y, cam.k, size.W, size.H, $("dots").ariaPressed, $("lab").ariaPressed, theme.ink].join();
     if (key !== memoKey || memoOf !== frames) {
       memo.clear();
       memoKey = key;
@@ -2463,6 +2469,10 @@ dialog .x { right:12px; top:12px }
     const st = states(at, picked);
     return { st, names: labels(st, at) };
   }
+  function compass(i) {
+    const [s, more] = frames[i]?.steps || [];
+    return s?.op === "circle" && !more && (deep || !s.inner) ? shown.objects[s.made[0]] : null;
+  }
   function paintAll() {
     const n = shown.objects.length, { st, names } = picked ? preparedPicked() : prepared(at);
     wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
@@ -2470,7 +2480,8 @@ dialog .x { right:12px; top:12px }
     shown.strokes.forEach((s, k) => {
       if (st[n + k]) drawInk(TOP, s, inkStyle(st[n + k]));
     });
-    for (const ob of shown.objects) if (st[ob.id] && ob.type === "point") drawDot(TOP, ob, dotStyle(st[ob.id]));
+    if (!picked && compass(at)) drawCompass(TOP, compass(at), 1);
+    for (const ob of shown.objects) if (st[ob.id] && ob.type === "point") drawDot(TOP, ob, dotStyle(st[ob.id], ob));
     names.forEach((t) => drawText(TOP, t, t.c, t.a));
     plan = null;
   }
@@ -2484,16 +2495,17 @@ dialog .x { right:12px; top:12px }
       if (x.stroke >= 0) when.set(n + x.stroke, x);
     }
     wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
-    plan = { curves: [], inks: [], dots: [], names: [] };
+    const was = compass(at - 1), now2 = compass(at);
+    plan = { curves: [], inks: [], dots: [], names: [], was, now: now2, pen: now2 && when.get(now2.id) };
     const sort = (i, thing, list, style, g, put) => {
       if (!a[i] && !b[i]) return;
-      if (a[i] === b[i]) return put(g, thing, style(b[i]));
+      if (a[i] === b[i]) return put(g, thing, style(b[i], thing));
       const x = a[i] ? null : when.get(i);
-      list.push({ thing, x, from: style(a[i]), to: style(b[i]) });
+      list.push({ thing, x, from: style(a[i], thing), to: style(b[i], thing) });
     };
     for (const id of frames[at].passing) {
       const thing = shown.objects[id];
-      if (thing.x !== void 0) plan[thing.type === "point" ? "dots" : "curves"].push({ thing, x: when.get(id), passing: true, to: passingStyle(thing) });
+      if (thing.x !== void 0 && thing.type !== "point") plan.curves.push({ thing, x: when.get(id), passing: true, to: passingStyle() });
     }
     for (const ob of shown.objects) if (ob.type !== "point") sort(ob.id, ob, plan.curves, curveStyle, CURVE, drawCurve);
     shown.strokes.forEach((s, k) => sort(n + k, s, plan.inks, inkStyle, TOP, drawInk));
@@ -2516,6 +2528,8 @@ dialog .x { right:12px; top:12px }
     wipe(CURVE_LIVE, TOP_LIVE);
     each(plan.curves, CURVE_LIVE, drawCurve);
     each(plan.inks, TOP_LIVE, drawInk);
+    if (plan.was) drawCompass(TOP_LIVE, plan.was, 1 - e);
+    if (plan.pen) drawCompass(TOP_LIVE, plan.now, ease(ms / 160), part(plan.pen));
     each(plan.dots, TOP_LIVE, drawDot);
     for (const { s, t, x } of plan.names) {
       if (x && t) drawText(TOP_LIVE, t, t.c, t.a * ease((ms - mix(x.from, x.to, 0.6)) / 160));
@@ -2907,7 +2921,7 @@ onmessage = (e) => {
   }
   var soon = 0;
   var slow = 0;
-  function waiting2() {
+  function waiting() {
     forgetResult();
     job++;
     match();
@@ -2925,7 +2939,7 @@ onmessage = (e) => {
   }
   function check() {
     clearTimeout(soon);
-    waiting2();
+    waiting();
     if (busy && worker2) {
       worker2.terminate();
       worker2 = null;
@@ -3082,7 +3096,7 @@ onmessage = (e) => {
     store.set(`kanon.${doc.id}`, src.value === doc.text ? null : src.value);
     drawReset();
     stop();
-    waiting2();
+    waiting();
     syncRows();
     markLines();
     syncScroll();
@@ -3239,7 +3253,7 @@ onmessage = (e) => {
       speed = +$("speed").value;
     };
     $("deep").onclick = toggleDeep;
-    for (const b of [$("aux"), $("lab")]) b.onclick = () => {
+    for (const b of [$("dots"), $("lab")]) b.onclick = () => {
       b.ariaPressed = b.ariaPressed !== "true";
       draw();
     };
@@ -3259,12 +3273,13 @@ onmessage = (e) => {
     const inks = shown.strokes.map((s, k) => ({ s, k })).filter(({ k }) => st[n + k] || frames[at].final);
     return nearest(dots.map((ob) => [{ id: ob.id }, toPoint(ob, x, y)]), 12) || nearest(inks.map(({ s, k }) => [{ k }, toInk(s, x, y)]), 8) || nearest(curves.map((ob) => [{ id: ob.id }, toCurve(ob, x, y)]), 8);
   }
-  var nearest = (list, reach) => list.reduce((best, [hit, d]) => d <= best[1] ? [hit, d] : best, [null, reach])[0];
+  var nearest = (list, reach2) => list.reduce((best, [hit, d]) => d <= best[1] ? [hit, d] : best, [null, reach2])[0];
   var toPoint = (ob, x, y) => Math.hypot(x - sx(ob.x, ob.y), y - sy(ob.x, ob.y));
   function toCurve(ob, x, y) {
     if (ob.type === "circle") return Math.abs(toPoint(ob, x, y) - ob.r * eye.s);
     const dx = ob.dx * eye.ax + ob.dy * eye.ay, dy = ob.dx * eye.ay - ob.dy * eye.ax;
-    return Math.abs((x - sx(ob.x, ob.y)) * dy - (y - sy(ob.x, ob.y)) * dx) / (Math.hypot(ob.dx, ob.dy) * eye.s);
+    const X = x - sx(ob.x, ob.y), Y = y - sy(ob.x, ob.y), n = Math.hypot(ob.dx, ob.dy) * eye.s, t = (X * dx + Y * dy) / n / n, [t0, t1] = reach(ob);
+    return t < t0 || t > t1 ? Infinity : Math.abs(X * dy - Y * dx) / n;
   }
   function toInk(s, x, y) {
     const on = shown.objects[s.on];
@@ -3330,7 +3345,7 @@ onmessage = (e) => {
       fig.style.cursor = frames.length && fresh2 && pick(p) ? "pointer" : "";
     });
   }
-  function measure() {
+  function measure2() {
     size.W = fig.clientWidth;
     size.H = fig.clientHeight;
     refit();
@@ -3347,7 +3362,7 @@ onmessage = (e) => {
       refit();
       draw();
     };
-    new ResizeObserver(measure).observe(fig);
+    new ResizeObserver(measure2).observe(fig);
   }
 
   // src/keys.js
@@ -3438,7 +3453,7 @@ ${pad}`);
     const q = finished(), bare = !shown.strokes.length, aux = kind === "aux" || bare, b = bounds(true);
     const [x, y, w, h] = aux ? [b.x0, -b.y1, b.x1 - b.x0, b.y1 - b.y0] : q.box;
     const long = Math.max(w, h), pad = long * 0.07, thick = long * 6e-3;
-    const thin = aux ? auxiliary(x + w / 2, -y - h / 2, 4 * long) : "";
+    const thin = aux ? auxiliary() : "";
     const body = bare ? "" : kind === "fill" ? import_outline2.default.svg(q, "k", thick) : `<path d="${q.fill}${q.open}" fill="none" stroke="currentColor" stroke-width="${num(thick)}" stroke-linecap="round" stroke-linejoin="round"/>`;
     const fw = w + 2 * pad, fh = h + 2 * pad, k = 2048 / Math.max(fw, fh), W = Math.round(fw * k), H = Math.round(fh * k);
     const area = [x - pad, y - pad, fw, fh].map(num);
@@ -3448,12 +3463,11 @@ ${pad}`);
       text: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${area.join(" ")}" width="${W}" height="${H}" color="${INK2}"><rect x="${area[0]}" y="${area[1]}" width="${area[2]}" height="${area[3]}" fill="#fff"/>` + (thin && `<g fill="none" stroke="${PENCIL}" stroke-width="${num(thick / 3)}">${thin}</g>`) + `${body}</svg>`
     };
   }
-  function auxiliary(cx, cy, far) {
+  function auxiliary() {
     return shown.objects.filter((ob) => shown.own.has(ob.id) && ob.type !== "point").map((ob) => {
       if (ob.type === "circle") return `<circle cx="${num(ob.x)}" cy="${num(-ob.y)}" r="${num(ob.r)}"/>`;
-      const n = Math.hypot(ob.dx, ob.dy), dx = ob.dx / n * far, dy = ob.dy / n * far;
-      const k = ((cx - ob.x) * ob.dx + (cy - ob.y) * ob.dy) / n / n, X = ob.x + k * ob.dx, Y = ob.y + k * ob.dy;
-      return `<path d="M${num(X - dx)} ${num(dy - Y)}L${num(X + dx)} ${num(-dy - Y)}"/>`;
+      const [A, B] = reach(ob).map((t) => `${num(ob.x + t * ob.dx)} ${num(-ob.y - t * ob.dy)}`);
+      return `<path d="M${A}L${B}"/>`;
     }).join("");
   }
   var latest = 0;

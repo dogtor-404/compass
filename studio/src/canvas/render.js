@@ -4,13 +4,13 @@
  * 放完以后全部按固定次序重画一遍（paintAll），所以走完动画和直接跳到这一步，画面一模一样。
  * 播放时每一帧都会走到这里，不要读布局尺寸。 */
 import { $ } from '../dom.js';
-import { shown, frames, at, progress, playing, picked } from '../state.js';
+import { shown, frames, at, progress, playing, picked, deep } from '../state.js';
 import { FADE, LEAVE } from '../timeline.js';
 import { mix, ease, finished } from './geometry.js';
 import { size, cam, moved, eye, look, refit, fit, fitPart } from './camera.js';
 import { theme, rgb, blend, states, curveStyle, inkStyle, dotStyle, passingStyle, between } from './appearance.js';
 import { CURVE, CURVE_LIVE, FINAL, TOP, TOP_LIVE, wipe, resize } from './layers.js';
-import { drawCurve, drawInk, drawDot, drawText } from './draw.js';
+import { drawCurve, drawInk, drawCompass, drawDot, drawText } from './draw.js';
 import { labels } from './labels.js';
 import { inked, overlay } from './underlay.js';
 
@@ -47,7 +47,7 @@ export function render() {
 const memo = new Map();
 let memoKey = '', memoOf = null;
 function prepared(i) {
-  const key = [cam.x, cam.y, cam.k, size.W, size.H, $('aux').ariaPressed, $('lab').ariaPressed, theme.ink].join();
+  const key = [cam.x, cam.y, cam.k, size.W, size.H, $('dots').ariaPressed, $('lab').ariaPressed, theme.ink].join();
   if (key !== memoKey || memoOf !== frames) { memo.clear(); memoKey = key; memoOf = frames; }
   if (!memo.has(i)) {
     const st = states(i);
@@ -61,12 +61,18 @@ function preparedPicked() { // 点选了东西时另算，不记
   return { st, names: labels(st, at) };
 }
 
+function compass(i) { // 这一步如果是画一个圆，返回这个圆：画圆时要露出圆规的两脚
+  const [s, more] = frames[i]?.steps || [];
+  return s?.op === 'circle' && !more && (deep || !s.inner) ? shown.objects[s.made[0]] : null;
+}
+
 function paintAll() { // 不在动：按固定次序全部画好
   const n = shown.objects.length, { st, names } = picked ? preparedPicked() : prepared(at);
   wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
   for (const ob of shown.objects) if (st[ob.id] && ob.type !== 'point') drawCurve(CURVE, ob, curveStyle(st[ob.id]));
   shown.strokes.forEach((s, k) => { if (st[n + k]) drawInk(TOP, s, inkStyle(st[n + k])); });
-  for (const ob of shown.objects) if (st[ob.id] && ob.type === 'point') drawDot(TOP, ob, dotStyle(st[ob.id]));
+  if (!picked && compass(at)) drawCompass(TOP, compass(at), 1);
+  for (const ob of shown.objects) if (st[ob.id] && ob.type === 'point') drawDot(TOP, ob, dotStyle(st[ob.id], ob));
   names.forEach((t) => drawText(TOP, t, t.c, t.a));
   plan = null;
 }
@@ -81,16 +87,17 @@ function paintBack() { // 要动了：画好不变的，挑出在变的
     if (x.stroke >= 0) when.set(n + x.stroke, x);
   }
   wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
-  plan = { curves: [], inks: [], dots: [], names: [] };
+  const was = compass(at - 1), now = compass(at);
+  plan = { curves: [], inks: [], dots: [], names: [], was, now, pen: now && when.get(now.id) };
   const sort = (i, thing, list, style, g, put) => {
     if (!a[i] && !b[i]) return;
-    if (a[i] === b[i]) return put(g, thing, style(b[i]));
+    if (a[i] === b[i]) return put(g, thing, style(b[i], thing));
     const x = a[i] ? null : when.get(i);           // 新画的有自己的时段，其余只是明暗变化
-    list.push({ thing, x, from: style(a[i]), to: style(b[i]) });
+    list.push({ thing, x, from: style(a[i], thing), to: style(b[i], thing) });
   };
   for (const id of frames[at].passing) {           // 库函数里面的：停下来以后不显示，只在动画里画一遍
     const thing = shown.objects[id];
-    if (thing.x !== undefined) plan[thing.type === 'point' ? 'dots' : 'curves'].push({ thing, x: when.get(id), passing: true, to: passingStyle(thing) });
+    if (thing.x !== undefined && thing.type !== 'point') plan.curves.push({ thing, x: when.get(id), passing: true, to: passingStyle() });
   }
   for (const ob of shown.objects) if (ob.type !== 'point') sort(ob.id, ob, plan.curves, curveStyle, CURVE, drawCurve);
   shown.strokes.forEach((s, k) => sort(n + k, s, plan.inks, inkStyle, TOP, drawInk));
@@ -109,7 +116,10 @@ function paintLive(ms) {
     }
   };
   wipe(CURVE_LIVE, TOP_LIVE);
-  each(plan.curves, CURVE_LIVE, drawCurve); each(plan.inks, TOP_LIVE, drawInk); each(plan.dots, TOP_LIVE, drawDot);
+  each(plan.curves, CURVE_LIVE, drawCurve); each(plan.inks, TOP_LIVE, drawInk);
+  if (plan.was) drawCompass(TOP_LIVE, plan.was, 1 - e);
+  if (plan.pen) drawCompass(TOP_LIVE, plan.now, ease(ms / 160), part(plan.pen));
+  each(plan.dots, TOP_LIVE, drawDot);
   for (const { s, t, x } of plan.names) {          // s、t：这个名字上一步和这一步的样子
     if (x && t) drawText(TOP_LIVE, t, t.c, t.a * ease((ms - mix(x.from, x.to, 0.6)) / 160)); // 东西快画完时名字才出来
     else if (s && t && s.x === t.x && s.y === t.y) drawText(TOP_LIVE, t, blend(s.c, t.c, e), mix(s.a, t.a, e));

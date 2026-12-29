@@ -2,7 +2,7 @@
 import outline from '../outline.js';
 import { $, src } from './dom.js';
 import { doc, shown } from './state.js';
-import { bounds, finished } from './canvas/geometry.js';
+import { bounds, finished, reach } from './canvas/geometry.js';
 import { stop } from './player.js';
 
 const INK = 'rgb(24,61,54)', PENCIL = 'rgb(75,140,166)'; // 总是白纸深墨，不跟深色模式走
@@ -14,7 +14,7 @@ function sheet() { // → { W, H, text }，长边 2048 像素
   const q = finished(), bare = !shown.strokes.length, aux = kind === 'aux' || bare, b = bounds(true);
   const [x, y, w, h] = aux ? [b.x0, -b.y1, b.x1 - b.x0, b.y1 - b.y0] : q.box;
   const long = Math.max(w, h), pad = long * 0.07, thick = long * 0.006;
-  const thin = aux ? auxiliary(x + w / 2, -y - h / 2, 4 * long) : '';
+  const thin = aux ? auxiliary() : '';
   const body = bare ? '' : kind === 'fill' ? outline.svg(q, 'k', thick)
     : `<path d="${q.fill}${q.open}" fill="none" stroke="currentColor" stroke-width="${num(thick)}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const fw = w + 2 * pad, fh = h + 2 * pad, k = 2048 / Math.max(fw, fh), W = Math.round(fw * k), H = Math.round(fh * k);
@@ -25,12 +25,11 @@ function sheet() { // → { W, H, text }，长边 2048 像素
       + (thin && `<g fill="none" stroke="${PENCIL}" stroke-width="${num(thick / 3)}">${thin}</g>`) + `${body}</svg>`,
   };
 }
-function auxiliary(cx, cy, far) { // 辅助的直线和圆。直线从离画面中心 (cx, cy) 最近的地方往两头画 far 那么远
+function auxiliary() { // 辅助的直线和圆，直线和画面上一样长
   return shown.objects.filter((ob) => shown.own.has(ob.id) && ob.type !== 'point').map((ob) => {
     if (ob.type === 'circle') return `<circle cx="${num(ob.x)}" cy="${num(-ob.y)}" r="${num(ob.r)}"/>`;
-    const n = Math.hypot(ob.dx, ob.dy), dx = (ob.dx / n) * far, dy = (ob.dy / n) * far;
-    const k = ((cx - ob.x) * ob.dx + (cy - ob.y) * ob.dy) / n / n, X = ob.x + k * ob.dx, Y = ob.y + k * ob.dy;
-    return `<path d="M${num(X - dx)} ${num(dy - Y)}L${num(X + dx)} ${num(-dy - Y)}"/>`;
+    const [A, B] = reach(ob).map((t) => `${num(ob.x + t * ob.dx)} ${num(-ob.y - t * ob.dy)}`);
+    return `<path d="M${A}L${B}"/>`;
   }).join('');
 }
 

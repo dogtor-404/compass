@@ -22,43 +22,31 @@ export function lineOf(thing) { // 搬来的一笔追到原来那一笔所在的
 
 /* 每一步：line 稿子第几行，inner 在哪个库函数里，copy 是不是对称或旋转搬来的，steps 检查器的步骤，
  * made 作出了什么，uses 用到了什么，passing 库函数里面画一遍就消失的东西，strokes 描了哪几笔，
- * parts 动画分几小段，keep 见 keepUntilInked，final 是不是成图 */
-const blankFrame = (line, inner) => ({ line, inner, copy: '', steps: [], made: new Set(), uses: new Set(), passing: new Set(), all: [], strokes: [], parts: [], keep: null });
+ * parts 动画分几小段，final 是不是成图 */
+const blankFrame = (line, inner) => ({ line, inner, copy: '', steps: [], made: new Set(), uses: new Set(), passing: new Set(), all: [], strokes: [], parts: [] });
 const given = (r, f) => (r.lines[f.line - 1] || '').replace(/\/\/.*/, '').match(/[A-Za-z]\w*/g).slice(1); // 块开头括号里的名字
 
-/* 顺便在 r 上记下：own 稿子里有名字的东西；born、strokeAt 每样东西在第几步作出、描出；needs 在哪几步用到 */
+/* 在一条线上量出来的点，留个小刻度就够了，和纸上一样 */
+const MEASURES = new Set(['divide', 'midpoint', 'translate_at']);
+
+/* 顺便在 r 上记下：own 稿子里有名字的东西；born、strokeAt 每样东西在第几步作出、描出；tick 哪些点是刻度，刻在哪条线上 */
 export function build(r, deep) {
   r.own = new Set(Object.values(r.names));
-  r.born = []; r.needs = r.objects.map(() => []); r.strokeAt = []; r.mid = null;
+  r.born = []; r.strokeAt = []; r.tick = []; r.mid = null;
   const list = collect(r, deep);
   if (r.strokes.length) list.push({ ...blankFrame(0), final: true });
   list.forEach((f, i) => {
     f.uses = new Set(f.copy ? given(r, f).map((n) => r.names[n]).filter((id) => id !== undefined) : f.all.filter((id) => !f.made.has(id)));
     f.made.forEach((id) => { r.born[id] = i; });
-    f.uses.forEach((id) => r.needs[id].push(i));
     if (!deep && !f.copy) f.passing = new Set(f.steps.flatMap((s) => (s.inner ? s.made : [])).filter((id) => !r.own.has(id)));
     f.strokes.forEach((k) => { r.strokeAt[k] = i; });
     setTimes(r, f);
   });
-  keepUntilInked(r, list);
-  return list;
-}
-
-/* 描边把稿子分成一段一段，每段从上一次描完到这一次描完，同一段的 keep 是同一个 Set。
- * 里面是直接决定这次描边的线和圆：描边所在的，和交出描边端点的。它们留到描完才收。
- * 最后一次描完以后没有下一段了，keep 是 null。 */
-function keepUntilInked(r, list) {
-  let keep = null, inking = false;                 // 从后往前走。inking：正在连着的一串描边里，中间可以夹着验算和搬来的几笔
-  for (const f of list.toReversed()) {
-    if (f.strokes.length && !f.copy) {
-      if (!inking) { keep = new Set(); inking = true; }
-      for (const s of f.strokes.map((k) => r.strokes[k])) {
-        for (const id of [s.on, ...s.ends.flatMap((end) => r.objects[end].from)]) if (r.own.has(id) && r.objects[id].type !== 'point') keep.add(id);
-      }
-    } else if (f.made.size && !f.copy) inking = false;
-    f.keep = keep;
+  for (const s of r.steps) {
+    if (!MEASURES.has(s.inner?.fn)) continue;
+    for (const id of s.made) if (r.own.has(id) && r.objects[id].type === 'point') r.tick[id] = r.objects[id].from.find((x) => r.objects[x].type === 'line');
   }
-  r.most = Math.max(1, ...list.map((f) => f.keep?.size || 0)); // 一段里最多留几条，留得越多画得越淡
+  return list;
 }
 
 function collect(r, deep) { // 把检查器的步骤归到各自的那一步里

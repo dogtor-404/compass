@@ -1,7 +1,7 @@
 /* 屏幕上这个位置点到了哪一个：先点，再描边，最后线和圆。返回 { id }、{ k } 或 null，见 state.js 的 picked。 */
 import { fig } from '../dom.js';
 import { shown, frames, at, picked } from '../state.js';
-import { TAU, sweepOf } from './geometry.js';
+import { TAU, sweepOf, reach } from './geometry.js';
 import { eye, sx, sy } from './camera.js';
 import { states } from './appearance.js';
 
@@ -22,7 +22,8 @@ const toPoint = (ob, x, y) => Math.hypot(x - sx(ob.x, ob.y), y - sy(ob.x, ob.y))
 function toCurve(ob, x, y) {
   if (ob.type === 'circle') return Math.abs(toPoint(ob, x, y) - ob.r * eye.s);
   const dx = ob.dx * eye.ax + ob.dy * eye.ay, dy = ob.dx * eye.ay - ob.dy * eye.ax;
-  return Math.abs((x - sx(ob.x, ob.y)) * dy - (y - sy(ob.x, ob.y)) * dx) / (Math.hypot(ob.dx, ob.dy) * eye.s);
+  const X = x - sx(ob.x, ob.y), Y = y - sy(ob.x, ob.y), n = Math.hypot(ob.dx, ob.dy) * eye.s, t = (X * dx + Y * dy) / n / n, [t0, t1] = reach(ob);
+  return t < t0 || t > t1 ? Infinity : Math.abs(X * dy - Y * dx) / n; // 只有画出来的那一段能点
 }
 function toInk(s, x, y) {
   const on = shown.objects[s.on];

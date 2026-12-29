@@ -12,6 +12,21 @@ export function sweepOf(s) {
   return [from, (Math.atan2(B.y - on.y, B.x - on.x) - from + 2 * TAU) % TAU];
 }
 
+/* 直线画多长：只画到稿子里在它上面的点，两头各多出一点，像用尺子画的，不横穿整张纸。
+ * 返回 [t0, t1]，t 处的位置是 (x + t·dx, y + t·dy)。只管画面，和验算无关 */
+export function reach(l) {
+  shown.reach ||= [];
+  return shown.reach[l.id] ||= measure(l);
+}
+function measure(l) {
+  const n = Math.hypot(l.dx, l.dy), along = (p) => ((p.x - l.x) * l.dx + (p.y - l.y) * l.dy) / n / n;
+  const off = (p) => Math.abs((p.x - l.x) * l.dy - (p.y - l.y) * l.dx) / n, points = shown.objects.filter((ob) => ob.type === 'point' && ob.x !== undefined);
+  let ts = shown.own.has(l.id) ? points.filter((p) => shown.own.has(p.id) && off(p) < 1e-7).map(along) : [];
+  if (Math.max(...ts) - Math.min(...ts) < 1e-6 || ts.length < 2) ts = ts.concat(points.filter((p) => l.from.includes(p.id) || p.from.includes(l.id)).map(along));
+  const b = bounds(false), more = (0.05 * Math.hypot(b.x1 - b.x0, b.y1 - b.y0)) / n;
+  return [Math.min(...ts) - more, Math.max(...ts) + more];
+}
+
 // 描边连成的轮廓，见 outline.js。算过就记在结果上
 export const finished = () => (shown.finished ||= outline(shown));
 
