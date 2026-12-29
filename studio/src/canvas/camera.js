@@ -3,6 +3,7 @@
  *   画布坐标  P 在原点、PQ 长 100，y 轴向下。参考图也摆在这里
  *   屏幕坐标  像素，左上角是 (0, 0) */
 import { fig, narrow } from '../dom.js';
+import { aux } from '../state.js';
 import { mix, bounds, finished } from './geometry.js';
 
 export const origin = { x: 0, y: 0 }, unit = { x: 100, y: 0 }; // P 在画布上的位置，从 P 到 Q 的向量。始终正着放
@@ -34,7 +35,7 @@ export const sy = (x, y) => eye.y + x * eye.ay - y * eye.ax;
 
 /* 取景。close：拉近到成图；否则给辅助线留位置。more：还要留在画面里的画布坐标 */
 export function fit(close, more) {
-  const box = bounds(true), [x, y, w, h] = close ? finished().box : [box.x0, -box.y1, box.x1 - box.x0, box.y1 - box.y0];
+  const box = bounds(true, aux), [x, y, w, h] = close ? finished().box : [box.x0, -box.y1, box.x1 - box.x0, box.y1 - box.y0];
   const all = [toCanvas(x, -y), toCanvas(x + w, -y), toCanvas(x, -y - h), toCanvas(x + w, -y - h), ...more];
   const xs = all.map((a) => a.x), ys = all.map((a) => a.y);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), mid = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };

@@ -1,9 +1,9 @@
 /* 逐步播放：走到第几步、放到几成，以及“说明、进度条、按钮”这一排。 */
 import { $, here } from './dom.js';
-import { doc, ref, shown, now, frames, at, goal, onward, progress, playing, deep, moveTo, setProgress, setPlaying, setDeep, setPicked } from './state.js';
+import { doc, ref, shown, now, frames, at, goal, onward, progress, playing, deep, aux, moveTo, setAux, setProgress, setPlaying, setDeep, setPicked } from './state.js';
 import { build, describe, lastStep, lineOf, codeAt } from './timeline.js';
 import { render, stale } from './canvas/render.js';
-import { moved } from './canvas/camera.js';
+import { moved, refit } from './canvas/camera.js';
 import { markLines, reveal } from './editor.js';
 import { drawCard } from './card.js';
 
@@ -37,8 +37,8 @@ function tick(t) {
 export function show() {
   const n = frames.length - 1, f = frames[at], code = f?.line ? codeAt(f.line) : '';
   $('bar').max = Math.max(0, n); $('bar').value = at; $('bar').disabled = n < 0;
-  $('cnt').textContent = !f ? '' : f.final ? '成图' : at ? `第 ${at} / ${lastStep()} 步` : '开始';
-  $('fin').textContent = f?.final ? '看辅助线' : '看成图'; $('fin').disabled = !frames.at(-1)?.final;
+  $('cnt').textContent = !f ? '' : f.final ? (aux ? '全部辅助线' : '成图') : at ? `第 ${at} / ${lastStep()} 步` : '开始';
+  $('fin').textContent = f?.final && !aux ? '看辅助线' : '看成图'; $('fin').disabled = !frames.at(-1)?.final;
   $('from').hidden = !code; $('from').textContent = code && `${f.line}　${code}`; $('from').title = '到稿子里看这一行';
   $('word').innerHTML = f ? describe(f) : '正在一步步验算，算完就能看图';
   $('prev').disabled = at <= 0; $('next').disabled = at >= n; $('run').disabled = n < 0;
@@ -87,7 +87,10 @@ export function mountPlayer() {
   $('next').onclick = () => walk(at + 1);
   $('run').onclick = play;
   $('bar').oninput = (e) => walk(+e.target.value, false);
-  $('fin').onclick = () => walk(frames[at].final ? lastStep() : frames.length - 1);
+  $('fin').onclick = () => { // 先到成图，再在成图上铺出、收掉全部辅助线
+    if (!frames[at].final) return walk(frames.length - 1);
+    stop(); setAux(!aux); refit(); show();
+  };
   setSpeed(1); $('speed').onchange = () => { setSpeed($('speed').value); keep(); };
   $('deep').onclick = toggleDeep;
   for (const b of [$('dots'), $('lab')]) b.onclick = () => { b.ariaPressed = b.ariaPressed !== 'true'; draw(); };

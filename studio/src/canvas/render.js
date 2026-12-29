@@ -4,7 +4,7 @@
  * 放完以后全部按固定次序重画一遍（paintAll），所以走完动画和直接跳到这一步，画面一模一样。
  * 播放时每一帧都会走到这里，不要读布局尺寸。 */
 import { $ } from '../dom.js';
-import { shown, frames, at, progress, playing, picked, deep } from '../state.js';
+import { shown, frames, at, progress, playing, picked, deep, aux } from '../state.js';
 import { FADE, LEAVE } from '../timeline.js';
 import { mix, ease, finished } from './geometry.js';
 import { size, cam, moved, eye, look, refit, fit, fitPart } from './camera.js';
@@ -26,7 +26,7 @@ export function render() {
     return;
   }
   const f = frames[at], ms = progress * f.dur, still = progress >= 1 || ms >= f.draw;
-  const close = still && f.final && !moved;        // 成图拉近到图案本身，别的步骤要给辅助线留位置
+  const close = still && f.final && !moved && !aux; // 成图拉近到图案本身，别的步骤要给辅助线留位置
   if (wasClose !== close) refit();
   if (!cam) { fit(close, inked()); wasClose = close; fresh = false; }
   if (!fresh || still !== wasStill) {
@@ -47,7 +47,7 @@ export function render() {
 const memo = new Map();
 let memoKey = '', memoOf = null;
 function prepared(i) {
-  const key = [cam.x, cam.y, cam.k, size.W, size.H, $('dots').ariaPressed, $('lab').ariaPressed, theme.ink].join();
+  const key = [cam.x, cam.y, cam.k, size.W, size.H, $('dots').ariaPressed, $('lab').ariaPressed, theme.ink, aux].join();
   if (key !== memoKey || memoOf !== frames) { memo.clear(); memoKey = key; memoOf = frames; }
   if (!memo.has(i)) {
     const st = states(i);

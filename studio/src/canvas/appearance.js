@@ -2,7 +2,7 @@
  * 照盖工《古法画图》里的演示来：画过的线和圆一直留着，又细又淡；点只在用到的那一步冒出来，
  * 量出来的等分点留个小刻度；轮廓一描出来就是最粗最深的。 */
 import { $ } from '../dom.js';
-import { shown, frames, deep } from '../state.js';
+import { shown, frames, deep, aux } from '../state.js';
 import { mix } from './geometry.js';
 
 export const theme = {};                           // CSS 里的颜色分深浅两套，这里存换算好的具体数值
@@ -35,6 +35,7 @@ export function states(i, picked) {
     if (ob.x === undefined) continue;
     if (picked?.id === id) out[id] = SEL;
     else if (kin.has(id)) out[id] = KIN;
+    else if (f.final && aux && shown.whole.has(id)) out[id] = ob.type !== 'point' ? REST : shown.tick[id] !== undefined ? TICK : 0;
     // 库函数里面的线画一遍就消失（见 render.js），展开时才留在那一行里。对称、旋转搬来的只看描边，也是展开时才看怎么作的
     else if (f.final || born > i || !(shown.own.has(id) || (deep && frames[born].line === f.line))) continue;
     else if (f.made.has(id)) out[id] = NOW;
@@ -56,7 +57,7 @@ function kinOf(thing) { // 点选的东西由什么作出来
 
 /* 样子：c 颜色，w 粗细（点是半径），a 明暗 */
 const fresh = (st) => st === NOW || st === SEL;
-export const curveStyle = (st) => (st === REST ? { c: theme.pencil, ...(shown.strokes.length ? { w: 1, a: 0.42 } : { w: 1.2, a: 0.7 }) }
+export const curveStyle = (st) => (st === REST ? { c: theme.pencil, ...(shown.strokes.length ? { w: 1, a: aux ? shown.light : 0.42 } : { w: 1.2, a: 0.7 }) }
   : { c: fresh(st) ? theme.red : theme.pencil, w: { [USE]: 1.8, [NOW]: 2.2, [KIN]: 2.6, [SEL]: 4 }[st], a: st ? 1 : 0 });
 export const inkStyle = (st) => ({ c: st === INK ? theme.ink : theme.red, w: st === SEL ? 4 : 3.4, a: st ? 1 : 0 });
 export function dotStyle(st, ob) { // tick：刻度的明暗。刚量出来的一排点只显示刻度，不然挤成一团

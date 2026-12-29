@@ -2,7 +2,7 @@
  * 默认稿子里的一行是一步，展开后库函数里的每一步都单独看。
  * 画面只由“第几步”和“这一步画到几成”决定，播放、拖动、回退都用它。 */
 import { esc } from './dom.js';
-import { shown, frames, deep, ref } from './state.js';
+import { shown, frames, deep, aux, ref } from './state.js';
 
 export const COPY = { mirror: '对称', rotate: '旋转' };
 export const FADE = 280;                           // 明暗变化用多少毫秒
@@ -30,7 +30,8 @@ const MEASURES = new Set(['divide', 'midpoint', 'translate_at']);
 /* 等分里面要画十几条线，放出来太抢眼：没展开时不放，只让刻度出现 */
 const hushed = (r, s, deep) => !deep && s.inner?.fn === 'divide' && !s.made.some((id) => r.own.has(id));
 
-/* 顺便在 r 上记下：own 稿子里有名字的东西；born、strokeAt 每样东西在第几步作出、描出；tick 哪些点是刻度，刻在哪条线上 */
+/* 顺便在 r 上记下：own 稿子里有名字的东西；born、strokeAt 每样东西在第几步作出、描出；tick 哪些点是刻度，刻在哪条线上；
+ * whole 铺出全部辅助线时画哪些：连库函数、对称和旋转里面的都算，只有等分里面的不画，太占地方，留刻度就够了 */
 export function build(r, deep) {
   r.own = new Set(Object.values(r.names));
   r.born = []; r.strokeAt = []; r.tick = []; r.mid = null;
@@ -43,6 +44,10 @@ export function build(r, deep) {
     f.strokes.forEach((k) => { r.strokeAt[k] = i; });
     setTimes(r, f);
   });
+  const parting = new Set(r.steps.flatMap((s) => (hushed(r, s, false) ? s.made : [])));
+  r.parted = parting.size > 0;
+  r.whole = new Set(r.objects.map((ob) => ob.id).filter((id) => !parting.has(id)));
+  r.light = 0.42 * Math.min(1, Math.sqrt(150 / r.objects.filter((ob) => ob.type !== 'point' && r.whole.has(ob.id)).length)); // 线多就画淡些
   for (const s of r.steps) {
     if (!MEASURES.has(s.inner?.fn)) continue;
     for (const id of s.made) if (r.own.has(id) && r.objects[id].type === 'point') r.tick[id] = r.objects[id].from.find((x) => r.objects[x].type === 'line');
@@ -85,7 +90,7 @@ function setTimes(r, f) { // 一行里有好几步时错开画：每一小段从
 
 /* ── 每一步的说明（HTML） ── */
 export function describe(f) {
-  if (f.final) return '收掉辅助线，剩下的就是线稿';
+  if (f.final) return aux ? `一共用了 ${shown.stats.lines} 条直线、${shown.stats.circles} 个圆${shown.parted ? '，等分里面的没画出来' : ''}` : '收掉辅助线，剩下的就是线稿';
   if (!f.line) return ref ? '照着这张图，从 <b>P</b>、<b>Q</b> 两个点开始' : '一张白纸，上面有 <b>P</b>、<b>Q</b> 两个点';
   if (f.copy) return describeCopy(f);
   if (f.steps.length > 1 || (f.inner && !deep)) return describeCall(f);

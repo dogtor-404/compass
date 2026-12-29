@@ -2200,6 +2200,7 @@ stroke ground</pre>
   var progress = 1;
   var playing = false;
   var picked = null;
+  var aux = false;
   var deep = false;
   var ref = null;
   var goal;
@@ -2215,6 +2216,7 @@ stroke ground</pre>
     at = 0;
     progress = 1;
     picked = null;
+    aux = false;
   }
   function forgetResult() {
     now = null;
@@ -2226,6 +2228,7 @@ stroke ground</pre>
     frames = list;
     at = step;
     progress = 1;
+    aux = false;
     goal = void 0;
     onward = false;
     opening = false;
@@ -2233,6 +2236,12 @@ stroke ground</pre>
   function moveTo(step, p) {
     at = Math.max(0, Math.min(frames.length - 1, step));
     progress = p;
+    picked = null;
+    aux = false;
+  }
+  function setAux(on) {
+    aux = on;
+    progress = 1;
     picked = null;
   }
   function setProgress(p) {
@@ -2247,6 +2256,7 @@ stroke ground</pre>
     at = step;
     progress = 1;
     picked = null;
+    aux = false;
   }
   function setPicked(thing) {
     picked = thing;
@@ -2278,7 +2288,7 @@ stroke ground</pre>
     return [Math.min(...ts) - more, Math.max(...ts) + more];
   }
   var finished = () => shown.finished ||= (0, import_outline.default)(shown);
-  function bounds(all) {
+  function spread(all, inner) {
     const xs = [], ys = [], put2 = (x, y) => {
       xs.push(x);
       ys.push(y);
@@ -2288,7 +2298,7 @@ stroke ground</pre>
       put2(c.x + c.r, c.y + c.r);
     };
     for (const ob of shown.objects) {
-      if (ob.x === void 0 || !shown.own.has(ob.id)) continue;
+      if (ob.x === void 0 || !(inner ? shown.whole : shown.own).has(ob.id)) continue;
       if (ob.type === "point") put2(ob.x, ob.y);
       if (ob.type === "circle" && all) round(ob);
     }
@@ -2306,6 +2316,12 @@ stroke ground</pre>
       }
     }
     return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  }
+  function bounds(all, inner) {
+    const b = spread(all, inner);
+    if (!inner) return b;
+    const [x, y, w, h] = finished().box, far = 1.8 * Math.max(w, h), cx = x + w / 2, cy = -y - h / 2;
+    return { x0: Math.max(b.x0, cx - far), x1: Math.min(b.x1, cx + far), y0: Math.max(b.y0, cy - far), y1: Math.min(b.y1, cy + far) };
   }
 
   // src/canvas/appearance.js
@@ -2340,6 +2356,7 @@ stroke ground</pre>
       if (ob.x === void 0) continue;
       if (picked2?.id === id) out[id] = SEL;
       else if (kin.has(id)) out[id] = KIN;
+      else if (f.final && aux && shown.whole.has(id)) out[id] = ob.type !== "point" ? REST : shown.tick[id] !== void 0 ? TICK : 0;
       else if (f.final || born > i || !(shown.own.has(id) || deep && frames[born].line === f.line)) continue;
       else if (f.made.has(id)) out[id] = NOW;
       else if (f.uses.has(id)) out[id] = USE;
@@ -2358,7 +2375,7 @@ stroke ground</pre>
     return [s.on, ...s.ends, shown.objects[s.on].from[0]];
   }
   var fresh = (st) => st === NOW || st === SEL;
-  var curveStyle = (st) => st === REST ? { c: theme.pencil, ...shown.strokes.length ? { w: 1, a: 0.42 } : { w: 1.2, a: 0.7 } } : { c: fresh(st) ? theme.red : theme.pencil, w: { [USE]: 1.8, [NOW]: 2.2, [KIN]: 2.6, [SEL]: 4 }[st], a: st ? 1 : 0 };
+  var curveStyle = (st) => st === REST ? { c: theme.pencil, ...shown.strokes.length ? { w: 1, a: aux ? shown.light : 0.42 } : { w: 1.2, a: 0.7 } } : { c: fresh(st) ? theme.red : theme.pencil, w: { [USE]: 1.8, [NOW]: 2.2, [KIN]: 2.6, [SEL]: 4 }[st], a: st ? 1 : 0 };
   var inkStyle = (st) => ({ c: st === INK ? theme.ink : theme.red, w: st === SEL ? 4 : 3.4, a: st ? 1 : 0 });
   function dotStyle(st, ob) {
     const tick2 = shown.tick[ob.id] === void 0 || !st ? 0 : st === NOW ? 1 : 0.6;
@@ -2408,7 +2425,7 @@ stroke ground</pre>
   var sx = (x, y) => eye.x + x * eye.ax + y * eye.ay;
   var sy = (x, y) => eye.y + x * eye.ay - y * eye.ax;
   function fit(close, more) {
-    const box2 = bounds(true), [x, y, w, h] = close ? finished().box : [box2.x0, -box2.y1, box2.x1 - box2.x0, box2.y1 - box2.y0];
+    const box2 = bounds(true, aux), [x, y, w, h] = close ? finished().box : [box2.x0, -box2.y1, box2.x1 - box2.x0, box2.y1 - box2.y0];
     const all = [toCanvas(x, -y), toCanvas(x + w, -y), toCanvas(x, -y - h), toCanvas(x + w, -y - h), ...more];
     const xs = all.map((a) => a.x), ys = all.map((a) => a.y);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), mid = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
@@ -2583,6 +2600,10 @@ stroke ground</pre>
       });
       setTimes(r, f);
     });
+    const parting = new Set(r.steps.flatMap((s) => hushed(r, s, false) ? s.made : []));
+    r.parted = parting.size > 0;
+    r.whole = new Set(r.objects.map((ob) => ob.id).filter((id) => !parting.has(id)));
+    r.light = 0.42 * Math.min(1, Math.sqrt(150 / r.objects.filter((ob) => ob.type !== "point" && r.whole.has(ob.id)).length));
     for (const s of r.steps) {
       if (!MEASURES.has(s.inner?.fn)) continue;
       for (const id of s.made) if (r.own.has(id) && r.objects[id].type === "point") r.tick[id] = r.objects[id].from.find((x) => r.objects[x].type === "line");
@@ -2622,7 +2643,7 @@ stroke ground</pre>
     f.dur = f.final ? 1400 : Math.max(1e3, f.draw + 400);
   }
   function describe(f) {
-    if (f.final) return "收掉辅助线，剩下的就是线稿";
+    if (f.final) return aux ? `一共用了 ${shown.stats.lines} 条直线、${shown.stats.circles} 个圆${shown.parted ? "，等分里面的没画出来" : ""}` : "收掉辅助线，剩下的就是线稿";
     if (!f.line) return ref ? "照着这张图，从 <b>P</b>、<b>Q</b> 两个点开始" : "一张白纸，上面有 <b>P</b>、<b>Q</b> 两个点";
     if (f.copy) return describeCopy(f);
     if (f.steps.length > 1 || f.inner && !deep) return describeCall(f);
@@ -2844,7 +2865,7 @@ stroke ground</pre>
       return;
     }
     const f = frames[at], ms = progress * f.dur, still = progress >= 1 || ms >= f.draw;
-    const close = still && f.final && !moved;
+    const close = still && f.final && !moved && !aux;
     if (wasClose !== close) refit();
     if (!cam) {
       fit(close, inked());
@@ -2877,7 +2898,7 @@ stroke ground</pre>
   var memoKey = "";
   var memoOf = null;
   function prepared(i) {
-    const key = [cam.x, cam.y, cam.k, size.W, size.H, $("dots").ariaPressed, $("lab").ariaPressed, theme.ink].join();
+    const key = [cam.x, cam.y, cam.k, size.W, size.H, $("dots").ariaPressed, $("lab").ariaPressed, theme.ink, aux].join();
     if (key !== memoKey || memoOf !== frames) {
       memo.clear();
       memoKey = key;
@@ -3824,8 +3845,8 @@ onmessage = (e) => {
     $("bar").max = Math.max(0, n);
     $("bar").value = at;
     $("bar").disabled = n < 0;
-    $("cnt").textContent = !f ? "" : f.final ? "成图" : at ? `第 ${at} / ${lastStep()} 步` : "开始";
-    $("fin").textContent = f?.final ? "看辅助线" : "看成图";
+    $("cnt").textContent = !f ? "" : f.final ? aux ? "全部辅助线" : "成图" : at ? `第 ${at} / ${lastStep()} 步` : "开始";
+    $("fin").textContent = f?.final && !aux ? "看辅助线" : "看成图";
     $("fin").disabled = !frames.at(-1)?.final;
     $("from").hidden = !code;
     $("from").textContent = code && `${f.line}　${code}`;
@@ -3896,7 +3917,13 @@ onmessage = (e) => {
     $("next").onclick = () => walk(at + 1);
     $("run").onclick = play;
     $("bar").oninput = (e) => walk(+e.target.value, false);
-    $("fin").onclick = () => walk(frames[at].final ? lastStep() : frames.length - 1);
+    $("fin").onclick = () => {
+      if (!frames[at].final) return walk(frames.length - 1);
+      stop();
+      setAux(!aux);
+      refit();
+      show();
+    };
     setSpeed(1);
     $("speed").onchange = () => {
       setSpeed($("speed").value);
@@ -4023,10 +4050,10 @@ onmessage = (e) => {
   var kind = "line";
   var num = (v) => +v.toFixed(5);
   function sheet() {
-    const q = finished(), bare = !shown.strokes.length, aux = kind === "aux" || bare, b = bounds(true);
-    const [x, y, w, h] = aux ? [b.x0, -b.y1, b.x1 - b.x0, b.y1 - b.y0] : q.box;
+    const q = finished(), bare = !shown.strokes.length, aux2 = kind === "aux" || bare, b = bounds(true, !bare);
+    const [x, y, w, h] = aux2 ? [b.x0, -b.y1, b.x1 - b.x0, b.y1 - b.y0] : q.box;
     const long = Math.max(w, h), pad = long * 0.07, thick = long * 6e-3;
-    const thin = aux ? auxiliary() : "";
+    const thin = aux2 ? auxiliary(!bare) : "";
     const body = bare ? "" : import_outline2.default.svg(q.d, thick);
     const fw = w + 2 * pad, fh = h + 2 * pad, k = 2048 / Math.max(fw, fh), W = Math.round(fw * k), H = Math.round(fh * k);
     const area = [x - pad, y - pad, fw, fh].map(num);
@@ -4036,8 +4063,8 @@ onmessage = (e) => {
       text: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${area.join(" ")}" width="${W}" height="${H}" color="${INK2}"><rect x="${area[0]}" y="${area[1]}" width="${area[2]}" height="${area[3]}" fill="#fff"/>` + (thin && `<g fill="none" stroke="${PENCIL}" stroke-width="${num(thick / 3)}">${thin}</g>`) + `${body}</svg>`
     };
   }
-  function auxiliary() {
-    return shown.objects.filter((ob) => shown.own.has(ob.id) && ob.type !== "point").map((ob) => {
+  function auxiliary(all) {
+    return shown.objects.filter((ob) => (all ? shown.whole : shown.own).has(ob.id) && ob.type !== "point").map((ob) => {
       if (ob.type === "circle") return `<circle cx="${num(ob.x)}" cy="${num(-ob.y)}" r="${num(ob.r)}"/>`;
       const [A, B] = reach(ob).map((t) => `${num(ob.x + t * ob.dx)} ${num(-ob.y - t * ob.dy)}`);
       return `<path d="M${A}L${B}"/>`;

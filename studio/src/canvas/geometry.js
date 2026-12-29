@@ -30,12 +30,12 @@ function measure(l) {
 // 描边连成的线稿，见 outline.js。算过就记在结果上
 export const finished = () => (shown.finished ||= outline(shown));
 
-// 图形占多大地方。all：辅助圆也算进去
-export function bounds(all) {
+// 图形占多大地方。all：辅助圆也算进去；inner：连库函数里面的一起算，见 timeline.js 的 whole
+function spread(all, inner) {
   const xs = [], ys = [], put = (x, y) => { xs.push(x); ys.push(y); };
   const round = (c) => { put(c.x - c.r, c.y - c.r); put(c.x + c.r, c.y + c.r); };
   for (const ob of shown.objects) {
-    if (ob.x === undefined || !shown.own.has(ob.id)) continue;
+    if (ob.x === undefined || !(inner ? shown.whole : shown.own).has(ob.id)) continue;
     if (ob.type === 'point') put(ob.x, ob.y);
     if (ob.type === 'circle' && all) round(ob);
   }
@@ -50,4 +50,10 @@ export function bounds(all) {
     }
   }
   return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+export function bounds(all, inner) {
+  const b = spread(all, inner);
+  if (!inner) return b;
+  const [x, y, w, h] = finished().box, far = 1.8 * Math.max(w, h), cx = x + w / 2, cy = -y - h / 2; // 有的辅助圆特别大，只取到成图的 3.6 倍，不然成图小得看不清
+  return { x0: Math.max(b.x0, cx - far), x1: Math.min(b.x1, cx + far), y0: Math.max(b.y0, cy - far), y1: Math.min(b.y1, cy + far) };
 }

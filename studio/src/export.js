@@ -11,10 +11,10 @@ let kind = 'line';                                 // 线稿 line、带辅助线
 const num = (v) => +v.toFixed(5);
 
 function sheet() { // → { W, H, text }，长边 2048 像素
-  const q = finished(), bare = !shown.strokes.length, aux = kind === 'aux' || bare, b = bounds(true);
+  const q = finished(), bare = !shown.strokes.length, aux = kind === 'aux' || bare, b = bounds(true, !bare);
   const [x, y, w, h] = aux ? [b.x0, -b.y1, b.x1 - b.x0, b.y1 - b.y0] : q.box;
   const long = Math.max(w, h), pad = long * 0.07, thick = long * 0.006;
-  const thin = aux ? auxiliary() : '';
+  const thin = aux ? auxiliary(!bare) : '';
   const body = bare ? '' : outline.svg(q.d, thick);
   const fw = w + 2 * pad, fh = h + 2 * pad, k = 2048 / Math.max(fw, fh), W = Math.round(fw * k), H = Math.round(fh * k);
   const area = [x - pad, y - pad, fw, fh].map(num);
@@ -24,8 +24,8 @@ function sheet() { // → { W, H, text }，长边 2048 像素
       + (thin && `<g fill="none" stroke="${PENCIL}" stroke-width="${num(thick / 3)}">${thin}</g>`) + `${body}</svg>`,
   };
 }
-function auxiliary() { // 辅助的直线和圆，直线和画面上一样长
-  return shown.objects.filter((ob) => shown.own.has(ob.id) && ob.type !== 'point').map((ob) => {
+function auxiliary(all) { // 辅助的直线和圆，直线和画面上一样长。all：连库函数里面的一起画
+  return shown.objects.filter((ob) => (all ? shown.whole : shown.own).has(ob.id) && ob.type !== 'point').map((ob) => {
     if (ob.type === 'circle') return `<circle cx="${num(ob.x)}" cy="${num(-ob.y)}" r="${num(ob.r)}"/>`;
     const [A, B] = reach(ob).map((t) => `${num(ob.x + t * ob.dx)} ${num(-ob.y - t * ob.dy)}`);
     return `<path d="M${A}L${B}"/>`;
