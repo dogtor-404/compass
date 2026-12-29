@@ -119,5 +119,5 @@ function paintLens() {
 function paintBeckon() { // 教程里接下来该点的地方，一圈圈往外闪，动画在 CSS 里
   const p = hand && !held && progress >= 1 ? beckon : null, el = $('beckon');
   el.hidden = !p;
-  if (p) el.style.translate = `${sx(p.x, p.y)}px ${sy(p.x, p.y)}px`;
+  if (p) el.style.transform = `translate(${sx(p.x, p.y)}px,${sy(p.x, p.y)}px)`;
 }

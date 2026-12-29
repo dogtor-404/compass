@@ -97,6 +97,7 @@ function stepFor(list) { // 停在第几步
 const MEANING = { reject: '有地方写错或作不出来，看稿子下面的说明', undecided: '算式太大，下不了结论，不算通过' };
 function tell(cls, text) { // 有错、下不了结论才说，放在比对结果左边；手机上“稿子”旁边另有一个记号。作得出来的不说，免得和像不像原图的“通过”分不清
   $('state').className = $('mark').className = cls; $('state').textContent = text; $('state').title = MEANING[cls] ?? '';
+  $('ref').classList.toggle('wrong', !!MEANING[cls]);
   $('state').hidden = $('mark').hidden = !text || (src.value === doc.text && /pass|wait/.test(cls)); // 没改过的示例都验算过，不用再算给人看
   $('mark').textContent = cls === 'wait' ? '…' : /^[✕?]/.test(text) ? text[0] : cls === 'undecided' ? '!' : '';
 }

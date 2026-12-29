@@ -68,7 +68,7 @@ async function shrink(file) { // 要存进浏览器，地方有限：大图缩�
 
 function drawRow() { // 画面下面那一条：和参考图比的结果。稿子有错的，最左边先说有错（见 verify.js）
   $('drop').hidden = $('refimg').hidden = $('aside').hidden = !ref;
-  $('rate').textContent = $('tip').textContent = $('rate').className = '';
+  putRate(''); $('tip').textContent = '';
   follow(); refit(); show();
 }
 
@@ -95,8 +95,8 @@ export function match(fresh) { // 稿子或参考图变了，就重新对好位�
   const el = $('rate');
   if (!now) { el.classList.add('old'); return; }   // 正在验算
   const why = whyNot();
-  if (why) { el.textContent = why; el.className = $('tip').textContent = ''; draw(); return; }
-  if (el.querySelector('b')) el.classList.add('old'); else el.textContent = '正在比对…';
+  if (why) { putRate(why); $('tip').textContent = ''; draw(); return; }
+  if ($('ref').matches('.said')) el.classList.add('old'); else el.textContent = '正在比对…';
   later = setTimeout(compare, 120, turn);
 }
 function whyNot() { // 现在为什么比不了；比得了就是空的
@@ -151,6 +151,9 @@ function loose() { // 描边有没有悬空的头：不在别的描边上，轮�
   };
   return shown.strokes.some((s) => s.shape !== 'circle' && s.ends.some((id) => !shown.strokes.some((o) => o !== s && touches(ob(id), o))));
 }
+function putRate(html, cls = '') { // cls：bad、good 是有结论了；空的是还没有，只说为什么
+  $('rate').innerHTML = html; $('rate').className = cls; $('ref').classList.toggle('said', !!cls);
+}
 const percent = (v) => `${(Math.floor(v * 1000) / 10).toFixed(1)}%`; // 只舍不入，显示 95.0% 就一定到了 95%
 const fine = (v) => `${(v * 100).toFixed(2)}%`, about = (v) => (v < 0.01 ? '不到 1% ' : ` ${Math.round(v * 100)}% `);
 const LACK = { // 未通过的，差在哪
@@ -159,7 +162,7 @@ const LACK = { // 未通过的，差在哪
 };
 function drawScore(r, first) { // 结论只有一个：通过，还是未通过、差在哪。各项数字写在旁边的小字里，意思见 ../score.js
   const el = $('rate'), lack = Score.lack(r), lost = !ref.sure && r.hit < 0.5 && r.cover < 0.5;
-  el.innerHTML = lack ? `<b>未通过</b> ${lost ? '还对不上' : LACK[lack](r)}` : '<b>✓ 通过</b>'; el.className = lack ? '' : 'good';
+  putRate(lack ? `<b>未通过</b> ${lost ? '还对不上' : LACK[lack](r)}` : '<b>✓ 通过</b>', lack ? 'bad' : 'good');
   settle(!lack);
   el.title = `该画的都画到，没有多画，轮廓接上，每条线离原图不超过图案对角线的 2%，就算通过。重合：两个图形叠起来，重合的面积除以合起来的面积。参考图按 ${ref.w} × ${ref.h} 像素比对`;
   $('tip').textContent = lost ? '接着改稿子，会自动重新比' : [

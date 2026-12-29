@@ -161,7 +161,7 @@ function drawRow(row, best) {
   $('acts').hidden = !!row.length; bar.hidden = !row.length;
   if (!row.length) $('acts').scrollLeft = rolled;
   bar.innerHTML = row.map(({ label, main, why }, i) => `<button type="button" data-i="${i}" class="${main ? 'main' : ''}${i === best ? ' next' : ''}"${why ? ' aria-disabled="true"' : ''}>${label}</button>`).join('');
-  if (typing && !typing.checkVisibility()) (row.length ? bar : $('acts')).querySelector('button:not([aria-disabled=true])')?.focus({ preventScroll: true }); // 按钮换了一批，键盘还停在这里
+  if (typing && !typing.getClientRects().length) (row.length ? bar : $('acts')).querySelector('button:not([aria-disabled=true])')?.focus({ preventScroll: true }); // 按钮换了一批，键盘还停在这里
 }
 function drawActs(bad, tip) {
   for (const b of $('acts').children) {

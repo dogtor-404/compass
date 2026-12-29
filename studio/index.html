@@ -103,7 +103,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .grey img { filter:grayscale(1) opacity(.32) }
 
 /* 教程：电脑上在稿子上面，手机上在两屏上面，翻到哪一屏都看得见 */
-.app[data-page=studio]:has(>#lesson:not([hidden])) { grid-template:"head head" auto "lesson paper" auto "code paper" minmax(0,1fr)/minmax(320px,38%) minmax(0,1fr) }
+.app.taught[data-page=studio] { grid-template:"head head" auto "lesson paper" auto "code paper" minmax(0,1fr)/minmax(320px,38%) minmax(0,1fr) }
 .app:not([data-page=studio])>#lesson { display:none }
 #lesson { grid-area:lesson; background:var(--paper); border:1px solid var(--hair); border-radius:18px; box-shadow:var(--shade); padding:6px 16px 12px }
 .nth { display:flex; align-items:center; gap:8px; color:var(--red); font-size:13px; font-weight:700; letter-spacing:.04em; min-height:var(--target); margin-right:-6px }
@@ -114,16 +114,16 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .nth [aria-pressed=true]::before { content:"✓ " }
 #task h2 { font-size:17px; line-height:1.35; margin:0 }
 #task b { color:var(--red) }
-#task p { margin:4px 0 0; color:var(--mute); font-size:14px; min-height:2lh }
+#task p { margin:4px 0 0; color:var(--mute); font-size:14px; min-height:3em }
 #todo { display:flex; align-items:center; gap:8px; margin-top:8px; min-height:var(--target) }
 #todo code { flex:1; font:15px/1.4 var(--mono); white-space:pre; overflow-x:auto }
 #todo [data-do=mine] { display:none } /* 手机上看着画面时才用得着 */
 
 .code,.paper { border:1px solid var(--hair); border-radius:18px; overflow:hidden; background:var(--paper); box-shadow:var(--shade) }
 .code { grid-area:code; background:var(--tint); display:grid; grid-template-rows:minmax(0,1fr) auto auto }
-.ed { position:relative; font:15px/25px var(--mono); overflow:hidden; contain:strict; margin-top:10px }
+.ed { --row:25px; position:relative; font:15px/var(--row) var(--mono); overflow:hidden; contain:strict; margin-top:10px }
 @media(pointer:coarse) {
-  .ed { font-size:16px; line-height:27px }
+  .ed { --row:27px; font-size:16px }
 }
 .gut { position:absolute; inset:0 auto 0 0; width:46px; overflow:hidden; color:var(--mute); user-select:none; z-index:2; background:var(--tint) }
 .gut button {
@@ -131,7 +131,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
   width:100%;
   min-width:0;
   min-height:0;
-  height:1lh;
+  height:var(--row);
   border:0;
   border-radius:0;
   background:none;
@@ -156,9 +156,9 @@ header button { display:inline-flex; align-items:center; justify-content:center;
   letter-spacing:0;
 }
 .ed pre { overflow:hidden; pointer-events:none }
-.ed pre div { min-height:1lh; width:max-content; min-width:100% }
+.ed pre div { min-height:var(--row); width:max-content; min-width:100% }
 .ed pre .now { background:var(--tint2) }
-#ghost { position:absolute; top:calc(var(--line) * 1lh); left:8px; font-style:normal; color:var(--mute); opacity:.8 }
+#ghost { position:absolute; top:calc(var(--line) * var(--row)); left:8px; font-style:normal; color:var(--mute); opacity:.8 }
 .ed pre .bad span { text-decoration:underline wavy var(--err); text-underline-offset:4px }
 .ed textarea {
   background:none;
@@ -212,7 +212,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .view { position:relative; flex:1; min-height:0 }
 #fig { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none }
 #fig:active { cursor:grabbing }
-#sheet { position:absolute; inset:0; overflow:clip }  /* 放大、滑过去的时候，图不盖到外面 */
+#sheet { position:absolute; inset:0; overflow:hidden; overflow:clip }  /* 放大、滑过去的时候，图不盖到外面 */
 #pic,#pic canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 #pic.stale { opacity:.4 }
 #under { position:absolute; inset:0; overflow:hidden; pointer-events:none }
@@ -336,13 +336,13 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 
 .x { position:absolute; right:6px; top:6px; border:0; background:none; font-size:20px; padding:0; width:var(--target) }
 #ref { display:flex; align-items:center; min-height:40px; gap:10px; padding:6px 18px; flex-wrap:wrap; transition:opacity .3s,visibility .3s }
-#ref.early:not(:has(.reject,.undecided)) { opacity:0; visibility:hidden } /* 位置留着，画面才不会跳。有错随时都要看得见 */
+#ref.early:not(.wrong) { opacity:0; visibility:hidden } /* 位置留着，画面才不会跳。有错随时都要看得见 */
 #state,#rate b { flex:none; padding:2px 11px; border:1px solid; border-radius:99px; color:var(--green); font-size:14px; font-weight:650; white-space:nowrap }
 #state.reject { color:var(--err) }
 #state.undecided { color:var(--red) }
 #state.wait { color:var(--mute); font-weight:400 }
 #rate { white-space:nowrap; color:var(--mute) }
-#rate:has(b) { color:var(--ink) }
+.said #rate { color:var(--ink) }
 #rate:not(.good) b { color:var(--mute); margin-right:4px }
 #ref p { flex:1 1 200px; margin:0; color:var(--mute); font-size:14px }
 #ref p:empty { display:none }
@@ -373,6 +373,7 @@ dialog {
   box-shadow:var(--shade);
   padding:20px 22px 22px;
   width:min(860px,calc(100vw - 24px));
+  max-height:calc(100vh - 24px);
   max-height:calc(100dvh - 24px);
   overflow:auto;
   overscroll-behavior:contain;
@@ -405,6 +406,7 @@ dialog .x { right:12px; top:12px }
 #shot {
   display:block;
   width:100%;
+  height:min(52vh,440px);
   height:min(52dvh,440px);
   object-fit:contain;
   background:#fff;
@@ -418,7 +420,7 @@ dialog .x { right:12px; top:12px }
 @media(max-width:760px) {
   /* 手机：稿子和画面各占一屏，顶上切换。看不见的那一屏只是藏起来，位置和滚动都留着 */
   .app { grid-template:"head" auto "main" minmax(0,1fr)/minmax(0,1fr); gap:0; padding:0 0 env(safe-area-inset-bottom) }
-  .app[data-page=studio]:has(>#lesson:not([hidden])) { grid-template:"head" auto "lesson" auto "main" minmax(0,1fr)/minmax(0,1fr) }
+  .app.taught[data-page=studio] { grid-template:"head" auto "lesson" auto "main" minmax(0,1fr)/minmax(0,1fr) }
   #lesson { margin:0 10px 10px; padding:0 14px 10px }
   #task h2 { font-size:16px }
   #task p { margin-top:2px }
@@ -491,7 +493,7 @@ dialog .x { right:12px; top:12px }
   #say { padding:12px 12px 0 16px; height:98px }
   #cnt { line-height:18px }
   #word { font-size:17px; line-height:1.35; -webkit-line-clamp:2 }
-  #say:has(#from:not([hidden])) #word { -webkit-line-clamp:1 }
+  #say.coded #word { -webkit-line-clamp:1 }
   #from:not([hidden]) {
     display:block;
     width:100%;
@@ -563,9 +565,9 @@ dialog .x { right:12px; top:12px }
   }
   #shelf>:is(h1,.x) { display:none }
   #shelfs h2:first-child { margin-top:14px }
-  .app:has(>#lesson:not([hidden]))>#shelf { grid-area:lesson-start/lesson-start/main-end/main-end }
-  .app:has(>#shelf[open]) :is(.code,.paper,#lesson) { visibility:hidden }
-  .app:has(>#shelf[open]) #tabs button { font-weight:400; color:var(--mute); background:none; box-shadow:none } /* 这时哪一屏都不是 */
+  .app.taught>#shelf { grid-area:lesson-start/lesson-start/main-end/main-end }
+  .app.choosing :is(.code,.paper,#lesson) { visibility:hidden }
+  .app.choosing #tabs button { font-weight:400; color:var(--mute); background:none; box-shadow:none } /* 这时哪一屏都不是 */
   #shelf .shelf button:not(.x,[aria-current=true]) { background:var(--chip) }
   .shelf { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
   .shelf button { font-size:13px; padding:8px 4px }
@@ -579,7 +581,7 @@ dialog .x { right:12px; top:12px }
   #docs,#from { pointer-events:auto }
 }
 @media(max-width:760px) and (max-height:480px) and (orientation:landscape) { /* 教程放在图的左边 */
-  .app[data-page=studio][data-view=paper]:has(>#lesson:not([hidden])) { grid-template:"head head" auto "lesson main" minmax(0,1fr)/36% minmax(0,1fr) }
+  .app.taught[data-page=studio][data-view=paper] { grid-template:"head head" auto "lesson main" minmax(0,1fr)/36% minmax(0,1fr) }
   .app[data-view=paper] #lesson { overflow:auto }
   .app[data-view=paper] #todo { flex-wrap:wrap }
   .shelf { grid-template-columns:repeat(6,minmax(0,1fr)) }
@@ -637,12 +639,12 @@ dialog .x { right:12px; top:12px }
 .hand #cnt { display:none }
 .hand #word { -webkit-line-clamp:1 }
 .hand #ref { position:absolute; z-index:1; left:12px; top:64px; min-height:0; padding:2px 12px; border:0; border-radius:99px; background:var(--tint); pointer-events:none }
-.hand #ref:not(:has(#rate b)),.hand #ref>:not(#rate) { display:none }
+.hand #ref:not(.said),.hand #ref>:not(#rate) { display:none }
 .hand #rate b { border:0; padding:0; font-size:15px }
 @media(max-width:760px) {
   #hand { border:0; border-radius:22px 22px 0 0; box-shadow:0 -6px 24px light-dark(rgb(24 61 54/.08),rgb(0 0 0/.35)) }
   .app.hand[data-view=paper] #todo { display:none }  /* 动手画不用照着写那一行 */
-  .hand[data-view=paper]:has(#lesson:not([hidden])) .top { display:none } /* 教程自己有说明，别再占一块 */
+  .hand.taught[data-view=paper] .top { display:none } /* 教程自己有说明，别再占一块 */
 }
 @media(max-height:480px) and (orientation:landscape) {
   .hand #aside { top:64px }                            /* 手机横过来：让开换图的按钮 */
@@ -2554,7 +2556,7 @@ stroke ground</pre>
     }
     const back2 = document.activeElement, box2 = Object.assign(document.createElement("textarea"), { value: text, readOnly: true });
     box2.style.cssText = "position:fixed;top:0;opacity:0";
-    (document.querySelector("dialog:modal") || document.body).append(box2);
+    ([...document.querySelectorAll("dialog[open]")].pop() || document.body).append(box2);
     box2.select();
     try {
       return document.execCommand("copy");
@@ -3947,6 +3949,7 @@ ${task.code}`, end, end);
   }
   function openLesson() {
     $("lesson").hidden = doc !== LESSON;
+    app.classList.toggle("taught", doc === LESSON);
     if (doc === LESSON) {
       look2();
       draw();
@@ -4068,6 +4071,7 @@ ${task.code}`, end, end);
   }
   function mountShelf() {
     mine();
+    new MutationObserver(() => app.classList.toggle("choosing", $("shelf").open)).observe($("shelf"), { attributeFilter: ["open"] });
     $("docs").onclick = showShelf;
     narrow.addEventListener("change", () => {
       if ($("shelf").open) {
@@ -4168,7 +4172,8 @@ ${task.code}`, end, end);
   }
   function drawRow() {
     $("drop").hidden = $("refimg").hidden = $("aside").hidden = !ref;
-    $("rate").textContent = $("tip").textContent = $("rate").className = "";
+    putRate("");
+    $("tip").textContent = "";
     follow();
     refit();
     show();
@@ -4211,12 +4216,12 @@ ${task.code}`, end, end);
     }
     const why = whyNot();
     if (why) {
-      el.textContent = why;
-      el.className = $("tip").textContent = "";
+      putRate(why);
+      $("tip").textContent = "";
       draw2();
       return;
     }
-    if (el.querySelector("b")) el.classList.add("old");
+    if ($("ref").matches(".said")) el.classList.add("old");
     else el.textContent = "正在比对…";
     later = setTimeout(compare, 120, turn);
   }
@@ -4279,6 +4284,11 @@ ${task.code}`, end, end);
     };
     return shown.strokes.some((s) => s.shape !== "circle" && s.ends.some((id) => !shown.strokes.some((o) => o !== s && touches2(ob(id), o))));
   }
+  function putRate(html, cls = "") {
+    $("rate").innerHTML = html;
+    $("rate").className = cls;
+    $("ref").classList.toggle("said", !!cls);
+  }
   var percent = (v) => `${(Math.floor(v * 1e3) / 10).toFixed(1)}%`;
   var fine = (v) => `${(v * 100).toFixed(2)}%`;
   var about = (v) => v < 0.01 ? "不到 1% " : ` ${Math.round(v * 100)}% `;
@@ -4292,8 +4302,7 @@ ${task.code}`, end, end);
   };
   function drawScore(r, first) {
     const el = $("rate"), lack = Score.lack(r), lost2 = !ref.sure && r.hit < 0.5 && r.cover < 0.5;
-    el.innerHTML = lack ? `<b>未通过</b> ${lost2 ? "还对不上" : LACK[lack](r)}` : "<b>✓ 通过</b>";
-    el.className = lack ? "" : "good";
+    putRate(lack ? `<b>未通过</b> ${lost2 ? "还对不上" : LACK[lack](r)}` : "<b>✓ 通过</b>", lack ? "bad" : "good");
     settle(!lack);
     el.title = `该画的都画到，没有多画，轮廓接上，每条线离原图不超过图案对角线的 2%，就算通过。重合：两个图形叠起来，重合的面积除以合起来的面积。参考图按 ${ref.w} × ${ref.h} 像素比对`;
     $("tip").textContent = lost2 ? "接着改稿子，会自动重新比" : [
@@ -4458,6 +4467,7 @@ onmessage = (e) => {
     $("state").className = $("mark").className = cls;
     $("state").textContent = text;
     $("state").title = MEANING[cls] ?? "";
+    $("ref").classList.toggle("wrong", !!MEANING[cls]);
     $("state").hidden = $("mark").hidden = !text || src.value === doc.text && /pass|wait/.test(cls);
     $("mark").textContent = cls === "wait" ? "…" : /^[✕?]/.test(text) ? text[0] : cls === "undecided" ? "!" : "";
   }
@@ -4701,6 +4711,7 @@ onmessage = (e) => {
     $("cnt").textContent = !f ? "" : f.final ? aux ? "全部辅助线" : "成图" : at ? `第 ${at} / ${lastStep()} 步` : "开始";
     $("fin").textContent = f?.final && !aux ? "看辅助线" : "看成图";
     $("fin").disabled = !frames.at(-1)?.final;
+    $("say").classList.toggle("coded", !!code);
     $("from").hidden = !code;
     $("from").textContent = code && `${f.line}　${code}`;
     $("from").title = "到稿子里看这一行";
@@ -5536,7 +5547,7 @@ onmessage = (e) => {
     bar.hidden = !row.length;
     if (!row.length) $("acts").scrollLeft = rolled;
     bar.innerHTML = row.map(({ label, main, why }, i) => `<button type="button" data-i="${i}" class="${main ? "main" : ""}${i === best ? " next" : ""}"${why ? ' aria-disabled="true"' : ""}>${label}</button>`).join("");
-    if (typing && !typing.checkVisibility()) (row.length ? bar : $("acts")).querySelector("button:not([aria-disabled=true])")?.focus({ preventScroll: true });
+    if (typing && !typing.getClientRects().length) (row.length ? bar : $("acts")).querySelector("button:not([aria-disabled=true])")?.focus({ preventScroll: true });
   }
   function drawActs(bad, tip) {
     for (const b of $("acts").children) {
@@ -5811,7 +5822,7 @@ onmessage = (e) => {
   function paintBeckon() {
     const p = hand && !held && progress >= 1 ? beckon : null, el = $("beckon");
     el.hidden = !p;
-    if (p) el.style.translate = `${sx(p.x, p.y)}px ${sy(p.x, p.y)}px`;
+    if (p) el.style.transform = `translate(${sx(p.x, p.y)}px,${sy(p.x, p.y)}px)`;
   }
 
   // src/canvas/labels.js

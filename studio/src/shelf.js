@@ -1,5 +1,5 @@
 /* 选图：打开一份稿子，连同它的原稿；和“换一张图”那一页。 */
-import { $, esc, src, store, narrow } from './dom.js';
+import { $, app, esc, src, store, narrow } from './dom.js';
 import { DOCS, EXAMPLES, LESSON } from './data.js';
 import { mine, create, discard, isEmpty } from './mine.js';
 import { doc, hand as drawing, openDoc, becomeDoc } from './state.js';
@@ -75,6 +75,7 @@ function askDelete(b, e) { // 点一下先问，再点一下才删
 
 export function mountShelf() {
   mine();                                          // 以前的空白稿先搬好
+  new MutationObserver(() => app.classList.toggle('choosing', $('shelf').open)).observe($('shelf'), { attributeFilter: ['open'] }); // 开着的时候，盖在下面的都藏起来
   $('docs').onclick = showShelf;
   narrow.addEventListener('change', () => { if ($('shelf').open) { $('shelf').close(); showShelf(); } }); // 手机横过来
   $('shelfs').onclick = (e) => {

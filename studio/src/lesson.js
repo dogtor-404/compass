@@ -2,7 +2,7 @@
  *
  * 写到哪一步不另外记，每次都看稿子已经作出了什么，所以改稿、撤销、重新载入都对得上。
  * 名字随用户起，只看作出来的东西对不对。 */
-import { $, src, store, narrow } from './dom.js';
+import { $, app, src, store, narrow } from './dom.js';
 import { Kanon, LIB, LESSON } from './data.js';
 import { doc, now, shown, hand, moveTo } from './state.js';
 import { lastStep } from './timeline.js';
@@ -119,7 +119,7 @@ function draw() {
 
 function look() { task = survey(result()); done = task.count; all = task.all; } // 看看写到了第几步
 export function openLesson() { // 换了稿子：是教程就摆出来
-  $('lesson').hidden = doc !== LESSON;
+  $('lesson').hidden = doc !== LESSON; app.classList.toggle('taught', doc === LESSON);
   if (doc === LESSON) { look(); draw(); }
   hint();
 }

@@ -10,7 +10,7 @@ export async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch {}
   const back = document.activeElement, box = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
   box.style.cssText = 'position:fixed;top:0;opacity:0';
-  (document.querySelector('dialog:modal') || document.body).append(box); box.select();
+  ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(box); box.select();
   try { return document.execCommand('copy'); } catch { return false; } finally { box.remove(); back?.focus({ preventScroll: true }); }
 }
 

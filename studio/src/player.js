@@ -41,7 +41,7 @@ export function show() {
   $('bar').max = Math.max(0, n); $('bar').value = at; $('bar').disabled = n < 0;
   $('cnt').textContent = !f ? '' : f.final ? (aux ? '全部辅助线' : '成图') : at ? `第 ${at} / ${lastStep()} 步` : '开始';
   $('fin').textContent = f?.final && !aux ? '看辅助线' : '看成图'; $('fin').disabled = !frames.at(-1)?.final;
-  $('from').hidden = !code; $('from').textContent = code && `${f.line}　${code}`; $('from').title = '到稿子里看这一行';
+  $('say').classList.toggle('coded', !!code); $('from').hidden = !code; $('from').textContent = code && `${f.line}　${code}`; $('from').title = '到稿子里看这一行';
   $('word').innerHTML = f ? describe(f) : '正在一步步验算，算完就能看图';
   $('prev').disabled = at <= 0; $('next').disabled = at >= n; $('run').disabled = n < 0;
   $('deep').hidden = !shown?.steps.some((s) => s.inner);
