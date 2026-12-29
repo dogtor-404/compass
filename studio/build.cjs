@@ -12,10 +12,12 @@ const inScript = (text) => text.replace(/<\/script/g, '<\\/script');
 const GROUPS = [
   ['入门', '', ['flower', 'vesica', 'bisector', 'trisect']],
   ['盖工《古法画图》', 'gaigong/', ['three-centre-arch', 'cordoba-arch', 'umbrella', 'biohazard', 'nautilus', 'gothic-window', 'sharingan', 'mangekyo', 'eternal', 'batman']],
-  ['Logo', 'logo/', ['openai', 'google', 'apple', 'chrome', 'bluetooth', 'mcdonalds', 'benz', 'nike', 'chanel']],
+  ['Logo', 'logo/', ['openai', 'google', 'apple', 'chrome', 'bluetooth', 'mcdonalds', 'nike']],
 ];
-// 只放原图、还没有作法的，接在 Logo 一组后面。推出来以后挪到上面去
+// 只放原图、不给作法的，接在 Logo 一组后面。奔驰、香奈儿比较简单，留给用户当作业，稿子在 kanon/examples/logo；
+// 其余的还没推，推出来以后挪到上面去
 const BARE = {
+  benz: '奔驰', chanel: '香奈儿',
   airbnb: 'Airbnb', honda: '本田', xiaomi: '小米', cbs: 'CBS', tesla: '特斯拉', shell: '壳牌',
   youtube: 'YouTube', vw: '大众', instagram: 'Instagram', tiktok: 'TikTok', gucci: 'Gucci',
 };
