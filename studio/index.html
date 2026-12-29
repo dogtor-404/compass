@@ -206,7 +206,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .target #pic,.target #fig { visibility:hidden } /* 这时画面上只有 P、Q，和原图叠在一起反而碍眼 */
 .beside #aside { top:auto; bottom:10px } /* 一直放在旁边的，躲开画好的图 */
 @media(prefers-reduced-motion:reduce) {
-  #refimg,#aside { transition:none }
+  #refimg,#aside,#ref { transition:none }
 }
 #note {
   position:absolute;
@@ -288,7 +288,8 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 .doc td code { white-space:nowrap }
 
 .x { position:absolute; right:6px; top:6px; border:0; background:none; font-size:20px; padding:0; width:var(--target) }
-#ref { display:flex; align-items:center; gap:10px; padding:6px 18px; background:var(--tint); border-top:1px solid var(--rule); flex-wrap:wrap }
+#ref { display:flex; align-items:center; gap:10px; padding:6px 18px; background:var(--tint); border-top:1px solid var(--rule); flex-wrap:wrap; transition:opacity .3s,visibility .3s }
+#ref.early:not(:has(.reject,.undecided)) { opacity:0; visibility:hidden } /* 位置留着，画面才不会跳。有错随时都要看得见 */
 #state { flex:none; padding:2px 11px; border:1px solid; border-radius:99px; background:var(--paper); color:var(--green); font-size:14px; font-weight:650; white-space:nowrap }
 #state.reject { color:var(--err) }
 #state.undecided { color:var(--red) }
@@ -297,6 +298,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 #rate b { font:700 22px/1.2 var(--serif); font-variant-numeric:lining-nums; color:var(--ink); margin-right:5px }
 #rate.good b { color:var(--green) }
 #ref p { flex:1 1 200px; margin:0; color:var(--mute); font-size:14px }
+#ref p:empty { display:none }
 #rate.old { opacity:.45 }
 #rate:empty { display:none }
 #drop { position:static; flex:none; margin-left:auto }
@@ -429,7 +431,6 @@ dialog .x { right:12px; top:12px }
   #rate { flex:none }
   #drop { order:1 }
   #ref p { order:2; flex:1 1 100%; font-size:13px; line-height:1.35 }
-  #ref p:empty { display:none }
   #msg,.keys { padding-inline:12px }
   #msg { padding-block:4px }
   #msg dd { font-size:19px }
@@ -3496,6 +3497,7 @@ onmessage = (e) => {
       }
     } else last = 0;
     render();
+    $("ref").classList.toggle("early", playing || progress < 1 || at < lastStep());
     if (progress < 1 || playing) raf ||= requestAnimationFrame(tick);
     else last = 0;
   }
