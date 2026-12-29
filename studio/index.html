@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>尺规手记</title>
-<meta name="claude:search" content="尺规作图工作室。一边写 Kanon 作图稿，一边马上看到图，并逐步验算每一步是否合法。可以一步步播放、点选图形追溯到源码，也可以叠一张参考图对照。深绿和米白配色，画纸带点格。Straightedge and compass construction editor with live preview.">
+<meta name="claude:search" content="尺规作图工作室。一边写 Kanon 作图稿，一边马上看到图，并逐步验算每一步是否合法。可以一步步播放、点选图形追溯到源码，也可以叠一张参考图对照。深绿和米白配色。Straightedge and compass construction editor with live preview.">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <style>
 :root {
@@ -17,7 +17,6 @@
   --on:light-dark(#fffefa,#0e1512);
   --tint:light-dark(#eef4ed,#1a2822);
   --tint2:light-dark(#d7e6da,#2a3f35);
-  --dot:light-dark(#dcdfd3,#28352f);
   --pencil:light-dark(#4b8ca6,#7bb6cc);
   --red:light-dark(#c0431a,#f2916a);
   --err:light-dark(#b3261e,#ff9f92);
@@ -168,7 +167,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 #word b { color:var(--red) }
 #word b.ok { color:var(--green) }
 #say.old { opacity:.45 }
-.view { position:relative; flex:1; min-height:0; background:radial-gradient(circle,var(--dot) 1px,transparent 1.4px) center/20px 20px }
+.view { position:relative; flex:1; min-height:0 }
 #fig { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none }
 #fig:active { cursor:grabbing }
 #pic,#pic canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }

@@ -9,7 +9,6 @@
   --on:light-dark(#fffefa,#0e1512);
   --tint:light-dark(#eef4ed,#1a2822);
   --tint2:light-dark(#d7e6da,#2a3f35);
-  --dot:light-dark(#dcdfd3,#28352f);
   --pencil:light-dark(#4b8ca6,#7bb6cc);
   --red:light-dark(#c0431a,#f2916a);
   --err:light-dark(#b3261e,#ff9f92);
@@ -160,7 +159,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
 #word b { color:var(--red) }
 #word b.ok { color:var(--green) }
 #say.old { opacity:.45 }
-.view { position:relative; flex:1; min-height:0; background:radial-gradient(circle,var(--dot) 1px,transparent 1.4px) center/20px 20px }
+.view { position:relative; flex:1; min-height:0 }
 #fig { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none }
 #fig:active { cursor:grabbing }
 #pic,#pic canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
