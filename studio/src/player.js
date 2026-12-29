@@ -1,0 +1,91 @@
+/* 逐步播放：走到第几步、放到几成，以及“说明、进度条、按钮”这一排。 */
+import { $ } from './dom.js';
+import { shown, now, frames, at, progress, playing, deep, moveTo, setProgress, setPlaying, setDeep, setPicked } from './state.js';
+import { build, describe, lastStep, lineOf, codeAt } from './timeline.js';
+import { render, stale } from './canvas/render.js';
+import { markLines, reveal } from './editor.js';
+import { drawCard } from './card.js';
+
+const ICON = { play: 'M3 1.5v13L14 8z', pause: 'M3 2h4v12H3zM9 2h4v12H9z' };
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let speed = 1;
+
+/* ── 画面 ── */
+let raf = 0, last = 0, spent = 0;                  // last：上一帧的时刻；spent：这一步已经放了几毫秒
+export function draw() { stale(); raf ||= requestAnimationFrame(tick); } // 同一帧里要求多少次都只画一次
+
+// 每一帧往前走一点。偶尔有一帧慢了就慢半拍接着画，不跳过去
+function tick(t) {
+  raf = 0;
+  const f = frames[at];
+  if (f && (progress < 1 || playing)) {
+    spent += last ? Math.min(t - last, 34) * speed : 0; last = t;
+    if (progress < 1) setProgress(Math.min(1, spent / f.dur));
+    if (spent >= f.dur) {
+      if (playing && at < frames.length - 1) return go(at + 1); // 这一帧只换文字，下一帧再画图，两件事不挤在一起
+      stop();
+    }
+  } else last = 0;
+  render();
+  if (progress < 1 || playing) raf ||= requestAnimationFrame(tick); else last = 0;
+}
+
+// 状态变了：说明、按钮、画面、代码区的记号和卡片都跟上
+export function show() {
+  const n = frames.length - 1, f = frames[at], code = f?.line ? codeAt(f.line) : '';
+  $('bar').max = Math.max(0, n); $('bar').value = at; $('bar').disabled = n < 0;
+  $('cnt').textContent = !f ? '' : f.final ? '成图' : at ? `第 ${at} / ${lastStep()} 步` : '开始';
+  $('fin').ariaPressed = !!f?.final; $('fin').disabled = !frames.at(-1)?.final;
+  $('from').hidden = !code; $('from').textContent = code && `${f.line}　${code}`; $('from').title = '到稿子里看这一行';
+  $('word').innerHTML = f ? describe(f) : '正在一步步验算，算完就能看图';
+  $('prev').disabled = at <= 0; $('next').disabled = at >= n; $('run').disabled = n < 0;
+  $('deep').hidden = !shown?.steps.some((s) => s.inner);
+  draw(); markLines(); drawCard();
+}
+
+/* ── 走到哪一步 ── */
+export function go(step, animate = true) {
+  if (!frames.length) return;
+  moveTo(step, animate && !calm.matches ? 0 : 1); spent = 0;
+  show();
+  if (shown === now) reveal(frames[at].line);
+}
+export function stop() { setPlaying(false); drawRun('播放', ICON.play); } // 正在画的这一笔会画完
+function play() {
+  if (playing) return stop();
+  if (!frames.length) return;
+  setPlaying(true); drawRun('暂停', ICON.pause);
+  go(at === frames.length - 1 ? 0 : at + 1);
+}
+function drawRun(label, d) { $('run').ariaLabel = label; $('run').querySelector('path').setAttribute('d', d); }
+
+export function select(thing) { // 点选一样东西；null 是取消
+  stop(); setPicked(thing);
+  draw(); markLines(); drawCard();
+  if (thing && shown === now) reveal(lineOf(thing));
+}
+function toggleDeep() { // 展开或收起库函数，停在稿子的同一行
+  if (!frames.length) return;
+  stop();
+  const { line } = frames[at], end = at === frames.length - 1, list = build(shown, !deep);
+  setDeep(!deep, list, end ? list.length - 1 : Math.max(0, list.findIndex((f) => f.line === line)));
+  $('deep').ariaPressed = deep;
+  show();
+}
+
+export function mountPlayer() {
+  const walk = (step, animate) => { stop(); go(step, animate); };
+  $('prev').onclick = () => walk(at - 1);
+  $('next').onclick = () => walk(at + 1);
+  $('run').onclick = play;
+  $('bar').oninput = (e) => walk(+e.target.value, false);
+  $('fin').onclick = () => walk(frames[at].final ? lastStep() : frames.length - 1);
+  $('speed').value = 1; $('speed').onchange = () => { speed = +$('speed').value; };
+  $('deep').onclick = toggleDeep;
+  $('lab').onclick = () => { $('lab').ariaPressed = $('lab').ariaPressed !== 'true'; draw(); };
+  $('aux').value = 'auto'; $('aux').onchange = draw;
+  addEventListener('keydown', (e) => {
+    if (e.target.matches('textarea,select,input') || e.metaKey || e.ctrlKey || document.querySelector('dialog[open]')) return;
+    if (e.key === 'ArrowLeft') walk(at - 1); else if (e.key === 'ArrowRight') walk(at + 1); else if (e.key === 'Escape') select(null);
+  });
+}

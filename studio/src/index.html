@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>尺规手记</title>
+<meta name="claude:search" content="尺规作图工作室。一边写 Kanon 作图稿，一边马上看到图，并逐步验算每一步是否合法。可以一步步播放、点选图形追溯到源码，也可以叠一张参考图对照。深绿和米白配色，画纸带点格。Straightedge and compass construction editor with live preview.">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<style>
+/*@style*/
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <h1><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="16" cy="16" r="14.5"/><circle cx="11" cy="16" r="9.5"/><circle cx="21" cy="16" r="9.5"/><path d="M1.5 16H30.5M16 1.5V30.5"/><circle cx="16" cy="7.9" r="2.4" fill="var(--red)" stroke="none"/></svg><span>尺规手记</span></h1>
+    <button id="docs" aria-haspopup="dialog" title="换一份稿子"><span class="pic" id="docth"></span><span id="doct"></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button>
+    <div id="tabs" role="group" aria-label="看哪一屏"><button data-view="code" aria-pressed="false">稿子<b id="mark" aria-hidden="true"></b></button><button data-view="paper" aria-pressed="true">画面</button></div>
+    <button id="reset" hidden title="回到这份稿子原来的样子">还原</button>
+    <output id="state"></output>
+    <span class="gap"></span>
+    <button id="save" class="ico" aria-label="导出"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 11.5V2M5.5 5L9 1.8 12.500 5M3 9.500V16H15V9.500"/></svg><span>导出</span></button>
+    <button id="pick" class="ico main" aria-label="参考图"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.500" y="2.500" width="15" height="13" rx="2"/><circle cx="6" cy="7" r="1.400"/><path d="M2 13.500L7 10l3 2.500L13 9l3.500 3.500"/></svg><span id="pickt">参考图</span></button>
+  </header>
+
+  <section class="code" aria-label="作图稿">
+    <div class="ed"><div class="gut" id="gut"></div><pre id="hl" aria-hidden="true"></pre>
+      <textarea id="src" aria-label="作图稿文本" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div>
+    <div id="msg" role="status"></div>
+    <div class="keys" id="keys" role="group" aria-label="加一步"></div>
+  </section>
+
+  <section class="paper" id="paper" aria-label="图">
+    <div id="say"><span id="cnt"></span><span id="word" aria-live="polite"></span><button id="from" hidden></button></div>
+    <div class="view"><div id="under"><img id="refimg" alt="" hidden></div><div id="pic" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas><canvas></canvas></div><svg id="fig" role="group" aria-label="作图结果"></svg><div id="note" role="status" hidden></div><div id="card" hidden></div></div>
+    <div id="ref" hidden>
+      <label for="op">参考图</label><input id="op" type="range" min="0" max="100" value="45" aria-label="参考图深浅">
+      <output id="rate"></output>
+      <p id="tip"></p>
+      <button id="drop" class="x" aria-label="移除参考图" title="移除参考图">×</button>
+    </div>
+    <div class="tools" role="group" aria-label="看图">
+      <label>辅助线 <select id="aux"><option value="auto">动态</option><option value="all">全部</option><option value="none">隐藏</option></select></label>
+      <button id="lab" aria-pressed="true">名字</button>
+      <button id="deep" aria-pressed="false" hidden>展开库函数</button>
+      <span class="gap"></span>
+      <button id="fit">看全图</button>
+      <button id="fin" aria-pressed="false">看成图</button>
+    </div>
+    <div class="play" role="group" aria-label="逐步播放">
+      <div class="btns">
+        <button id="prev" aria-label="上一步"><svg viewBox="0 0 16 16"><path d="M12 2v12L4 8z"/></svg></button>
+        <button id="run" class="main" aria-label="播放"><svg viewBox="0 0 16 16"><path d="M3 1.5v13L14 8z"/></svg></button>
+        <button id="next" aria-label="下一步"><svg viewBox="0 0 16 16"><path d="M4 2v12l8-6z"/></svg></button>
+      </div>
+      <input id="bar" type="range" min="0" value="0" aria-label="第几步">
+      <select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+    </div>
+    <input id="file" type="file" accept="image/*" hidden>
+  </section>
+</div>
+
+<dialog id="shelf" closedby="any" aria-labelledby="shelft">
+  <button class="x" data-close aria-label="关闭">×</button>
+  <h1 id="shelft">换一份稿子</h1>
+  <div id="shelfs"></div>
+  <p class="foot"><button id="demo">放一张示例图试试</button> 手上没有参考图时，用它试一试</p>
+</dialog>
+
+<dialog id="out" closedby="any" aria-labelledby="outt">
+  <button class="x" data-close aria-label="关闭">×</button>
+  <h1 id="outt">导出</h1>
+  <img id="shot" alt="要导出的图">
+  <div class="row" id="kinds" role="group" aria-label="导出的样子"><button data-kind="fill" aria-pressed="true" autofocus>成图</button><button data-kind="line" aria-pressed="false">线稿</button><button data-kind="aux" aria-pressed="false">带辅助线</button></div>
+  <div class="row"><a class="btn main" id="png">存 PNG</a><a class="btn" id="svg">存 SVG</a><button id="copy">复制稿子</button></div>
+  <p id="told" role="status"></p>
+</dialog>
+<!-- 检查器和评分单独放：页面自己要用，后台线程也从这里取源码 -->
+<script id="kanon">/*@checker*/</script>
+<script id="score">/*@score*/</script>
+<script id="data" type="application/json">/*@data*/</script>
+<script>/*@app*/</script>
+</body>
+</html>

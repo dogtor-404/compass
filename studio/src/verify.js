@@ -1,0 +1,107 @@
+/* 验算：把稿子交给检查器，再把结论和报错写到页面上。
+ * 放在另一个线程里做，算得久也不耽误打字和播放。只有检查器能给出结论。 */
+import { $, esc, src } from './dom.js';
+import { Kanon, LIB, sourceOf } from './data.js';
+import { now, shown, frames, at, deep, ref, goal, opening, forgetResult, setResult } from './state.js';
+import { build, lastStep } from './timeline.js';
+import { refit } from './canvas/camera.js';
+import { place } from './canvas/underlay.js';
+import { show } from './player.js';
+import { match } from './reference.js';
+import { note } from './screen.js';
+
+/* ── 后台线程 ── */
+const WORKER = `
+let lib;
+onmessage = (e) => {
+  if (e.data.lib) { lib = e.data.lib; return; }
+  let r, error;
+  try { r = Kanon.check(e.data.text, lib); } catch (x) { error = String(x && x.message || x); }
+  postMessage({ id: e.data.id, r, error });
+};`;
+let worker = null, workerUrl = '', alone = false;  // alone：后台线程起不来，只能在本线程算
+let busy = false, job = 0;                         // job：第几次验算，旧的那次回来就不理
+
+function getWorker() { // 起不来就返回 null
+  if (worker || alone) return worker;
+  try {
+    workerUrl ||= URL.createObjectURL(new Blob([sourceOf('kanon'), WORKER], { type: 'text/javascript' }));
+    worker = new Worker(workerUrl);
+    worker.onmessage = (e) => { busy = false; if (e.data.id === job) finish(e.data.r, e.data.error); };
+    worker.onerror = (e) => { e.preventDefault(); worker = null; alone = true; if (busy) check(); };
+    worker.postMessage({ lib: LIB });
+  } catch { worker = null; alone = true; }
+  return worker;
+}
+function checkHere(id, text) {
+  if (id !== job) return;
+  let r, error;
+  try { r = Kanon.check(text, LIB); } catch (x) { error = String(x?.message || x); }
+  finish(r, error);
+}
+
+/* ── 一次验算：waiting → check → finish ── */
+let soon = 0, slow = 0;
+export function waiting() { // 稿子变了，原来的结论作废
+  forgetResult(); job++; match();
+  tell('wait', '正在验算…'); $('save').disabled = true; $('msg').className = 'old';
+  clearTimeout(slow);
+  slow = setTimeout(() => { if (shown) note('正在验算改过的稿子，图还是改之前的'); }, 500);
+}
+export function checkSoon() { clearTimeout(soon); soon = setTimeout(check, 120); } // 停下来不打字了再算
+export function check() {
+  clearTimeout(soon); waiting();
+  if (busy && worker) { worker.terminate(); worker = null; } // 旧的那次不用算完了
+  busy = true;
+  const id = job, text = src.value, w = getWorker();
+  if (w) w.postMessage({ id, text }); else setTimeout(checkHere, 30, id, text);
+}
+function finish(r, error) {
+  busy = false; clearTimeout(slow);
+  $('msg').className = '';
+  if (error) { // 检查器自己出了错，不能当成稿子的结论
+    tell('undecided', '检查器出错了'); $('msg').textContent = error; note('');
+    return;
+  }
+  const view = viewOf(r), list = build(view, deep), newRef = ref && (opening || !ref.k);
+  setResult(r, view, list, stepFor(list));
+  $('save').disabled = r.status !== 'pass' || !r.steps.length;
+  tell(r.status, r.status === 'pass' && !r.steps.length ? '还没有步骤' : { pass: '✓ 通过', reject: '✕ 拒绝', undecided: '? 无法判定' }[r.status]);
+  $('msg').innerHTML = r.problems.length ? r.problems.map(problemRow).join('') : r.stats ? statsRow(r.stats) : '';
+  note(noteFor(r, view));
+  $('pic').classList.toggle('stale', view !== r); $('say').classList.toggle('old', view !== r);
+  refit();
+  if (newRef) place();
+  show(); match(newRef);
+}
+
+function viewOf(r) { // 拿哪次结果来显示
+  if (r.complete || r.steps.length || !r.problems.length) { r.lines = src.value.split('\n'); return r; }
+  if (shown) return shown;
+  return Object.assign(Kanon.check('', LIB), { lines: [], blank: true }); // 一打开就有错，没有旧图可留
+}
+function stepFor(list) { // 停在第几步
+  const end = list.length - 1;
+  if (goal !== undefined) return Math.max(0, Math.min(goal, end));
+  if (opening) return end;
+  return at >= lastStep(frames) ? lastStep(list) : Math.min(at, lastStep(list)); // 改稿时停在最后一步作图上，不跳到成图，刚写的线才看得见
+}
+
+/* ── 写到页面上 ── */
+function tell(cls, text) { // 结论，手机上缩成“稿子”旁边的一个记号
+  $('state').className = $('mark').className = cls; $('state').textContent = text;
+  $('mark').textContent = cls === 'wait' ? '…' : /^[✓✕?]/.test(text) ? text[0] : cls === 'undecided' ? '!' : '';
+}
+function problemRow({ line, message, inner }) {
+  const where = inner ? `（在 ${esc(inner.fn)} 里，${esc(inner.src)} 第 ${inner.line} 行）` : '';
+  return `<button data-line="${line}">第 ${line} 行　${esc(message)}${where}</button>`;
+}
+function statsRow(s) {
+  return `<dl>${[['直线', s.lines], ['圆', s.circles], ['描边', s.strokes], ['步', s.steps]].map(([t, n]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join('')}</dl>`;
+}
+function noteFor(r, view) { // 画面和当前稿对不上时，说清楚是怎么回事
+  const first = r.problems[0], line = first?.line;
+  if (view.blank) return `第 ${line} 行有错，改好就能出图`;
+  if (view !== r) return `这是上一次能画出来的图。现在的稿子第 ${line} 行有错`;
+  return !r.complete && first ? `第 ${line} 行作不出来，图只画到它前面` : '';
+}

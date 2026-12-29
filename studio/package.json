@@ -1,0 +1,11 @@
+{
+  "name": "compass-studio",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node score.test.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

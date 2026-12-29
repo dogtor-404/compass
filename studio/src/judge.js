@@ -1,0 +1,34 @@
+/* 边缘相似度的计算，算法和容差见 ../score.js。也放在另一个线程里算，不耽误画面。 */
+import { Score, sourceOf } from './data.js';
+
+// 先送一张图（px）找边缘并记住，再送描边（pts）来比对
+const JUDGE = `
+let ref;
+onmessage = ({ data: d }) => postMessage({ id: d.id, r: judge(d) });
+function judge(d) {
+  if (d.px) { ref = Score.reference(d.px, d.w, d.h); return { w: d.w, h: d.h, at: ref.at }; }
+  return { best: Score.fit(ref, d.pts, d.lean, d.keep), here: Score.rate(ref, d.pts) };
+}`;
+let worker = null, here = null;                    // worker 是 false：后台线程起不来，用 here 在本线程算
+let asked = 0, lost = () => {};
+const jobs = new Map();                            // 还没回来的：编号 → 回来后做什么
+
+export function whenLost(fn) { lost = fn; }        // 后台线程中途坏了，没算完的都作废，要重新问
+export function ask(d, done) {
+  d.id = ++asked; jobs.set(d.id, done);
+  if (worker === null) start();
+  if (worker) { worker.postMessage(d); return; }
+  here ||= new Function('Score', `const self = {}; let onmessage; ${JUDGE}; return judge;`)(Score);
+  setTimeout(() => answer({ id: d.id, r: here(d) }), 30);
+}
+function start() {
+  try {
+    worker = new Worker(URL.createObjectURL(new Blob([sourceOf('score'), JUDGE], { type: 'text/javascript' })));
+    worker.onmessage = (e) => answer(e.data);
+    worker.onerror = (e) => { e.preventDefault(); worker = false; jobs.clear(); lost(); };
+  } catch { worker = false; }
+}
+function answer({ id, r }) {
+  const done = jobs.get(id);
+  jobs.delete(id); done?.(r);
+}

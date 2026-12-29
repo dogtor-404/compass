@@ -1,0 +1,38 @@
+/* 图形本身的几何，以 PQ 为 1，y 轴向上。和镜头、屏幕无关。 */
+import outline from '../../outline.js';
+import { shown } from '../state.js';
+
+export const TAU = 2 * Math.PI;
+export const mix = (a, b, t) => a + (b - a) * t;
+export const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+// 弧的起点角，和逆时针转过的角
+export function sweepOf(s) {
+  const on = shown.objects[s.on], [A, B] = s.ends.map((id) => shown.objects[id]), from = Math.atan2(A.y - on.y, A.x - on.x);
+  return [from, (Math.atan2(B.y - on.y, B.x - on.x) - from + 2 * TAU) % TAU];
+}
+
+// 描边连成的轮廓，见 outline.js。算过就记在结果上
+export const finished = () => (shown.finished ||= outline(shown));
+
+// 图形占多大地方。all：辅助圆也算进去
+export function bounds(all) {
+  const xs = [], ys = [], put = (x, y) => { xs.push(x); ys.push(y); };
+  const round = (c) => { put(c.x - c.r, c.y - c.r); put(c.x + c.r, c.y + c.r); };
+  for (const ob of shown.objects) {
+    if (ob.x === undefined || !shown.own.has(ob.id)) continue;
+    if (ob.type === 'point') put(ob.x, ob.y);
+    if (ob.type === 'circle' && all) round(ob);
+  }
+  for (const s of shown.strokes) { // 描边的两端、弧的最高最低最左最右处也算，搬过去的那几份没有名字，全靠这里
+    const c = shown.objects[s.on];
+    if (s.shape === 'circle') { round(c); continue; }
+    s.ends.forEach((id) => put(shown.objects[id].x, shown.objects[id].y));
+    if (s.shape !== 'arc') continue;
+    const [from, sweep] = sweepOf(s);
+    for (let q = 0; q < 4; q++) {
+      if (((q * TAU) / 4 - from + 2 * TAU) % TAU < sweep) put(c.x + c.r * [1, 0, -1, 0][q], c.y + c.r * [0, 1, 0, -1][q]);
+    }
+  }
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}

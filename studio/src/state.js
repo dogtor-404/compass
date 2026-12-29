@@ -1,0 +1,39 @@
+/* 几个组件共用的状态。
+ *
+ * 别的文件导入以后只能读；要改，就调用下面的函数。直接赋值的话，打包时会报错。
+ * 镜头也是状态，只和画布有关，放在 canvas/camera.js，规矩一样。 */
+import { DOCS } from './data.js';
+
+export let doc = DOCS[0];          // 打开的是哪份稿子
+export let now = null;             // 当前稿的检查结果。正在验算时是 null
+export let shown = null;           // 正在显示的那次结果。当前稿画不出来时，留着上一次能画的
+export let frames = [];            // 时间轴，由 timeline.js 的 build 排出来
+export let at = 0;                 // 停在第几步
+export let progress = 1;           // 这一步画到几成，1 是画完
+export let playing = false;
+export let picked = null;          // 点选的东西：{ id } 是点、线、圆，{ k } 是第 k 笔描边
+export let deep = false;           // 是否展开库函数
+export let ref = null;             // 参考图：图片、大小、边缘和摆放位置，见 reference.js
+export let goal;                   // 验算完要停在第几步。没指定时是 undefined
+export let opening = false;        // 刚换了稿子，第一次验算还没完
+
+/* 稿子和验算 */
+export function openDoc(next, step) {
+  doc = next; goal = step; opening = true;
+  shown = null; frames = []; at = 0; progress = 1; picked = null;
+}
+export function forgetResult() { now = null; }
+export function setResult(result, view, list, step) { // result：这次的结果；view：拿来显示的那次
+  if (view !== shown) picked = null;
+  now = result; shown = view; frames = list; at = step; progress = 1;
+  goal = undefined; opening = false;
+}
+
+/* 时间轴 */
+export function moveTo(step, p) { at = Math.max(0, Math.min(frames.length - 1, step)); progress = p; picked = null; }
+export function setProgress(p) { progress = p; }
+export function setPlaying(on) { playing = on; }
+export function setDeep(on, list, step) { deep = on; frames = list; at = step; progress = 1; picked = null; }
+
+export function setPicked(thing) { picked = thing; progress = 1; }
+export function setRef(next) { ref = next; }

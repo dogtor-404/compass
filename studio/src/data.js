@@ -1,0 +1,12 @@
+/* 打包时装进网页的东西：检查器、评分、作图库和示例。放在 index.html 末尾的几个 script 标签里。 */
+import { $ } from './dom.js';
+
+export const { Kanon, Score } = window;
+export const sourceOf = (id) => $(id).textContent;  // 后台线程要的是源码
+export const { LIB, EXAMPLES } = JSON.parse($('data').textContent);
+
+const BLANK = {
+  id: 'blank', group: EXAMPLES[0].group, title: '空白稿', text: '// 从 P、Q 两个点开始\n',
+  pic: '<svg viewBox="-1 -1 3 2"><circle r=".07" fill="currentColor"/><circle cx="1" r=".07" fill="currentColor"/></svg>',
+};
+export const DOCS = [BLANK, ...EXAMPLES];

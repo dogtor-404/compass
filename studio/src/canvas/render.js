@@ -1,0 +1,125 @@
+/* 画出“第 at 步、画到 progress”这一帧。
+ *
+ * 一步开始时把不变的东西画好放着（paintBack），之后每一帧只画在变的（paintLive）。
+ * 放完以后全部按固定次序重画一遍（paintAll），所以走完动画和直接跳到这一步，画面一模一样。
+ * 播放时每一帧都会走到这里，不要读布局尺寸。 */
+import { $ } from '../dom.js';
+import { shown, frames, at, progress, playing, picked } from '../state.js';
+import { FADE } from '../timeline.js';
+import { mix, ease, finished } from './geometry.js';
+import { size, cam, moved, eye, look, refit, fit, fitPart } from './camera.js';
+import { theme, rgb, blend, states, curveStyle, inkStyle, dotStyle, between } from './appearance.js';
+import { CURVE, CURVE_LIVE, FINAL, TOP, TOP_LIVE, wipe, resize } from './layers.js';
+import { drawCurve, drawInk, drawDot, drawText } from './draw.js';
+import { labels } from './labels.js';
+import { inked, overlay } from './underlay.js';
+
+const PULL = 420;                                  // 成图先用这么多毫秒填色，再拉近
+export let fresh = false;                          // 画布上的东西还算不算数
+let wasStill = true, wasClose = false;             // 上一次画的时候停着没有、拉近没有
+export function stale() { fresh = false; }
+
+export function render() {
+  if (!size.W || !size.H) return;
+  if (!frames.length) {
+    if (!fresh) { resize(); wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE); fresh = true; }
+    return;
+  }
+  const f = frames[at], ms = progress * f.dur, still = progress >= 1 || ms >= f.draw;
+  const close = still && f.final && !moved;        // 成图拉近到图案本身，别的步骤要给辅助线留位置
+  if (wasClose !== close) refit();
+  if (!cam) { fit(close, inked()); wasClose = close; fresh = false; }
+  if (!fresh || still !== wasStill) {
+    look(); resize(); overlay(); wipe(FINAL);
+    if (f.final) paintFinal();
+    if (still) paintAll(); else paintBack();
+    fresh = true; wasStill = still;
+  }
+  if (f.final && !still && !moved && ms > PULL) {  // 先填色，再拉近
+    fitPart(ease((ms - PULL) / (f.draw - PULL)), inked(), () => { wipe(FINAL); paintFinal(); });
+  }
+  FINAL.canvas.style.opacity = f.final ? (still ? 1 : ease(ms / PULL)) : 0;
+  if (!still) paintLive(ms);
+  else if (playing && at < frames.length - 1 && !memo.has(at + 1)) prepared(at + 1); // 歇着的时候把下一步算好
+}
+
+/* 每一步的状态和名字位置。镜头和开关不变时，算过的步不再算 */
+const memo = new Map();
+let memoKey = '', memoOf = null;
+function prepared(i) {
+  const key = [cam.x, cam.y, cam.k, size.W, size.H, $('aux').value, $('lab').ariaPressed, theme.ink].join();
+  if (key !== memoKey || memoOf !== frames) { memo.clear(); memoKey = key; memoOf = frames; }
+  if (!memo.has(i)) {
+    const st = states(i);
+    if (memo.size > 3) memo.delete(memo.keys().next().value);
+    memo.set(i, { st, names: i < 0 ? new Map() : labels(st, i) });
+  }
+  return memo.get(i);
+}
+function preparedPicked() { // 点选了东西时另算，不记
+  const st = states(at, picked);
+  return { st, names: labels(st, at) };
+}
+
+function paintAll() { // 不在动：按固定次序全部画好
+  const n = shown.objects.length, { st, names } = picked ? preparedPicked() : prepared(at);
+  wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
+  for (const ob of shown.objects) if (st[ob.id] && ob.type !== 'point') drawCurve(CURVE, ob, curveStyle(st[ob.id]));
+  shown.strokes.forEach((s, k) => { if (st[n + k]) drawInk(TOP, s, inkStyle(st[n + k])); });
+  for (const ob of shown.objects) if (st[ob.id] && ob.type === 'point') drawDot(TOP, ob, dotStyle(st[ob.id]));
+  names.forEach((t) => drawText(TOP, t, t.c, t.a));
+  plan = null;
+}
+
+let plan = null;                                   // 这一步里在变的东西
+const same = (a, b) => a && b && a.x === b.x && a.y === b.y && a.a === b.a && a.c === b.c;
+function paintBack() { // 要动了：画好不变的，挑出在变的
+  const n = shown.objects.length, { st: a, names: before } = prepared(at - 1), { st: b, names: after } = prepared(at);
+  const when = new Map();                          // 新画的东西在哪一小段里画
+  for (const x of frames[at].parts) {
+    x.made.forEach((id) => when.set(id, x));
+    if (x.stroke >= 0) when.set(n + x.stroke, x);
+  }
+  wipe(CURVE, CURVE_LIVE, TOP, TOP_LIVE);
+  plan = { curves: [], inks: [], dots: [], names: [] };
+  const sort = (i, thing, list, style, g, put) => {
+    if (!a[i] && !b[i]) return;
+    if (a[i] === b[i]) return put(g, thing, style(b[i]));
+    const x = a[i] ? null : when.get(i);           // 新画的有自己的时段，其余只是明暗变化
+    list.push({ thing, x, from: style(a[i]), to: style(b[i]) });
+  };
+  for (const ob of shown.objects) if (ob.type !== 'point') sort(ob.id, ob, plan.curves, curveStyle, CURVE, drawCurve);
+  shown.strokes.forEach((s, k) => sort(n + k, s, plan.inks, inkStyle, TOP, drawInk));
+  for (const ob of shown.objects) if (ob.type === 'point') sort(ob.id, ob, plan.dots, dotStyle, TOP, drawDot);
+  for (const id of new Set([...before.keys(), ...after.keys()])) {
+    const s = before.get(id), t = after.get(id);
+    if (same(s, t)) drawText(TOP, t, t.c, t.a); else plan.names.push({ s, t, x: a[id] ? null : when.get(id) });
+  }
+}
+function paintLive(ms) {
+  const e = ease(ms / FADE), part = (x) => ease((ms - x.from) / (x.to - x.from));
+  const each = (list, g, put) => {
+    for (const { thing, x, from, to } of list) if (x) put(g, thing, to, part(x)); else put(g, thing, between(from, to, e));
+  };
+  wipe(CURVE_LIVE, TOP_LIVE);
+  each(plan.curves, CURVE_LIVE, drawCurve); each(plan.inks, TOP_LIVE, drawInk); each(plan.dots, TOP_LIVE, drawDot);
+  for (const { s, t, x } of plan.names) {          // s、t：这个名字上一步和这一步的样子
+    if (x && t) drawText(TOP_LIVE, t, t.c, t.a * ease((ms - mix(x.from, x.to, 0.6)) / 160)); // 东西快画完时名字才出来
+    else if (s && t && s.x === t.x && s.y === t.y) drawText(TOP_LIVE, t, blend(s.c, t.c, e), mix(s.a, t.a, e));
+    else {
+      if (s) drawText(TOP_LIVE, s, s.c, s.a * (1 - e));
+      if (t) drawText(TOP_LIVE, t, t.c, t.a * e);
+    }
+  }
+}
+
+function paintFinal() { // 填色里面的线反白，外面的线照常
+  const g = FINAL, q = finished();
+  g.save();
+  g.transform(eye.ax, eye.ay, -eye.ay, eye.ax, eye.x, eye.y);
+  g.fillStyle = g.strokeStyle = rgb(theme.ink); g.lineWidth = 3 / eye.s; g.lineCap = 'butt';
+  g.fill(new Path2D(q.fill), 'evenodd');
+  g.globalCompositeOperation = 'xor';
+  g.stroke(new Path2D(q.open));
+  g.restore();
+}
