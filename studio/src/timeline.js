@@ -1,6 +1,7 @@
 /* 时间轴：把检查器的结果排成一步一步，并写出每一步的说明。
- * 默认稿子里的一行是一步，展开后库函数里的每一步都单独看。
- * 画面只由“第几步”和“这一步画到几成”决定，播放、拖动、回退都用它。 */
+ * 默认稿子里的一行是一帧，展开后库函数里的每一步都单独是一帧。
+ * 画面只由“第几帧”和“这一帧画到几成”决定，播放、拖动、回退都用它。
+ * 页面上写的步数不是第几帧，是到这一帧为止一共作了几步（count）：函数、对称、旋转都拆开算，断言不算，和检查器报的一样。 */
 import { esc } from './dom.js';
 import { shown, frames, deep, aux, ref } from './state.js';
 
@@ -10,6 +11,7 @@ export const LEAVE = 360;                          // 库函数里面的线画�
 
 // 最后一步作图。有描边时它后面还有一帧成图
 export const lastStep = (list = frames) => list.length - (list.at(-1)?.final ? 2 : 1);
+const works = (steps) => steps.filter((s) => s.op !== 'assert').length; // 算几步
 export const nameOf = (id) => shown.objects[id].name;
 export const codeAt = (line) => (shown.lines[line - 1] || '').replace(/\/\/.*/, '').trim();
 
@@ -19,9 +21,9 @@ export function lineOf(thing) { // 搬来的一笔追到原来那一笔所在的
   return s.of !== undefined ? s.inner.line : s.line;
 }
 
-/* 每一步：line 稿子第几行，inner 在哪个库函数里，copy 是不是对称或旋转搬来的，steps 检查器的步骤，
+/* 每一帧：line 稿子第几行，inner 在哪个库函数里，copy 是不是对称或旋转搬来的，steps 检查器的步骤，
  * made 作出了什么，uses 用到了什么，passing 库函数里面画一遍就消失的东西，strokes 描了哪几笔，
- * parts 动画分几小段，final 是不是成图 */
+ * parts 动画分几小段，count 到这里一共作了几步，final 是不是成图 */
 const blankFrame = (line, inner) => ({ line, inner, copy: '', steps: [], made: new Set(), uses: new Set(), passing: new Set(), all: [], strokes: [], parts: [] });
 const given = (r, f) => (r.lines[f.line - 1] || '').replace(/\/\/.*/, '').match(/[A-Za-z]\w*/g).slice(1); // 块开头括号里的名字
 
@@ -37,8 +39,10 @@ export function build(r, deep) {
   r.born = []; r.strokeAt = []; r.tick = []; r.mid = null;
   const list = collect(r, deep);
   if (r.strokes.length) list.push({ ...blankFrame(0), final: true });
+  let count = 0;
   list.forEach((f, i) => {
     f.uses = new Set(f.copy ? given(r, f).map((n) => r.names[n]).filter((id) => id !== undefined) : f.all.filter((id) => !f.made.has(id)));
+    f.count = count += works(f.steps);
     f.made.forEach((id) => { r.born[id] = i; });
     if (!deep && !f.copy) f.passing = new Set(f.steps.flatMap((s) => (s.inner && !hushed(r, s, deep) ? s.made : [])).filter((id) => !r.own.has(id)));
     f.strokes.forEach((k) => { r.strokeAt[k] = i; });
@@ -106,7 +110,7 @@ function describeCopy(f) {
   return how + (n ? `，描出另外 ${n} 笔` : '，没有新的描边');
 }
 function describeCall(f) {
-  const own = [...f.made].filter((id) => shown.own.has(id)), n = f.steps.filter((x) => x.op !== 'assert').length;
+  const own = [...f.made].filter((id) => shown.own.has(id)), n = works(f.steps);
   return `用 ${esc(f.steps[0].inner?.fn || '')} 作出 ${boldAll(own)}，里面有 ${n} 步`;
 }
 function describeStep(f) {

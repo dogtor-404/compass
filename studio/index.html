@@ -3160,6 +3160,7 @@ stroke ground</pre>
   var FADE = 280;
   var LEAVE = 360;
   var lastStep = (list2 = frames) => list2.length - (list2.at(-1)?.final ? 2 : 1);
+  var works = (steps) => steps.filter((s) => s.op !== "assert").length;
   var nameOf = (id) => shown.objects[id].name;
   var codeAt = (line2) => (shown.lines[line2 - 1] || "").replace(/\/\/.*/, "").trim();
   function lineOf2(thing) {
@@ -3179,8 +3180,10 @@ stroke ground</pre>
     r.mid = null;
     const list2 = collect(r, deep2);
     if (r.strokes.length) list2.push({ ...blankFrame(0), final: true });
+    let count = 0;
     list2.forEach((f, i) => {
       f.uses = new Set(f.copy ? given(r, f).map((n) => r.names[n]).filter((id) => id !== void 0) : f.all.filter((id) => !f.made.has(id)));
+      f.count = count += works(f.steps);
       f.made.forEach((id) => {
         r.born[id] = i;
       });
@@ -3247,7 +3250,7 @@ stroke ground</pre>
     return how + (n ? `，描出另外 ${n} 笔` : "，没有新的描边");
   }
   function describeCall(f) {
-    const own = [...f.made].filter((id) => shown.own.has(id)), n = f.steps.filter((x) => x.op !== "assert").length;
+    const own = [...f.made].filter((id) => shown.own.has(id)), n = works(f.steps);
     return `用 ${esc(f.steps[0].inner?.fn || "")} 作出 ${boldAll(own)}，里面有 ${n} 步`;
   }
   function describeStep(f) {
@@ -4495,7 +4498,7 @@ onmessage = (e) => {
     return `<button data-line="${line2}">第 ${line2} 行　${esc(message)}${where}</button>`;
   }
   function statsRow(s) {
-    return `<dl>${[["直线", s.lines], ["圆", s.circles], ["描边", s.strokes], ["步", ""]].map(([t, n]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join("")}</dl>`;
+    return `<dl>${[["直线", s.lines], ["圆", s.circles], ["描边", s.strokes], ["步", s.steps]].map(([t, n]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join("")}</dl>`;
   }
   function noteFor(r, view) {
     const first = r.problems[0], line2 = first?.line;
@@ -4727,9 +4730,8 @@ onmessage = (e) => {
     $("bar").max = Math.max(0, n);
     $("bar").value = at;
     $("bar").disabled = n < 0;
-    $("cnt").textContent = !f ? "" : f.final ? aux ? "全部辅助线" : "成图" : at ? `第 ${at} / ${lastStep()} 步` : "开始";
-    const total = $("msg").querySelector("dl div:last-child dd");
-    if (total) total.textContent = lastStep();
+    $("cnt").textContent = !f ? "" : f.final ? aux ? "全部辅助线" : "成图" : f.count ? `第 ${f.count} / ${frames.at(-1).count} 步` : "开始";
+    $("bar").setAttribute("aria-valuetext", $("cnt").textContent);
     $("fin").textContent = f?.final && !aux ? "看辅助线" : "看成图";
     $("fin").disabled = !frames.at(-1)?.final;
     $("from").hidden = !code;

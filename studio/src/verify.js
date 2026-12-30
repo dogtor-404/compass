@@ -104,8 +104,8 @@ function problemRow({ line, message, inner }) {
   const where = inner ? `（在 ${esc(inner.fn)} 里，${esc(inner.src)} 第 ${inner.line} 行）` : '';
   return `<button data-line="${line}">第 ${line} 行　${esc(message)}${where}</button>`;
 }
-function statsRow(s) { // 步数和播放的是同一个，由 player.js 的 show 填上
-  return `<dl>${[['直线', s.lines], ['圆', s.circles], ['描边', s.strokes], ['步', '']].map(([t, n]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join('')}</dl>`;
+function statsRow(s) {
+  return `<dl>${[['直线', s.lines], ['圆', s.circles], ['描边', s.strokes], ['步', s.steps]].map(([t, n]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join('')}</dl>`;
 }
 function noteFor(r, view) { // 画面和当前稿对不上时，说清楚是怎么回事
   const first = r.problems[0], line = first?.line;
