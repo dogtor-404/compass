@@ -4450,7 +4450,7 @@ onmessage = (e) => {
     return `<button data-line="${line2}">第 ${line2} 行　${esc(message)}${where}</button>`;
   }
   function statsRow(s) {
-    return `<dl>${[["直线", s.lines], ["圆", s.circles], ["描边", s.strokes], ["步", s.steps]].map(([t, n]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join("")}</dl>`;
+    return `<dl>${[["直线", s.lines], ["圆", s.circles], ["描边", s.strokes], ["步", ""]].map(([t, n]) => `<div><dt>${t}</dt><dd>${n}</dd></div>`).join("")}</dl>`;
   }
   function noteFor(r, view) {
     const first = r.problems[0], line2 = first?.line;
@@ -4683,6 +4683,8 @@ onmessage = (e) => {
     $("bar").value = at;
     $("bar").disabled = n < 0;
     $("cnt").textContent = !f ? "" : f.final ? aux ? "全部辅助线" : "成图" : at ? `第 ${at} / ${lastStep()} 步` : "开始";
+    const total = $("msg").querySelector("dl div:last-child dd");
+    if (total) total.textContent = lastStep();
     $("fin").textContent = f?.final && !aux ? "看辅助线" : "看成图";
     $("fin").disabled = !frames.at(-1)?.final;
     $("say").classList.toggle("coded", !!code);
