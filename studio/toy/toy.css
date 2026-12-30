@@ -6,7 +6,7 @@ html { overscroll-behavior:none }
 #hl [data-video] :is(span,i) { color:var(--green); text-decoration:underline; text-underline-offset:4px }
 #todo:empty { display:none }                           /* 正在动手画，教程那里没有按钮 */
 
-#about { width:min(640px,calc(100vw - 24px)) }
+#about { width:min(640px,var(--wide)) }
 #about .x { position:sticky; float:right; right:auto; top:-8px; margin:-8px -8px 0 0; border-radius:99px; background:var(--ground) } /* 往下翻也一直在角上 */
 #about .doc { margin:0; padding:0; border:0 }
 #about h2 { margin:22px 0 8px; font:700 19px/1.4 var(--serif); color:var(--ink) }

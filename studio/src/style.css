@@ -373,7 +373,9 @@ dialog {
   border-radius:22px;
   box-shadow:var(--shade);
   padding:20px 22px 22px;
-  width:min(860px,calc(100vw - 24px));
+  inset:var(--top) var(--right) var(--bottom) var(--left); /* 在没被盖住的那一块里居中 */
+  --wide:calc(100vw - 24px - var(--left) - var(--right));
+  width:min(860px,var(--wide));
   max-height:calc(var(--tall) - 24px - var(--top) - var(--bottom));
   overflow:auto;
   overscroll-behavior:contain;
@@ -402,7 +404,7 @@ dialog .x { right:12px; top:12px }
 .own { position:relative; display:grid }
 .own .x { position:absolute; right:0; top:0; display:block; padding:0; font-size:20px; color:var(--mute) }
 .own .x.sure { width:auto; padding:0 10px; font-size:14px; font-weight:650; background:var(--err); color:var(--on) }
-#out { width:min(560px,calc(100vw - 24px)) }
+#out { width:min(560px,var(--wide)) }
 #shot {
   display:block;
   width:100%;
@@ -553,6 +555,7 @@ dialog .x { right:12px; top:12px }
   #shelf {
     grid-area:main;
     position:relative;
+    inset:auto;
     z-index:6;
     width:auto;
     height:auto;

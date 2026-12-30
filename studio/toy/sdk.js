@@ -22,11 +22,19 @@ const album = { // 只有 App 里有。交给 export.js
 function leaveRoom({ safeArea }) { // 顶栏、胶囊按钮、底部横条盖住的地方让出来
   for (const side of ['top', 'right', 'bottom', 'left']) document.documentElement.style.setProperty(`--${side}`, `${safeArea?.[side] || 0}px`);
 }
+const toAlbum = () => { setSaver(album); $('png').textContent = '存进相册'; };
+/* 照官方的写法直接读，读到了就是在 App 里。别先问 isSupport：那一下没等到 App 回答，就会当成不支持，字和按钮从此一直被盖住。
+ * 不在 App 里会报 unsupported，不用管；别的错是一时没读到，过一会儿再读 */
+function readRoom(toy, more = 4) {
+  toy.getContainerState().then((now) => { leaveRoom(now); toAlbum(); }, (x) => { if (x?.type !== 'unsupported' && more) setTimeout(readRoom, 800, toy, more - 1); });
+}
 
 export async function mountSdk() {
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-space]'); if (b) go('space', b.dataset.space); });
-  const toy = await ready, can = (name) => toy.isSupport(name).catch(() => false);
+  const toy = await ready;
   if (!toy) return;
-  if (await can('onContainerChange')) toy.onContainerChange(leaveRoom);
-  if (await can('saveImageToAlbum')) { setSaver(album); $('png').textContent = '存进相册'; }
+  readRoom(toy);
+  try { toy.onContainerChange(leaveRoom); } catch {}
+  addEventListener('resize', () => readRoom(toy)); // 手机转过来，盖住的地方就变了
+  if (await toy.isSupport('saveImageToAlbum').catch(() => false)) toAlbum();
 }
