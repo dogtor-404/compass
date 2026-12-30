@@ -47,7 +47,7 @@ export function mountPages() {
     main.querySelector('.copy')?.addEventListener('click', () => copyPage(main));
     main.querySelector('.blank')?.addEventListener('click', openBlank);
   }
-  document.querySelector('#skill .new').onclick = () => $('pick').click();
+  document.querySelector('#skill .new')?.addEventListener('click', () => $('pick').click()); // Toy 里没有
   document.querySelector('#about .first').onclick = () => openIn(LESSON.id);
   addEventListener('hashchange', turnPage);
   turnPage();

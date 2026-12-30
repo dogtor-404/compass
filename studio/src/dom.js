@@ -3,7 +3,6 @@ export const $ = (id) => document.getElementById(id);
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export const app = $('app'), src = $('src'), fig = $('fig');
-export const typing = src.matches('textarea');     // 稿子能不能打字。B站 Toy 里只能看，见 ../toy/reader.js
 export const narrow = matchMedia('(max-width:760px)'); // 手机：稿子和画面各占一屏
 
 // 拷贝文字，返回成没成。嵌在别的网页里时新接口可能被拦，就用老办法再试一次：选中一段看不见的字，趁浏览器来拿的时候把要的文字给它
@@ -23,3 +22,4 @@ const box = (area) => ({
   set(k, v) { try { v === null ? window[area].removeItem(k) : window[area].setItem(k, v); return true; } catch { return false; } }, // 存没存进去
 });
 export const store = box('localStorage'), here = box('sessionStorage');
+store.help = '可能是存满了，到“换一张图”里删几份旧的';  // 没存进去的时候怎么办

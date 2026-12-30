@@ -1,34 +1,36 @@
-/* B站 Toy 版的入口。组件都是 ../src 里的，这里只装用得着的，再加上几样 Toy 才有的。打包见 build.cjs。
+/* B站 Toy 版的入口。页面和组件都是网页版的（../src），这里换掉几处，再加上几样 Toy 才有的。打包见 build.cjs。
  *
- *   old.js     旧手机浏览器缺的方法        reader.js  稿子只能看，点一行画面就走到那一步
- *   sdk.js     B站 的接口：跳转、存相册    cloud.js   存档，本机一份、云端一份
- *   toy.css    和网页版不一样的样式        index.html 页面。教程、画面、选图这几块从 ../src/index.html 里取
+ *   old.js     旧手机浏览器缺的方法        links.js  跳到 B站 的视频、空间
+ *   sdk.js     B站 的接口，存相册          cloud.js  存档，本机一份、云端一份
+ *   words.js   打的字先过检测              toy.css   和网页版不一样的样式
  *
- * 和网页版差在哪：不能打字、不能放自己的图（Toy 里放开这些要另外申请），没有 Kanon、Skill 两页；
- * 只有浅色，发布时“展示主题”选浅色；原图单独放成文件，不塞在网页里。 */
+ * 和网页版差在哪：不能放自己的图；只有浅色，发布时“展示主题”选浅色；原图单独放成文件，不塞在网页里。 */
 import './old.js';
 import { $, src, store } from '../src/dom.js';
-import { mountReader } from './reader.js';
 import { load, quietly } from './cloud.js';
 import { mountSdk } from './sdk.js';
+import { mountLinks } from './links.js';
+import { mountWords } from './words.js';
 import { LESSON } from '../src/data.js';
 import { doc } from '../src/state.js';
 import { readTheme } from '../src/canvas/appearance.js';
 import { mountGestures } from '../src/canvas/gestures.js';
-import { mountScreen, popUp } from '../src/screen.js';
+import { mountScreen } from '../src/screen.js';
 import { mountEditor } from '../src/editor.js';
-import { mountPlayer, stop } from '../src/player.js';
+import { mountKeys } from '../src/keys.js';
+import { mountPlayer } from '../src/player.js';
 import { mountCard } from '../src/card.js';
 import { mountReference } from '../src/reference.js';
 import { mountExport } from '../src/export.js';
 import { mountShelf, open, resume } from '../src/shelf.js';
+import { mountPages } from '../src/pages.js';
 import { mountLesson, firstId } from '../src/lesson.js';
 import { mountHand } from '../src/hand/hand.js';
 
 readTheme();
-mountScreen(); mountEditor(); mountReader(); mountPlayer(); mountCard();
-mountGestures(); mountReference(); mountExport(); mountShelf(); mountLesson(); mountHand(); mountSdk();
-$('info').onclick = (e) => { stop(); popUp($('about'), e); };
+mountLinks(); mountWords();
+mountScreen(); mountEditor(); mountKeys(); mountPlayer(); mountCard();
+mountGestures(); mountReference(); mountExport(); mountShelf(); mountPages(); mountLesson(); mountHand(); mountSdk();
 
 /* 等存档到了再打开，免得打开了又换。网慢就先开着，到了再对一遍 */
 const PATIENCE = 1500;

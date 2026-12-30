@@ -1,6 +1,6 @@
 /* 验算：把稿子交给检查器，再把结论和报错写到页面上。
  * 放在另一个线程里做，算得久也不耽误打字和播放。只有检查器能给出结论。 */
-import { $, esc, src, typing } from './dom.js';
+import { $, esc, src, store } from './dom.js';
 import { Kanon, LIB, LESSON, sourceOf } from './data.js';
 import { doc, now, shown, frames, at, deep, ref, goal, onward, opening, hand, forgetResult, setResult } from './state.js';
 import { build, lastStep } from './timeline.js';
@@ -58,9 +58,13 @@ export function check() {
   const id = job, text = whole(src.value), w = getWorker();
   if (w) w.postMessage({ id, text }); else setTimeout(checkHere, 30, id, text);
 }
+let refusal = () => null;                          // 有的地方打的字要先过检测，没过的不画。返回一条报错，能用的返回 null
+export function setRefusal(f) { refusal = f; }     // 见 ../toy/words.js
 function finish(r, error) {
   busy = false; clearTimeout(slow);
   if (bounce(r, error)) return;                    // 点出来的一笔画不成，已经退回去重新算了
+  const refused = refusal();
+  if (refused) { r = paper({ status: 'reject', complete: false, problems: [refused] }); error = undefined; }
   $('msg').className = '';
   if (error) { // 检查器自己出了错，不能当成稿子的结论
     tell('undecided', '检查器出错了'); $('msg').textContent = error; note('');
@@ -80,10 +84,11 @@ function finish(r, error) {
   coach(); landed();
 }
 
+const paper = (more) => Object.assign(Kanon.check('', LIB), { lines: [], blank: true }, more); // 只有 P、Q 的白纸
 function viewOf(r) { // 拿哪次结果来显示
+  if (r.blank) return r;
   if (r.complete || r.steps.length || !r.problems.length) { r.lines = src.value.split('\n'); return r; }
-  if (shown) return shown;
-  return Object.assign(Kanon.check('', LIB), { lines: [], blank: true }); // 一打开就有错，没有旧图可留
+  return shown ?? paper();                         // 一打开就有错，没有旧图可留
 }
 function stepFor(list) { // 停在第几步
   const end = list.length - 1;
@@ -118,5 +123,5 @@ let warned = null;                                 // 哪一份说过没存进�
 function notKept() { // 动手画的时候只说一次，画完下一笔就收起来，不然一直盖着要点的图
   if (hand && warned === doc) return '';
   warned = doc;
-  return `这份没能存进浏览器，关掉网页就没了。${typing ? '可能是存满了，到“换一张图”里删几份旧的' : '登录 B站 以后会自动存'}`;
+  return `这份没能存进浏览器，关掉网页就没了。${store.help}`;
 }

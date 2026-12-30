@@ -2,7 +2,7 @@
  * 网页版见 build.cjs，B站 Toy 版见 toy/build.cjs。第一次用先在 studio 里 npm install。 */
 'use strict';
 const fs = require('fs'), path = require('path');
-const esbuild = require('esbuild'), thumbnail = require('./thumbnail.cjs');
+const esbuild = require('esbuild'), thumbnail = require('./thumbnail.cjs'), markdown = require('./markdown.cjs');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 
@@ -40,6 +40,12 @@ function examples(urlOf) { // 全部示例。urlOf：原稿的文件名换成网
   return list;
 }
 
+/* ── Kanon、Skill 两页的正文 ── */
+const SKILL = read('skill/SKILL.md').replace(/^---\n[\s\S]*?\n---\n+/, ''); // 开头那段是给 Skill 目录看的，聊天窗口用不上
+const GUIDE = read('kanon/guide.md');
+const [guideIntro, guideBody] = markdown(GUIDE).split(/\n(?=<h3>)([\s\S]*)/); // 开头的标题和一句话放在按钮上面
+const PAGES = { '<!--@skill-->': markdown(SKILL), '<!--@guide-intro-->': guideIntro, '<!--@guide-->': guideBody };
+
 /* ── 拼网页 ── */
 const inScript = (text) => text.replace(/<\/script/g, '<\\/script');
 const inJson = (data) => JSON.stringify(data).replace(/</g, '\\u003c');
@@ -54,4 +60,4 @@ function fill(html, parts) { // 网页里的每个记号换成对应的内容
   return html;
 }
 
-module.exports = { read, LIB, examples, inScript, inJson, bundle, fill };
+module.exports = { read, LIB, SKILL, GUIDE, PAGES, examples, inScript, inJson, bundle, fill };

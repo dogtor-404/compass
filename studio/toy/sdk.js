@@ -1,4 +1,4 @@
-/* B站 给 Toy 用的接口 window.toy。这里用三样：跳到 B站 的页面、把图存进手机相册、问 App 的顶栏底栏盖住了多少；云存档在 cloud.js。
+/* B站 给 Toy 用的接口 window.toy。这里管把图存进手机相册、问 App 的顶栏底栏盖住了多少；跳转在 links.js，文字检测在 words.js，云存档在 cloud.js。
  * 在别处打开没有这些，页面照样能用。说明在 https://www.bilibili.com/toy/publish/sdk */
 import { $ } from '../src/dom.js';
 import { setSaver } from '../src/export.js';
@@ -9,8 +9,7 @@ export const ready = new Promise((ok) => { // 接口载入好了。载入不了�
   if (window.toy || tag.done) done(); else { tag.addEventListener('load', done); tag.addEventListener('error', done); }
 });
 
-const go = (type, id, extra) => window.toy?.navigate({ type, id, extra }).catch(() => {}); // 只能在点了以后马上叫
-export const visitVideo = (id, t) => go('video', id, { t: String(t) });
+export const go = (type, id, extra) => window.toy?.navigate({ type, id, extra }).catch(() => {}); // 跳到 B站 的页面。只能在点了以后马上叫
 
 const album = { // 只有 App 里有。交给 export.js
   async save({ filename, data }) {
@@ -30,7 +29,6 @@ function readRoom(toy, more = 4) {
 }
 
 export async function mountSdk() {
-  document.addEventListener('click', (e) => { const b = e.target.closest('[data-space]'); if (b) go('space', b.dataset.space); });
   const toy = await ready;
   if (!toy) return;
   readRoom(toy);

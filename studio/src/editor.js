@@ -1,6 +1,6 @@
 /* 代码区：高亮、行号、错误和当前行的记号，以及在行和画面之间跳转。
  * 文本框（#src）本身是透明的，看到的字是垫在下面的 #hl，行号在 #gut。 */
-import { $, copy, esc, src, store, typing } from './dom.js';
+import { $, copy, esc, src, store } from './dom.js';
 import { doc, now, shown, frames, at, picked } from './state.js';
 import { lineOf } from './timeline.js';
 import { go, stop } from './player.js';
@@ -105,7 +105,7 @@ function edited() {
 }
 
 export function pickName() { // 新稿：选中第一行的名字，打字就改掉
-  if (!typing || !untouched(src.value) || !src.value.startsWith('// ')) return;
+  if (!untouched(src.value) || !src.value.startsWith('// ')) return;
   src.focus(); src.setSelectionRange(3, src.value.indexOf('\n'));
 }
 function pasteWhole(e) { // 新稿还没写，粘贴进来的是一整份稿子：换掉原来那一行，不要插在名字中间
@@ -117,8 +117,8 @@ function pasteWhole(e) { // 新稿还没写，粘贴进来的是一整份稿子�
 
 export function mountEditor() {
   src.oninput = edited;
-  if (typing) src.onpaste = pasteWhole;
-  if (typing) src.onclick = () => { if (src.selectionStart === src.selectionEnd && src.selectionEnd <= src.value.indexOf('\n')) pickName(); };
+  src.onpaste = pasteWhole;
+  src.onclick = () => { if (src.selectionStart === src.selectionEnd && src.selectionEnd <= src.value.indexOf('\n')) pickName(); };
   src.onscroll = syncScroll;
   $('msg').onclick = (e) => { if (e.target.id === 'tellai') copyProblems(e.target); else jump(e); };
   $('gut').onclick = (e) => { if (jump(e)) turnTo('paper'); }; // 点行号，看这一行画了什么

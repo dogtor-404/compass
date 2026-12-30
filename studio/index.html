@@ -458,9 +458,9 @@ dialog .x { right:12px; top:12px }
     #menu svg { width:22px; height:22px }
     #pages {
       position:fixed;
-      inset:58px auto auto 10px;
+      inset:calc(58px + var(--top)) auto auto calc(10px + var(--left));
       width:min(272px,100vw - 20px);
-      max-height:calc(100dvh - 70px);
+      max-height:calc(100dvh - 70px - var(--top) - var(--bottom));
       margin:0;
       padding:8px;
       overflow:auto;
@@ -2558,7 +2558,6 @@ stroke ground</pre>
   var app = $("app");
   var src = $("src");
   var fig = $("fig");
-  var typing = src.matches("textarea");
   var narrow = matchMedia("(max-width:760px)");
   async function copy(text) {
     try {
@@ -2606,6 +2605,7 @@ stroke ground</pre>
   });
   var store = box("localStorage");
   var here = box("sessionStorage");
+  store.help = "可能是存满了，到“换一张图”里删几份旧的";
 
   // src/data.js
   var { Kanon, Score } = window;
@@ -2615,8 +2615,8 @@ stroke ground</pre>
     id: "blank",
     group: EXAMPLES[0].group,
     title: "空白稿",
-    text: typing ? "// 给图形起个名字\n" : "// 从 P、Q 两个点开始\n",
-    // 第一行就是名字，见 mine.js。不能打字的，写了也改不了
+    text: "// 给图形起个名字\n",
+    // 第一行就是名字，见 mine.js
     pic: '<svg viewBox="-1 -1 3 2"><circle r=".07" fill="currentColor"/><circle cx="1" r=".07" fill="currentColor"/></svg>'
   };
   for (const d of EXAMPLES) d.pic ??= `<img src="${d.ref.url}" alt="">`;
@@ -3671,11 +3671,9 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
       const b = e.target.closest("button");
       if (b) turnTo(b.dataset.view);
     };
-    if (typing) {
-      window.visualViewport?.addEventListener("resize", makeRoom);
-      src.addEventListener("focus", makeRoom);
-      src.addEventListener("blur", makeRoom);
-    }
+    window.visualViewport?.addEventListener("resize", makeRoom);
+    src.addEventListener("focus", makeRoom);
+    src.addEventListener("blur", makeRoom);
     for (const d of document.querySelectorAll("dialog")) {
       d.querySelector("[data-close]").onclick = () => d.close();
       if (!("closedBy" in HTMLDialogElement.prototype)) closeOutside(d);
@@ -3730,9 +3728,10 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     }
     return docs.get(one.id);
   }
+  var fit2 = () => true;
   function titleOf({ text, time }) {
-    const first = STARTS.reduce((s, line2) => s.replace(line2, ""), text || "").trimStart().match(/^\/\/[\s─—=-]*(.+)/)?.[1].split(/[：:，,。]/)[0].trim(), t = new Date(time);
-    return first ? first.slice(0, 16) : `${t.getMonth() + 1} 月 ${t.getDate()} 日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, "0")}`;
+    const first = STARTS.reduce((s, line2) => s.replace(line2, ""), text || "").trimStart().match(/^\/\/[\s─—=-]*(.+)/)?.[1] ?? "", name = first.split(/[：:，,。]/)[0].trim(), t = new Date(time);
+    return name && fit2(first) ? name.slice(0, 16) : `${t.getMonth() + 1} 月 ${t.getDate()} 日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, "0")}`;
   }
   function create(url = null) {
     mine();
@@ -3847,7 +3846,6 @@ ${pad}`);
   var done = 0;
   var all = 5;
   var task = { code: "" };
-  var tapping = () => hand || !typing;
   function result() {
     const text = src.value, r = now ?? Kanon.check(whole(text), LIB), bad = r.problems[0];
     return bad ? Kanon.check(text.split("\n").slice(0, bad.line - 1).join("\n"), LIB) : r;
@@ -3897,13 +3895,13 @@ ${pad}`);
         { act: "ink", at: [left1], title: "再描左边这段弧", help: "点左边这段弧，和右边那段合上，就是鱼膘形。" }
       ]
     ];
-    const todo = steps.filter(([, , , , tap]) => tap || !tapping()), all2 = todo.length, next = todo.find(([ok]) => !ok), count = todo.filter(([ok]) => ok).length;
+    const todo = steps.filter(([, , , , tap]) => tap || !hand), all2 = todo.length, next = todo.find(([ok]) => !ok), count = todo.filter(([ok]) => ok).length;
     const wrong = r.strokes.find((s) => !isRight(s) && !isLeft(s));
     if (wrong) return { all: all2, count: Math.min(count, all2 - 1), ...amiss(wrong, next, on2(as, wrong.on) ? steps[3] : steps[4], arc2(wrong, [...as, ...bs], tips, tips)) };
     return next ? { all: all2, count, code: next[1], title: next[2], help: next[3], tap: next[4] } : { all: all2, count, code: "" };
   }
   function amiss({ shape, line: line2 }, next, [ok, code], turned) {
-    if (tapping()) return { line: line2, code: "", title: "这一笔不在鱼膘上", tap: { help: "成品只要中间两段弧。再点它一下就擦掉，或者点右下角的撤销。" } };
+    if (hand) return { line: line2, code: "", title: "这一笔不在鱼膘上", tap: { help: "成品只要中间两段弧。再点它一下就擦掉，或者点右下角的撤销。" } };
     if (!next || ok) return { line: line2, code: "", title: "多描了一笔", help: `第 ${line2} 行用不着，删掉它就好。` };
     if (turned) return { line: line2, code, title: "描到外面那一大段了", help: `弧都按逆时针走，把第 ${line2} 行的两个点换个次序。` };
     return { line: line2, code, title: shape === "circle" ? "整个圆都描上了" : "这一笔描错了地方", help: `成品只要中间这一段，第 ${line2} 行改成这样。` };
@@ -3923,7 +3921,6 @@ ${pad}`);
     return half(lines.at(-1)) ? lines.slice(0, -1).join("\n") : text;
   }
   function hint() {
-    if (!typing) return;
     const lines = src.value.split("\n"), last3 = lines.at(-1), left = rest(last3);
     const below = left === null && !task.line && now?.status === "pass";
     $("ghost").hidden = doc !== LESSON || left === null && !below;
@@ -3956,18 +3953,14 @@ ${task.code}`, end, end);
     store.set("kanon.nolesson", never() ? null : "1");
     draw();
   }
-  var goOn = () => {
-    turnTo("paper");
-    turnHand(true);
-  };
-  var BUTTONS = { never: toggleNever, skip: () => open(lastId()), mine: mine2, write: write2, hand: goOn, shelf: showShelf, blank: () => open("blank"), again: () => $("reset").click() };
+  var BUTTONS = { never: toggleNever, skip: () => open(lastId()), mine: mine2, write: write2, shelf: showShelf, blank: () => open("blank"), again: () => $("reset").click() };
   function draw() {
     const over2 = done === all, row = (html) => `<div class="row">${html}</div>`;
     $("nth").textContent = over2 ? "教程：画一个鱼膘形" : `教程 ${done + 1} / ${all}　画一个鱼膘形`;
     $("lesson").querySelector("[data-do=skip]").hidden = over2;
     $("lesson").querySelector("[data-do=never]").ariaPressed = never();
-    $("task").innerHTML = over2 ? "<h2>鱼膘形画好了</h2><p>按播放键从头看一遍。点图上任何一笔，能看到它是哪一行画的。</p>" : `<h2>${tapping() && task.tap.title || task.title}</h2><p>${tapping() ? task.tap.help : task.help}</p>`;
-    $("todo").innerHTML = over2 ? `<button data-do="shelf" class="main">挑一张图</button><button data-do="blank">自己画一张</button><button data-do="again">再来一遍</button>` : !typing ? hand ? "" : '<button data-do="hand" class="main">接着画</button>' : task.code ? `<code>${task.code}</code><button data-do="mine">我来写</button><button data-do="write">替我写</button>` : "";
+    $("task").innerHTML = over2 ? "<h2>鱼膘形画好了</h2><p>按播放键从头看一遍。点图上任何一笔，能看到它是哪一行画的。</p>" : `<h2>${hand && task.tap.title || task.title}</h2><p>${hand ? task.tap.help : task.help}</p>`;
+    $("todo").innerHTML = over2 ? `<button data-do="shelf" class="main">挑一张图</button><button data-do="blank">自己画一张</button><button data-do="again">再来一遍</button>` : task.code ? `<code>${task.code}</code><button data-do="mine">我来写</button><button data-do="write">替我写</button>` : "";
   }
   function look2() {
     task = survey2(result());
@@ -4394,10 +4387,16 @@ onmessage = (e) => {
     if (w) w.postMessage({ id, text });
     else setTimeout(checkHere, 30, id, text);
   }
+  var refusal = () => null;
   function finish(r, error) {
     busy = false;
     clearTimeout(slow);
     if (bounce(r, error)) return;
+    const refused = refusal();
+    if (refused) {
+      r = paper({ status: "reject", complete: false, problems: [refused] });
+      error = void 0;
+    }
     $("msg").className = "";
     if (error) {
       tell("undecided", "检查器出错了");
@@ -4421,13 +4420,14 @@ onmessage = (e) => {
     coach();
     landed();
   }
+  var paper = (more) => Object.assign(Kanon.check("", LIB), { lines: [], blank: true }, more);
   function viewOf(r) {
+    if (r.blank) return r;
     if (r.complete || r.steps.length || !r.problems.length) {
       r.lines = src.value.split("\n");
       return r;
     }
-    if (shown) return shown;
-    return Object.assign(Kanon.check("", LIB), { lines: [], blank: true });
+    return shown ?? paper();
   }
   function stepFor(list2) {
     const end = list2.length - 1;
@@ -4462,7 +4462,7 @@ onmessage = (e) => {
   function notKept() {
     if (hand && warned === doc) return "";
     warned = doc;
-    return `这份没能存进浏览器，关掉网页就没了。${typing ? "可能是存满了，到“换一张图”里删几份旧的" : "登录 B站 以后会自动存"}`;
+    return `这份没能存进浏览器，关掉网页就没了。${store.help}`;
   }
 
   // src/editor.js
@@ -4573,7 +4573,7 @@ onmessage = (e) => {
     checkSoon();
   }
   function pickName() {
-    if (!typing || !untouched(src.value) || !src.value.startsWith("// ")) return;
+    if (!untouched(src.value) || !src.value.startsWith("// ")) return;
     src.focus();
     src.setSelectionRange(3, src.value.indexOf("\n"));
   }
@@ -4589,8 +4589,8 @@ onmessage = (e) => {
   }
   function mountEditor() {
     src.oninput = edited;
-    if (typing) src.onpaste = pasteWhole;
-    if (typing) src.onclick = () => {
+    src.onpaste = pasteWhole;
+    src.onclick = () => {
       if (src.selectionStart === src.selectionEnd && src.selectionEnd <= src.value.indexOf("\n")) pickName();
     };
     src.onscroll = syncScroll;
@@ -4778,7 +4778,7 @@ onmessage = (e) => {
       draw2();
     };
     addEventListener("keydown", (e) => {
-      if (typing && e.target === src || e.target.matches("select,input") || e.metaKey || e.ctrlKey || document.querySelector("dialog[open],.app:not([data-page=studio])")) return;
+      if (e.target.matches("textarea,select,input") || e.metaKey || e.ctrlKey || document.querySelector("dialog[open],.app:not([data-page=studio])")) return;
       if (hand) {
         if (e.key === "Escape") cancel();
         return;
@@ -5380,9 +5380,9 @@ onmessage = (e) => {
     if (!next) return write3();
     trail.push(was2);
     if (next.go) chosen = new Set(act().choose(facts()));
-    goOn2();
+    goOn();
   }
-  function goOn2() {
+  function goOn() {
     say2("");
     if (asked2?.look) closeUp(asked2.look);
   }
@@ -5484,7 +5484,7 @@ onmessage = (e) => {
     if (trail.length) {
       said = trail.pop();
       chosen = null;
-      return goOn2();
+      return goOn();
     }
     const text = past.pop()?.text ?? (doc.mine ? dropLast(src.value) : null);
     if (text !== null) {
@@ -5504,7 +5504,7 @@ onmessage = (e) => {
     const bad = !!now && !sound(), row = asked2?.go ? [{ label: asked2.go, main: true, why: !chosen.size }] : asked2?.keys?.map((k) => ({ ...k, why: whyNot2(k.it) })) ?? [];
     const tip = nextTap(tool, said), best = tip?.rest && row.findIndex(({ it }) => it?.every?.((p) => tip.rest.some((q) => near(p, q))));
     beckon = tip?.rest && best < 0 && asked2?.tap ? tip.rest[0] : null;
-    tell2(bad ? `第 ${now.problems[0]?.line} 行有错，改好才能接着画` : told || asked2?.text || (read(src.value).length || doc === LESSON ? "点下面一个动作，接着画" : `点一个动作开始画${typing ? `。有写好的稿子，${narrow.matches ? "到“稿子”里粘贴" : "粘贴到左边"}` : ""}`));
+    tell2(bad ? `第 ${now.problems[0]?.line} 行有错，改好才能接着画` : told || asked2?.text || (read(src.value).length || doc === LESSON ? "点下面一个动作，接着画" : `点一个动作开始画。有写好的稿子，${narrow.matches ? "到“稿子”里粘贴" : "粘贴到左边"}`));
     $("knobs").innerHTML = bad ? '<button type="button" data-knob="fix">去看看</button>' : asked2?.side ? `<button type="button" data-knob="side">${asked2.side.label}</button>` : "";
     $("undo").ariaLabel = $("undo").title = trail.length ? "退一步" : "撤销";
     $("undo").ariaDisabled = !(trail.length || past.length || doc.mine && read(src.value).length);
@@ -5518,13 +5518,13 @@ onmessage = (e) => {
   }
   var whyNot2 = (it) => asked2.why?.(it) || !act().ask(facts(it)) && act().refuse?.(facts(it)) || "";
   function drawRow2(row, best) {
-    const bar = $("picks"), typing2 = $("hand").contains(document.activeElement) && document.activeElement;
+    const bar = $("picks"), typing = $("hand").contains(document.activeElement) && document.activeElement;
     if (!$("acts").hidden) rolled = $("acts").scrollLeft;
     $("acts").hidden = !!row.length;
     bar.hidden = !row.length;
     if (!row.length) $("acts").scrollLeft = rolled;
     bar.innerHTML = row.map(({ label, main, why }, i) => `<button type="button" data-i="${i}" class="${main ? "main" : ""}${i === best ? " next" : ""}"${why ? ' aria-disabled="true"' : ""}>${label}</button>`).join("");
-    if (typing2 && !typing2.getClientRects().length) (row.length ? bar : $("acts")).querySelector("button:not([aria-disabled=true])")?.focus({ preventScroll: true });
+    if (typing && !typing.getClientRects().length) (row.length ? bar : $("acts")).querySelector("button:not([aria-disabled=true])")?.focus({ preventScroll: true });
   }
   function drawActs(bad, tip) {
     for (const b of $("acts").children) {
@@ -5561,7 +5561,7 @@ onmessage = (e) => {
     $("hand").hidden = !on2;
     app.classList.toggle("hand", on2);
   }
-  function enter(on2 = (narrow.matches || !typing) && (doc === LESSON || !doc.ref && !read(src.value).length)) {
+  function enter(on2 = narrow.matches && (doc === LESSON || !doc.ref && !read(src.value).length)) {
     past.length = 0;
     hope = null;
     before = src.value;
@@ -6056,20 +6056,20 @@ onmessage = (e) => {
     return c.toDataURL("image/jpeg", 0.9);
   }
   function mountUpload() {
-    const paper = $("paper");
+    const paper2 = $("paper");
     $("pick").onclick = () => $("file").click();
     $("file").onchange = (e) => {
       take(e.target.files[0]);
       e.target.value = "";
     };
-    paper.ondragover = (e) => {
+    paper2.ondragover = (e) => {
       e.preventDefault();
-      paper.classList.add("drop");
+      paper2.classList.add("drop");
     };
-    paper.ondragleave = () => paper.classList.remove("drop");
-    paper.ondrop = (e) => {
+    paper2.ondragleave = () => paper2.classList.remove("drop");
+    paper2.ondrop = (e) => {
       e.preventDefault();
-      paper.classList.remove("drop");
+      paper2.classList.remove("drop");
       take(e.dataTransfer.files[0], true);
     };
     addEventListener("paste", (e) => {
@@ -6233,7 +6233,7 @@ ${GUIDE}`, done: "已拷贝，和你的图一起发出去" },
       main.querySelector(".copy")?.addEventListener("click", () => copyPage(main));
       main.querySelector(".blank")?.addEventListener("click", openBlank);
     }
-    document.querySelector("#skill .new").onclick = () => $("pick").click();
+    document.querySelector("#skill .new")?.addEventListener("click", () => $("pick").click());
     document.querySelector("#about .first").onclick = () => openIn(LESSON.id);
     addEventListener("hashchange", turnPage);
     turnPage();

@@ -1,5 +1,5 @@
 /* 逐步播放：走到第几步、放到几成，以及“说明、进度条、按钮”这一排。 */
-import { $, src, here, typing } from './dom.js';
+import { $, here } from './dom.js';
 import { LESSON } from './data.js';
 import { doc, ref, shown, now, frames, at, goal, onward, progress, playing, deep, aux, hand, moveTo, setAux, setProgress, setPlaying, setDeep, setPicked } from './state.js';
 import { build, describe, lastStep, lineOf, codeAt } from './timeline.js';
@@ -101,7 +101,7 @@ export function mountPlayer() {
   $('deep').onclick = toggleDeep;
   for (const b of [$('dots'), $('lab')]) b.onclick = () => { b.ariaPressed = b.ariaPressed !== 'true'; draw(); };
   addEventListener('keydown', (e) => {
-    if ((typing && e.target === src) || e.target.matches('select,input') || e.metaKey || e.ctrlKey || document.querySelector('dialog[open],.app:not([data-page=studio])')) return;
+    if (e.target.matches('textarea,select,input') || e.metaKey || e.ctrlKey || document.querySelector('dialog[open],.app:not([data-page=studio])')) return;
     if (hand) { if (e.key === 'Escape') cancel(); return; }
     if (e.key === 'ArrowLeft') walk(at - 1); else if (e.key === 'ArrowRight') walk(at + 1); else if (e.key === 'Escape') select(null);
   });

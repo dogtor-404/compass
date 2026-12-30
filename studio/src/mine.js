@@ -5,7 +5,7 @@
 import { esc, store } from './dom.js';
 import { BLANK } from './data.js';
 
-const STARTS = [BLANK.text, '// 从 P、Q 两个点开始\n']; // 新稿一打开就有的那一行，后一句是以前的，也是 Toy 里的
+const STARTS = [BLANK.text, '// 从 P、Q 两个点开始\n']; // 新稿一打开就有的那一行，后一句是以前的
 export const untouched = (text) => ['', ...STARTS].some((s) => s.trim() === (text ?? '').trim()); // 还什么都没写
 
 let list = null;                                   // 每份 { id, time, text 稿子, url 图, lost 没存进去 }
@@ -45,9 +45,11 @@ function asDoc(one) {
   }
   return docs.get(one.id);
 }
+let fit = () => true;                              // 这句话能不能拿来当名字，见 ../toy/words.js
+export function setFit(f) { fit = f; }
 function titleOf({ text, time }) { // 稿子开头那句注释就是名字，没改就用新建的时间
-  const first = STARTS.reduce((s, line) => s.replace(line, ''), text || '').trimStart().match(/^\/\/[\s─—=-]*(.+)/)?.[1].split(/[：:，,。]/)[0].trim(), t = new Date(time);
-  return first ? first.slice(0, 16) : `${t.getMonth() + 1} 月 ${t.getDate()} 日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`;
+  const first = STARTS.reduce((s, line) => s.replace(line, ''), text || '').trimStart().match(/^\/\/[\s─—=-]*(.+)/)?.[1] ?? '', name = first.split(/[：:，,。]/)[0].trim(), t = new Date(time);
+  return name && fit(first) ? name.slice(0, 16) : `${t.getMonth() + 1} 月 ${t.getDate()} 日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`;
 }
 
 export function create(url = null) { // 新建一份。url：照着画的图

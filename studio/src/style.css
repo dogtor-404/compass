@@ -450,9 +450,9 @@ dialog .x { right:12px; top:12px }
     #menu svg { width:22px; height:22px }
     #pages {
       position:fixed;
-      inset:58px auto auto 10px;
+      inset:calc(58px + var(--top)) auto auto calc(10px + var(--left));
       width:min(272px,100vw - 20px);
-      max-height:calc(100dvh - 70px);
+      max-height:calc(100dvh - 70px - var(--top) - var(--bottom));
       margin:0;
       padding:8px;
       overflow:auto;
