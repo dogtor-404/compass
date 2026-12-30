@@ -90,8 +90,10 @@ function compare(mine, again, first = ref.fresh) { // again：刚按大小对过
   ask({ pts: trace(), open: loose(), lean: -ref.a, keep: !ref.fresh }, ({ best, here }) => {
     working = false;
     if (mine !== turn) return match();
-    const move = ref.fresh || again || best.score * best.hit > here.score * here.hit + 0.005; // 差不多就不动，免得跳来跳去
-    if (move) { shift(best); ref.fresh = false; }
+    const ok = !Score.lack(best), was = !Score.lack(here); // 两个位置，哪个能通过就用哪个；都一样的话，差不多就不动，免得跳来跳去
+    const move = ok !== was ? ok : ref.fresh || again || best.score * best.hit > here.score * here.hit + 0.005;
+    ref.fresh = false;
+    if (move) shift(best);
     if (move && !again && Math.abs(Math.log(best.zoom)) > 0.1) return compare(mine, true, first); // 放大了许多，原来取的点就太稀，量不准：重新取点
     const r = move ? best : here;
     ref.sure = !Score.lack(r) || r.area >= 0.5 || (r.hit >= 0.5 && r.cover >= 0.5);

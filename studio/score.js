@@ -192,20 +192,14 @@
     return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, d: Math.hypot(x1 - x0, y1 - y0) };
   }
 
-  // 打分。pts 是描边上均匀取的点，间隔不超过 1 像素
-  function rate(ref, pts) {
-    const { w, h, at, spot, mid, has, near, nearMid } = ref, n = pts.length / 2, D = size(pts).d, full = FULL * D;
-    if (!n || !at.length) return { score: 0, hit: 0, cover: 0, mean: 0, most: 0, extra: n ? 1 : 0, missed: at.length ? 1 : 0, spill: 0, gap: 0 };
-    const id = new Int32Array(w * h).fill(-1), who = new Int32Array(w * h), one = new Float64Array(n), two = new Float64Array(at.length);
+  // 描边连成的线，返回：任意一点离它有多远
+  function along(pts, w, h) {
+    const n = pts.length / 2, id = new Int32Array(w * h).fill(-1), who = new Int32Array(w * h);
     let on = false;
-    for (let i = 0; i < n; i++) {
-      const x = pts[2 * i], y = pts[2 * i + 1], X = Math.round(x), Y = Math.round(y);
-      if (X < 0 || Y < 0 || X >= w || Y >= h) { one[i] = Infinity; continue; } // 画到图外面的算多画
-      id[Y * w + X] = i; on = true;
-      one[i] = Math.min(near(x, y), nearMid ? nearMid(x, y) : Infinity);
-    }
-    if (on) distance(id.map((i) => (i < 0 ? 0 : 1)), w, h, who);
-    const mine = around(id, who, w, h, (i, x, y) => { // 离前后两小段描边有多远
+    for (let i = 0; i < n; i++) { const X = Math.round(pts[2 * i]), Y = Math.round(pts[2 * i + 1]); if (X >= 0 && Y >= 0 && X < w && Y < h) { id[Y * w + X] = i; on = true; } }
+    if (!on) return () => Infinity;
+    distance(id.map((i) => (i < 0 ? 0 : 1)), w, h, who);
+    return around(id, who, w, h, (i, x, y) => { // 离前后两小段描边有多远
       let low = Math.hypot(x - pts[2 * i], y - pts[2 * i + 1]);
       for (const o of [i - 1, i + 1]) if (o >= 0 && o < n) {
         const a = pts[2 * o] - pts[2 * i], b = pts[2 * o + 1] - pts[2 * i + 1], l = a * a + b * b;
@@ -215,7 +209,18 @@
       }
       return low;
     });
-    for (let k = 0; k < at.length; k++) two[k] = !on ? Infinity : Math.min(mine(spot[4 * k], spot[4 * k + 1]), has[k] ? mine(mid[4 * k], mid[4 * k + 1]) : Infinity);
+  }
+
+  // 打分。pts 是描边上均匀取的点，间隔不超过 1 像素
+  function rate(ref, pts) {
+    const { w, h, at, spot, mid, has, near, nearMid } = ref, n = pts.length / 2, D = size(pts).d, full = FULL * D;
+    if (!n || !at.length) return { score: 0, hit: 0, cover: 0, mean: 0, most: 0, extra: n ? 1 : 0, missed: at.length ? 1 : 0, spill: 0, gap: 0 };
+    const one = new Float64Array(n), two = new Float64Array(at.length), mine = along(pts, w, h);
+    for (let i = 0; i < n; i++) {
+      const x = pts[2 * i], y = pts[2 * i + 1], X = Math.round(x), Y = Math.round(y);
+      one[i] = X < 0 || Y < 0 || X >= w || Y >= h ? Infinity : Math.min(near(x, y), nearMid ? nearMid(x, y) : Infinity); // 画到图外面的算多画
+    }
+    for (let k = 0; k < at.length; k++) two[k] = Math.min(mine(spot[4 * k], spot[4 * k + 1]), has[k] ? mine(mid[4 * k], mid[4 * k + 1]) : Infinity);
     const sum = (list) => {
       let got = 0, all = 0, count = 0, most = 0;
       for (const d of list) if (d < full) { got += 1 - d / full; all += d; count++; if (d > most) most = d; }
@@ -358,10 +363,46 @@
    * 先从现在的位置出发细调。贴不上就把描边和边缘（整张图，或者其中几块）的重心、大小对齐，每 5 度试一个方向，挑最像的几个再细调。
    * lean 是图形现在歪了多少（弧度）。差不多一样像的几个方向，选离正放最近的；不够像的时候就正着放，不硬凑角度。
    * keep：原来的位置是可信的，描边还都落在边缘上就不另找。
+   * 这样找到的位置，贴得准的线最多，剩下的可能差得超过 2%。比例差一点的图形，换个位置每条线也许就都在 2% 以内了，找得到就换过去（level）。
+   * 画了但位置不对，多画、漏画会一起出现，也差不多多。只有一样的，是真的少了一笔或者多了一笔，不挪：挪开了，旁边的线会来顶替。
    * 返回 { x, y, turn, zoom, cx, cy } 和贴合后的得分：绕 (cx, cy) 转、缩放，再移动 (x, y)。 */
   function fit(ref, pts, lean = 0, keep = false) {
-    const { x, y, turn, zoom, cx, cy } = seek(ref, pts, lean, keep), f = { x, y, turn, zoom, cx, cy };
-    return { ...f, ...rate(ref, move(f, pts)) };
+    const at = ({ x, y, turn, zoom, cx, cy }) => { const f = { x, y, turn, zoom, cx, cy }; return { ...f, ...rate(ref, move(f, pts)) }; };
+    const a = at(seek(ref, pts, lean, keep));
+    if (!lack(a) || 4 * Math.min(a.extra, a.missed) < Math.max(a.extra, a.missed) || a.missed > 0.5) return a; // 还有一大半没画的，挪到哪里都不会通过
+    const b = at(level(ref, pts, a));
+    return lack(b) ? a : b;
+  }
+  /* 从 f 出发，挪一点、转一点、放大缩小一点，让差得超过 2% 的线越少越好。远近量得和打分一样准，只是隔几个点取一个。
+   * 先按缓坡走：快到 2% 的就开始算，知道往哪边挪；再按超没超过细调。只走后一步容易卡在半路 */
+  function level(ref, pts, f) {
+    const { spot, mid, has, near, nearMid } = ref, box = size(pts), q = 700 / box.d, W = 704, unit = box.d / 2, full = (FULL * size(move(f, pts)).d) / f.zoom;
+    const own = Float64Array.from(pts, (v, i) => (v - (i % 2 ? box.y : box.x)) * q + W / 2), back = along(own, W, W); // 固定在图形自己身上，只用做一次
+    const some = (n) => { const each = Math.max(1, Math.floor(n / 450)); return Array.from({ length: Math.ceil(n / each) }, (_, i) => i * each); }, mine = some(pts.length / 2), theirs = some(has.length);
+    const cost = (bad) => ([x, y, a, s]) => { // bad：差了 2% 的几倍，算多坏
+      const k = Math.exp(s / unit), cos = Math.cos(a / unit), sin = Math.sin(a / unit);
+      let one = 0, two = 0;
+      for (const i of mine) { const u = (pts[2 * i] - f.cx) * k, v = (pts[2 * i + 1] - f.cy) * k, X = f.cx + x + u * cos - v * sin, Y = f.cy + y + u * sin + v * cos; one += bad(Math.min(near(X, Y), nearMid ? nearMid(X, Y) : Infinity) / k / full); }
+      const off = (X, Y) => { const u = (X - f.cx - x) / k, v = (Y - f.cy - y) / k; return back((u * cos + v * sin + f.cx - box.x) * q + W / 2, (v * cos - u * sin + f.cy - box.y) * q + W / 2) / q; };
+      for (const i of theirs) two += bad(Math.min(off(spot[4 * i], spot[4 * i + 1]), has[i] ? off(mid[4 * i], mid[4 * i + 1]) : Infinity) / full);
+      return one / mine.length + two / theirs.length;
+    };
+    let at = [f.x, f.y, f.turn * unit, Math.log(f.zoom) * unit];
+    for (const bad of [(d) => Math.max(0, Math.min(1, 2 * d - 1.6)) + 0.05 * Math.min(4, d * d), (d) => (d < 1 ? 0 : 1) + 0.1 * Math.min(4, d * d)]) at = walk(at, cost(bad), full, 0.03);
+    return { x: at[0], y: at[1], turn: at[2] / unit, zoom: Math.exp(at[3] / unit), cx: f.cx, cy: f.cy };
+  }
+  // 四个量（左右、上下、转、缩放）轮着加一步、减一步，变好就走过去，都不更好就把步子减半。flat：不转
+  function walk(best, cost, from, end, flat) {
+    let low = cost(best);
+    for (let step = from; step > end; step /= 2) for (let again = true, t = 0; again && t < 40; t++) {
+      again = false;
+      for (let i = 0; i < 4; i++) if (i !== 2 || !flat) for (const s of [step, -step]) {
+        const next = best.slice(); next[i] += s;
+        const v = cost(next);
+        if (v < low) { low = v; best = next; again = true; break; }
+      }
+    }
+    return best;
   }
   function seek(ref, pts, lean, keep) {
     const { w, h, aim: at, far } = ref, n = pts.length / 2, box = size(pts), D = box.d, m = middle(n, (i) => [pts[2 * i], pts[2 * i + 1]]);
@@ -388,19 +429,8 @@
     const cost = (at, theirs, cap, skip) => { let a = 0, b = 0; each(at, theirs, cap, skip, (d) => { a += d * d; }, (d) => { b += d * d; }); return a / mine.length + b / theirs.length; };
     const guess = (at) => { let a = 0, b = 0; each(at, whole, 9 * tol, 2, (d) => { if (d < 2 * tol) a += 4; }, (d) => { if (d < 2 * tol) b += 4; }); a /= mine.length; b /= whole.length; return a + b ? (2 * a * a * b) / (a + b) : 0; }; // 粗略的得分乘以 hit，不用重做距离图
     const tilt = (a) => Math.abs(((((lean + a) / Math.PI + 1) % 2) + 2) % 2 - 1); // 0 是正放，1 是倒过来
-    const settle = (best, theirs, reaches, end, skip, flat) => { // flat：只移动、缩放，不转
-      for (const reach of reaches) { // 先放眼远处找大致位置，再只看近处细调，免得被图案以外的边缘带偏
-        const cap = D * reach;
-        let low = cost(best, theirs, cap, skip);
-        for (let step = cap / 2; step > end; step /= 2) for (let again = true, t = 0; again && t < 40; t++) {
-          again = false;
-          for (let i = 0; i < 4; i++) if (i !== 2 || !flat) for (const s of [step, -step]) {
-            const next = best.slice(); next[i] += s;
-            const v = cost(next, theirs, cap, skip);
-            if (v < low) { low = v; best = next; again = true; break; }
-          }
-        }
-      }
+    const settle = (best, theirs, reaches, end, skip, flat) => { // 先放眼远处找大致位置，再只看近处细调，免得被图案以外的边缘带偏
+      for (const reach of reaches) best = walk(best, (at) => cost(at, theirs, D * reach, skip), (D * reach) / 2, end, flat);
       return best;
     };
     const done = (b) => {
