@@ -40,6 +40,8 @@ export function show() {
   const n = frames.length - 1, f = frames[at], code = f?.line ? codeAt(f.line) : '';
   $('bar').max = Math.max(0, n); $('bar').value = at; $('bar').disabled = n < 0;
   $('cnt').textContent = !f ? '' : f.final ? (aux ? '全部辅助线' : '成图') : at ? `第 ${at} / ${lastStep()} 步` : '开始';
+  const total = $('msg').querySelector('dl div:last-child dd'); // 稿子下面那排数里的“步”，见 verify.js 的 statsRow
+  if (total) total.textContent = lastStep();
   $('fin').textContent = f?.final && !aux ? '看辅助线' : '看成图'; $('fin').disabled = !frames.at(-1)?.final;
   $('from').hidden = !code; $('from').textContent = code && `${f.line}　${code}`; $('from').title = '到稿子里看这一行';
   $('word').innerHTML = f ? describe(f) : '正在一步步验算，算完就能看图';
