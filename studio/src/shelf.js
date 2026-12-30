@@ -20,9 +20,12 @@ const saved = (d) => (d.mine ? d.mine.text : store.get(`kanon.${d.id}`)); // 用
 
 /* 还没有作法的图（bare）蒙成灰色。用户自己画通过了（见 ../score.js 的 lack），就变回彩色 */
 const grey = (d) => !!d.bare && !store.get(`kanon.done.${d.id}`);
+let passed = () => {};                             // 画通过了一张，还要做什么。见 ../toy/rank.js
+export function whenPassed(f) { passed = f; }
 export function settle(done) {
   if (!doc.bare) return;
   store.set(`kanon.done.${doc.id}`, done ? '1' : null);
+  if (done) passed(doc);
   $('docth').classList.toggle('grey', grey(doc));
 }
 

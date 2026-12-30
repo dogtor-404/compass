@@ -3,6 +3,7 @@
  *   old.js     旧手机浏览器缺的方法        links.js  跳到 B站 的视频、空间
  *   sdk.js     B站 的接口，存相册          cloud.js  存档，本机一份、云端一份
  *   words.js   打的字先过检测              toy.css   和网页版不一样的样式
+ *   rank.js    排行榜                      tally.js  排行榜的分数怎么算
  *
  * 和网页版差在哪：不能放自己的图；只有浅色，发布时“展示主题”选浅色；原图单独放成文件，不塞在网页里。 */
 import './old.js';
@@ -11,6 +12,7 @@ import { load, quietly } from './cloud.js';
 import { mountSdk } from './sdk.js';
 import { mountLinks } from './links.js';
 import { mountWords } from './words.js';
+import { mountRank } from './rank.js';
 import { LESSON } from '../src/data.js';
 import { doc } from '../src/state.js';
 import { readTheme } from '../src/canvas/appearance.js';
@@ -30,7 +32,7 @@ import { mountHand } from '../src/hand/hand.js';
 readTheme();
 mountLinks(); mountWords();
 mountScreen(); mountEditor(); mountKeys(); mountPlayer(); mountCard();
-mountGestures(); mountReference(); mountExport(); mountShelf(); mountPages(); mountLesson(); mountHand(); mountSdk();
+mountGestures(); mountReference(); mountExport(); mountShelf(); mountPages(); mountLesson(); mountHand(); mountRank(); mountSdk();
 
 /* 等存档到了再打开，免得打开了又换。网慢就先开着，到了再对一遍 */
 const PATIENCE = 1500;

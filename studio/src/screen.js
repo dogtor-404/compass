@@ -11,7 +11,7 @@ export function turnTo(v) {
   for (const b of $('tabs').children) b.ariaPressed = b.dataset.view === v;
 }
 
-export function note(text) { $('note').textContent = text; $('note').hidden = !text; } // 画面上的提示条，空的就收起来
+export function note(text, good = false) { $('note').textContent = text; $('note').hidden = !text; $('note').classList.toggle('good', good); } // 画面上的提示条，空的就收起来。good：是好消息，不是出了问题
 
 let tall = visualViewport.height;                  // 没弹出键盘时多高
 function makeRoom() { // 手机弹出键盘时，只留图和稿子

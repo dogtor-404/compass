@@ -1,6 +1,6 @@
 /* 存档。Toy 装在别的网页的框里，浏览器里存的说没就没，所以登录了 B站 的，在云端再存一份，换个手机也接得上。
  *
- * 管的是 kanon. 开头的：改过的稿子、画通过没有、上次看到哪。每样记着什么时候改的，两边不一样就留新的；
+ * 管的是 kanon. 开头的：改过的稿子、画通过没有、最少用了几步、上次看到哪。每样记着什么时候改的，两边不一样就留新的；
  * 删掉的也记一阵子，免得又从别的手机上冒出来。
  *
  * 云端一条最多 1024 字节，一共 128 条。零碎的合成一份，叫 rest；稿子各是一份，长了切成几段：
@@ -18,7 +18,7 @@ const FORGET = 90 * 86400_000;                     // 删掉的记多久
 /* ── 本机 ── 都在 all 里，浏览器让存就再存进 localStorage */
 const all = new Map();                             // 名字 → { t 什么时候改的, v 内容，删掉的是 null, kept 本机存进去没有 }
 const { get, set } = store;                        // 原来的，直接读写 localStorage
-const isMine = (name) => /^my-\w+$/.test(name), isScript = (name) => !/^(doc|nolesson|done\..*)$/.test(name);
+const isMine = (name) => /^my-\w+$/.test(name), isScript = (name) => !/^(doc|nolesson|ranked|(done|best)\..*)$/.test(name);
 
 function read() {
   let times = {};
@@ -42,7 +42,7 @@ store.get = (key) => (key === 'kanon.mine' ? listMine() : all.get(key.slice(6))?
 store.set = (key, v) => {
   const name = key.slice(6);
   if (name === 'mine') return true;
-  if (v !== (all.get(name)?.v ?? null)) { put(name, auto ? 0 : Date.now(), v); later(/^(doc|done\..*)$/.test(name) ? SOON : WAIT); }
+  if (v !== (all.get(name)?.v ?? null)) { put(name, auto ? 0 : Date.now(), v); later(/^(doc|ranked|(done|best)\..*)$/.test(name) ? SOON : WAIT); }
   return on || v === null || all.get(name).kept;   // 存进去没有
 };
 store.help = '登录 B站 以后会自动存';
@@ -77,7 +77,8 @@ export async function load() { // 取回来，和本机的合在一起。返回�
 function merge(name, t, v) {
   up.set(name, { t, v });
   if (v !== null && isScript(name)) trust(v);       // 存上去之前查过了
-  if (!(all.get(name)?.t >= t)) put(name, t, v);
+  const one = all.get(name), stays = name.startsWith('best.') ? +one?.v <= +v : one?.t >= t; // 用了几步，留少的，不看新旧
+  if (!stays) put(name, t, v);
 }
 
 const clean = (name, { v }) => v === null || !isScript(name) || verdict(v); // 能不能存上去。还没查过的是 undefined

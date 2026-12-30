@@ -11,7 +11,7 @@ export const LEAVE = 360;                          // 库函数里面的线画�
 
 // 最后一步作图。有描边时它后面还有一帧成图
 export const lastStep = (list = frames) => list.length - (list.at(-1)?.final ? 2 : 1);
-const works = (steps) => steps.filter((s) => s.op !== 'assert').length; // 算几步
+export const works = (steps) => steps.filter((s) => s.op !== 'assert').length; // 算几步
 export const nameOf = (id) => shown.objects[id].name;
 export const codeAt = (line) => (shown.lines[line - 1] || '').replace(/\/\/.*/, '').trim();
 

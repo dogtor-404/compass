@@ -247,6 +247,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
   #refimg,#aside,#ref,#pages { transition:none!important }
   button:active,.btn:active { scale:none!important }
 }
+#note.good { background:var(--green) }
 #note {
   position:absolute;
   left:18px;
@@ -3677,9 +3678,10 @@ function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，�
     app.dataset.view = v;
     for (const b of $("tabs").children) b.ariaPressed = b.dataset.view === v;
   }
-  function note(text) {
+  function note(text, good = false) {
     $("note").textContent = text;
     $("note").hidden = !text;
+    $("note").classList.toggle("good", good);
   }
   var tall = visualViewport.height;
   function makeRoom() {
@@ -4058,9 +4060,12 @@ ${task.code}`, end, end);
   }
   var saved = (d) => d.mine ? d.mine.text : store.get(`kanon.${d.id}`);
   var grey = (d) => !!d.bare && !store.get(`kanon.done.${d.id}`);
+  var passed = () => {
+  };
   function settle(done2) {
     if (!doc.bare) return;
     store.set(`kanon.done.${doc.id}`, done2 ? "1" : null);
+    if (done2) passed(doc);
     $("docth").classList.toggle("grey", grey(doc));
   }
   function open(id, text, step2, run, hand2) {

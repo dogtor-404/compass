@@ -239,6 +239,7 @@ header button { display:inline-flex; align-items:center; justify-content:center;
   #refimg,#aside,#ref,#pages { transition:none!important }
   button:active,.btn:active { scale:none!important }
 }
+#note.good { background:var(--green) }
 #note {
   position:absolute;
   left:18px;

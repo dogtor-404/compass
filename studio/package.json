@@ -4,7 +4,7 @@
   "scripts": {
     "build": "node build.cjs",
     "toy": "node toy/build.cjs",
-    "test": "node score.test.cjs && node hand.test.cjs"
+    "test": "node score.test.cjs && node hand.test.cjs && node toy/tally.test.cjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

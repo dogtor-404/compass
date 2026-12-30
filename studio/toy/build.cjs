@@ -15,12 +15,25 @@ for (const x of without) if (!GROUP[x]) throw new Error(`没有 ${x} 这一组�
 
 /* ── 页面 ── 左边是网页版里的写法，右边换成什么。每条都正好有一处，不然就是网页版改过了，这里也要跟着看一眼 */
 const SDK = '<script id="sdk" async src="//s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js" onload="this.done=1" onerror="this.done=1"></script>';
+const LOGO = !without.includes('logo');             // 灰色的图案都在这一组，排行榜比的就是它们
+const CUP = '    <button id="cup" class="ico" aria-label="排行榜" aria-haspopup="dialog" title="排行榜"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M5 2.500H13V7.500A4 4 0 0 1 5 7.500ZM5 4H2.500V5A3 3 0 0 0 5.200 8M13 4H15.500V5A3 3 0 0 1 12.800 8M9 11.500V15M5.500 15.500H12.500"/></svg><span>排行榜</span></button>\n';
+const RANK = `<dialog id="rank" closedby="any" aria-labelledby="rankt">
+  <button class="x" data-close aria-label="关闭">×</button>
+  <h1 id="rankt">排行榜</h1>
+  <p class="how">先比解锁了几张灰色的图案，一样多再比总步数，少的在前。直线、圆、取交点、描边各算一步；对称、旋转、函数拆开来算。</p>
+  <div id="me"></div>
+  <p id="rankwhy" role="status"></p>
+  <ol id="ranks" role="list"></ol>
+</dialog>
+
+`;
 const SWAPS = [
   [/<meta name="claude:search"[^>]*>/, '<meta name="description" content="用直尺和圆规一步步画出图案。看别人的作法怎么走，也可以自己画：在图上点，或者写作图稿。">'],
   ['<style>', `${SDK}\n<style>`],
   ['<div class="app" id="app" data-page="studio">', '<div class="app" id="app" data-page="studio" data-view="paper">'],
   // 放自己的图：只要能传图，B站 就会盖上访问者水印，所以不放
-  [/ *<button id="pick"[^]*?<\/button>\n/, ''],
+  [/ *<button id="pick"[^]*?<\/button>\n/, LOGO ? CUP : ''], // 空出来的地方放排行榜，见 rank.js
+  ...(LOGO ? [['<dialog id="out"', `${RANK}<dialog id="out"`], ['通过了就会变成彩色。', '通过了就会变成彩色，还能放上排行榜。']] : []),
   [/ *<input id="file"[^>]*>\n/, ''],
   ['点“新建”，选同一张图，再把作图稿贴进去。', '打开空白稿，把作图稿贴进去。'],
   ['<button class="new">新建，放上同一张图</button>', '<button class="blank">打开空白稿，贴进去</button>'],
@@ -32,7 +45,7 @@ const SWAPS = [
   [/ *<p>[^\n]*github\.com[^\n]*<\/p>\n/, ''],
   ['<a class="btn" id="svg">存 SVG</a>', ''],      // 手机相册存不了 SVG
   [' autofocus>', '>'],                            // 嵌在别的网页里，这个会报一句错
-  ...(without.includes('logo') ? [[/ *<li><strong>想练手<\/strong>[^]*?<\/li>\n/, '']] : []),
+  ...(!LOGO ? [[/ *<li><strong>想练手<\/strong>[^]*?<\/li>\n/, '']] : []),
   ...(without.includes('gaigong') ? [[/(<main class="read" id="about" hidden>\n) *<section class="lead">[^]*?<\/section>\n/, '$1'], [/ *<p>你也可以用[^\n]*盖工[^\n]*<\/p>\n/, '']] : []),
 ];
 let page = read('studio/src/index.html');
@@ -75,6 +88,10 @@ if (html.includes('<textarea') && !html.includes('.checkInputSafety(')) stop('�
 for (const [name, text] of [['网页', html], ...used.filter((f) => f.endsWith('.svg')).map((f) => [f, fs.readFileSync(original(f), 'utf8')])]) {
   for (const [, host] of text.matchAll(/(?:https?:)?\/\/([\w-]+(?:\.[\w-]+)+)/g)) if (!HOSTS.includes(host)) stop(`${name}里有站外的网址 ${host}`);
 }
+
+const goals = EXAMPLES.filter((d) => d.bare);      // 排行榜的分数和说明装不装得下，见 tally.js。每张图的步数按五位数留
+if (goals.some((d) => !/^[a-z]+$/.test(d.id))) stop('排行榜的说明里，图的编号只能是小写字母');
+if (goals.reduce((n, d) => n + d.id.length + 6, -1) > 200 || goals.length * 500_000 > 16_777_215) stop('灰色的图案太多，排行榜的说明装不下');
 
 /* ── 写出来 ── */
 fs.rmSync(DIST, { recursive: true, force: true });
