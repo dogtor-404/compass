@@ -13,7 +13,7 @@ function judge(d) {
 function upright(f, d) { // 只差一度以内就摆正，分数几乎不变，图边也不歪
   if (Math.abs(d.lean + f.turn) > 0.02) return f;
   const g = { ...f, turn: -d.lean }, r = Score.rate(ref, Score.move(g, d.pts));
-  return r.score > f.score - 0.005 ? { ...g, ...r } : f;
+  return r.score > f.score - 0.005 && (!Score.lack(r) || Score.lack(f)) ? { ...g, ...r } : f;
 }`;
 let worker = null, here = null;                    // worker 是 false：后台线程起不来，用 here 在本线程算
 let asked = 0, lost = () => {};

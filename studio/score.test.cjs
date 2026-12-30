@@ -99,6 +99,21 @@ test('自动贴合：图上有边框、标题，也找得到图案', () => {
   for (const extra of [words, frame, (x, y) => words(x, y) || frame(x, y)]) { const f = Score.fit(paint(700, 500, (x, y) => bean(x, y) || extra(x, y)), Score.move({ x: 70, y: 50, turn: 0, zoom: 1.7, cx: 300, cy: 200 }, p)); assert(f.hit > 0.98, pct(f)); out.push(`${(f.hit * 100).toFixed(0)}`); }
   return `描边对上 ${out.join('、')}`;
 });
+test('自动贴合：比例差一点，只要有个位置每条线都差不到 2%，从哪里开始都找得到；没有的就是没有', () => {
+  const out = [], ref = paint(600, 400, (x, y) => (disk(240, 200, 122)(x, y) && !disk(240, 200, 83)(x, y)) || (disk(360, 200, 122)(x, y) && !disk(360, 200, 83)(x, y))); // 两个套在一起的圆环
+  for (const [r, want] of [[83, true], [90, true], [92, true], [99, false]]) { // 内圈画大了几个像素
+    const p = [240, 360].flatMap((x) => [120, r].flatMap((q) => { const c = arc(x, 200, q), o = []; for (let i = 0; i < c.length; i += 2) { const other = Math.hypot(c[i] - (600 - x), c[i + 1] - 200); if (other < r || other > 120 || Math.abs(other - q) < 1e-6) o.push(c[i], c[i + 1]); } return o; }));
+    let ok = 0, all = 0;
+    for (const zoom of [0.7, 0.96, 1, 1.03, 1.4]) for (const [x, y] of [[0, 0], [5, 3], [-6, 4]]) for (const keep of [false, true]) { const off = Score.move({ x, y, turn: 0, zoom, cx: 300, cy: 200 }, p); all++; if (!Score.lack(Score.fit(ref, off, 0, keep))) ok++; }
+    out.push(`${r}：${ok}/${all}`); assert.strictEqual(ok, want ? all : 0, out.join('　'));
+  }
+  return out.join('　');
+});
+test('自动贴合：真少了一笔的，不靠把别的线挪过去顶替', () => {
+  const slit = (x, y) => Math.abs(Math.hypot(x - 300, y - 200) - 177) < 1.5 && Math.abs(Math.atan2(y - 200, x - 300)) < 0.26, ref = paint(600, 400, (x, y) => disk(300, 200, 190)(x, y) && !slit(x, y)); // 细缝离外圈 2.4%，外圈往左挪几个像素就够得着
+  for (const [x, y, zoom] of [[0, 0, 1], [4, 3, 0.97], [-5, 2, 1.03]]) { const p = Score.move({ x, y, turn: 0, zoom, cx: 300, cy: 200 }, arc(300, 200, 190)); assert.strictEqual(Score.lack(Score.fit(ref, p, 0, true)), 'missed'); }
+  assert.strictEqual(Score.lack(Score.rate(ref, arc(296, 200, 190))), '');
+});
 test('自动贴合不会把不对的图形说成对的', () => { const p = arc(300, 200, 150, 0, TAU, 0.8), r = Score.rate(one, Score.move(Score.fit(one, p), p)); assert(r.score < 0.6, pct(r)); return pct(r); });
 
 /* 重合多少：都用能算出准数的图形 */
