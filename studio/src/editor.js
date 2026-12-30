@@ -124,5 +124,8 @@ export function mountEditor() {
   $('gut').onclick = (e) => { if (jump(e)) turnTo('paper'); }; // 点行号，看这一行画了什么
   $('from').onclick = () => visit(shown === now ? frames[at]?.line : 0);
   $('note').onclick = () => visit(now?.problems[0]?.line);
-  new ResizeObserver(() => { pane.height = src.clientHeight; pane.line = parseFloat(getComputedStyle(src).lineHeight); }).observe(src);
+  new ResizeObserver(() => {
+    pane.height = src.clientHeight; pane.line = parseFloat(getComputedStyle(src).lineHeight);
+    if (document.activeElement === src) reveal(src.value.slice(0, src.selectionEnd).split('\n').length); // 键盘弹出来，稿子变矮了，正在写的那一行别被挤出去
+  }).observe(src);
 }

@@ -529,6 +529,7 @@ dialog .x { right:12px; top:12px }
   .lead h2 { font-size:28px }
   .doc { margin-top:24px; padding-top:22px }
   .doc pre { margin-inline:-6px; padding-inline:14px }
+  .app.typing { --bottom:0px }                     /* 下面是键盘，不用让出底部横条 */
   .app.typing .site { display:none }
   .tools { padding:10px 12px 2px; gap:6px; border:0; border-radius:22px 22px 0 0; box-shadow:0 -6px 24px light-dark(rgb(24 61 54/.08),rgb(0 0 0/.35)) }
   .tools button { padding-inline:11px; border-radius:99px; font-size:14px }

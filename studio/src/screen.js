@@ -13,10 +13,14 @@ export function turnTo(v) {
 
 export function note(text) { $('note').textContent = text; $('note').hidden = !text; } // 画面上的提示条，空的就收起来
 
+let tall = visualViewport.height;                  // 没弹出键盘时多高
 function makeRoom() { // 手机弹出键盘时，只留图和稿子
-  const coarse = matchMedia('(pointer:coarse)').matches;
-  if (window.visualViewport && coarse) app.style.setProperty('--vh', `${visualViewport.height}px`);
-  app.classList.toggle('typing', coarse && document.activeElement === src);
+  const coarse = matchMedia('(pointer:coarse)').matches, typing = coarse && document.activeElement === src;
+  let { height } = visualViewport;
+  if (!typing) tall = height;
+  else if (window !== window.top && narrow.matches && height > tall * 0.8) height = tall * 0.55; // 嵌在别的网页里，浏览器多半不说键盘多高，就按手机上常见的高度估
+  if (coarse) app.style.setProperty('--vh', `${height}px`);
+  app.classList.toggle('typing', typing);
 }
 
 export function popUp(d, e) { // 打开一个对话框。手指、鼠标点开的不亮焦点框，键盘打开的才亮
@@ -33,7 +37,7 @@ function closeOutside(d) { // 点对话框外面就关上
 
 export function mountScreen() {
   $('tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) turnTo(b.dataset.view); };
-  window.visualViewport?.addEventListener('resize', makeRoom);
+  visualViewport.addEventListener('resize', makeRoom);
   src.addEventListener('focus', makeRoom); src.addEventListener('blur', makeRoom);
   for (const d of document.querySelectorAll('dialog')) {
     d.querySelector('[data-close]').onclick = () => d.close();
